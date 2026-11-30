@@ -69,6 +69,13 @@ ok('수상 배지 = 흑백 (2026-11-27 사장님 "흰색을 블랙으로 블랙�
    !/awBlue|#1e40d8|#4a6bf0|#1631a8|#0e1726/i.test(all) && !/\.award\{[^}]*background/.test(all) && /currentColor/.test(awardsHtml) && !/#[0-9a-f]{3,6}/i.test(awardsHtml) &&
    JSON.stringify(awardsHtml.match(/>(20\d\d)<\/text>/g)) === JSON.stringify(['>2026</text>', '>2025</text>', '>2024</text>', '>2023</text>', '>2022</text>']) && (awardsHtml.match(/>BEST FOREX<\/text>/g) || []).length === 5 && (awardsHtml.match(/>ECN\/STP BROKER<\/text>/g) || []).length === 5, awardsHtml.slice(0, 160));
 ok('위험 고지 문구 그대로', has('Trading forex and CFDs on margin carries a high level of risk and may not be suitable for all investors. Leverage can work against you — only trade with capital you can afford to lose.'));
+// 2026-11-30 사장님 "메인페이지 알피 홍보 기능 넣어줘": 첫 화면 제목 위 New 링크 + 시장 3면 다음 Meet Alpi 구역.
+// 엔진 연결 전이라 신호·성적 숫자 0 (로봇은 방별 옷만 바뀌는 데모) · 목적지는 signals.html.
+const alpiSec = (html.match(/<section class="alpi" id="alpi">[\s\S]*?<\/section>/) || [''])[0];
+const alpiTxt = alpiSec.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ');
+ok('Alpi 홍보: 첫 화면 제목 위 New 링크 → signals.html', /<div class="hero-copy">\s*<a class="alpi-new" href="signals\.html">[\s\S]{0,80}?Meet Alpi/.test(html));
+ok('Alpi 홍보: Meet Alpi 구역이 시장 3면 바로 다음 · signals.html 링크', !!alpiSec && html.indexOf('id="alpi"') > html.indexOf('id="crypto"') && html.indexOf('id="alpi"') < html.indexOf('class="quote"') && /href="signals\.html"/.test(alpiSec));
+ok('Alpi 홍보: 주식·코인·포렉스 3방 · 엔진 전 정직 표시(Starting soon) · 신호/성적 숫자 0', ['Stocks', 'Crypto', 'Forex'].every((w) => alpiTxt.includes(w)) && /Starting soon/.test(alpiTxt) && !/\d/.test(alpiTxt), alpiTxt.match(/.{0,30}\d.{0,30}/)?.[0]);
 const COPY = [
   'Majors, minors and exotics — deep ECN liquidity aggregated from 80 tier&#8209;1 banks, spreads from 0.0 pips.',
   'US blue chips and high&#8209;momentum names, priced live — trade the moves that make the headlines.',

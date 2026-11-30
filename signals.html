@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Signal Engine · Alpexa-FX</title>
-<meta name="description" content="Alpexa AI Signal Engine — Alpi the robot watches the market and says Buy, Sell or Wait. Every signal is written down first.">
+<meta name="description" content="Alpexa AI Signal Engine — Alpi the robot watches stocks, crypto and forex and says Buy, Sell or Wait. Every call is written down first.">
 <link rel="canonical" href="https://alpexa-sports.com/signals.html">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
@@ -13,95 +13,110 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css?v=2">
 <style>
-  /* AI Signal Engine (2026-11-29 시안 → 2026-11-30 사장님 "실제 사이트에 올리자").
-     공용(메뉴·푸터·메뉴 스크립트)은 fx.html 과 락스텝 — tests/site-shell.test.js. 계약: tests/signals-page.test.js
-     원칙: 어린아이도 3초 만에 이해 · 한 구역 한 메시지 · 신호등 3색.
-     ⚠️ 가짜 숫자 0개. 엔진·signals 테이블이 생기기 전까지 보드·성적표는 "아직" 상태만 보인다. */
-  :root{--buy:#16a34a;--sell:#e5484d;--wait:#8b8b8f;--grow:#CDF138}
+  /* AI Signal Engine v2 (2026-11-30 "둘 다 올려줘" · 시안 사장님 "탭 3개로, 주식 기본, 소품도 바꿔서 · 심플하게 미래형 AGI 컨셉 · 중학생도").
+     AGI 문법 = 모바일 FX 앱(fx-app.html): 순검정 · 주황 한 색 · 크고 가는 숫자 · 가는 선 목록 · 알약 탭/버튼 · 오름 파랑/내림 빨강.
+     메뉴·모바일 메뉴·푸터·메뉴 스크립트 = fx.html 과 글자 하나까지 같게(tests/site-shell.test.js). 계약 tests/signals-page.test.js. 가짜 숫자 0개 — 엔진 연결 전 = "Starting soon" · 성적 "—". */
+  :root{--bg:#000;--card:#1C1C1E;--txt:#fff;--dim:#98989F;--hair:rgba(255,255,255,.12);
+    --acc:#FF9F0A;--up:#0A6CFF;--down:#FF3B30;--wait:#8E8E93;
+    --sys:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter",system-ui,sans-serif}
+  main{background:var(--bg)}   /* body 는 사이트 공용 잉크색 유지 (site-shell 계약) */
+  main{font-family:var(--sys);color:var(--txt)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 var(--gut)}
+  .band{padding:110px 0;border-top:1px solid var(--hair)}
+  .k{font-size:15px;color:var(--dim)}
+  .t{font-size:clamp(34px,4.4vw,56px);font-weight:700;letter-spacing:-.03em;line-height:1.05}
+  .pill{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--card);color:#fff;font:600 16px/1 var(--sys);cursor:pointer;white-space:nowrap}
+  .pill.on,.pill.acc{background:var(--acc);color:#000}
+  .pill:disabled{opacity:.45;cursor:not-allowed}
+  .pill:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 
   /* ① 첫 화면 */
-  .hero{position:relative;min-height:100vh;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:40px;padding:150px var(--gut) 90px;background:var(--ink);overflow:hidden}
-  .hero .eyebrow{display:block;margin-bottom:24px;font-size:15px;color:var(--soft)}
-  .hero h1{font-size:clamp(46px,6.6vw,104px)}
-  .hero h1 em{font-style:normal;color:var(--accent)}
-  .hero .hero-sub{max-width:24em}
-  .launch{margin-top:34px;font-size:15px;color:var(--mute)}
-  .robot-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
-  .bubble{position:relative;margin-bottom:18px;background:#fff;color:var(--ink);border-radius:22px;padding:14px 26px;font-size:clamp(20px,2vw,26px);font-weight:600;letter-spacing:-.01em;min-width:12em;text-align:center}
-  .bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-11px;border:11px solid transparent;border-bottom:0;border-top-color:#fff}
-  .bubble b{font-weight:700}
-  .robot{width:min(360px,72vw);height:auto;animation:bob 3.6s ease-in-out infinite}
-  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-  .robot .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
-  @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-  .robot .lamp,.robot .chest{transition:fill .5s ease}
-  .robot-name{margin-top:14px;font-size:14px;color:var(--mute)}
+  .hero{min-height:100vh;display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:30px;padding-top:120px;padding-bottom:70px}
+  .hero h1{font-size:clamp(48px,6vw,92px);font-weight:700;letter-spacing:-.045em;line-height:.98}
+  .hero h1 span{color:var(--acc)}
+  .hero p{margin-top:24px;font-size:clamp(18px,1.6vw,22px);color:var(--dim);max-width:25em;line-height:1.45}
+  .hero p b{color:#fff;font-weight:600}
+  .nine{display:flex;gap:28px;margin-top:34px}
+  .nine div{font-size:14px;color:var(--dim)}
+  .nine b{display:block;font-size:clamp(44px,4.6vw,64px);font-weight:200;color:#fff;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:38px}
+  .launch{margin-top:22px;font-size:14px;color:var(--dim)}
+  .bot{display:flex;flex-direction:column;align-items:center}
+  .say{background:#fff;color:#000;border-radius:999px;padding:13px 26px;font:700 clamp(19px,1.8vw,24px)/1 var(--sys);margin-bottom:16px;position:relative}
+  .say::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+  .alpi{width:min(320px,70vw);height:auto;animation:float 4s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  .alpi .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+  @keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+  .alpi .glow{transition:fill .45s ease}
+  .cap{margin-top:12px;font-size:13px;color:var(--dim)}
 
-  /* ② 신호등 3색 */
-  .colors{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 var(--gut);border-top:1px solid var(--ink)}
-  .color{padding:40px 36px 46px 0;border-right:1px solid var(--line-l)}
-  .color + .color{padding-left:36px}.color:last-child{border-right:0}
-  .dot{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:44px;color:#fff;font-weight:700}
-  .dot.buy{background:var(--buy)}.dot.sell{background:var(--sell)}.dot.wait{background:var(--wait)}
-  .color h3{margin-top:26px;font-size:clamp(34px,3.4vw,52px);font-weight:600;letter-spacing:-.03em}
-  .color p{margin-top:6px;font-size:22px;color:var(--mute-d)}
+  /* ② 3색 = 가는 선 목록 */
+  .rows{margin-top:40px;border-top:1px solid var(--hair)}
+  .row{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:18px;padding:22px 0;border-bottom:1px solid var(--hair)}
+  .dot{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 22px/1 var(--sys);color:#fff}
+  .row h3{font-size:28px;font-weight:700;letter-spacing:-.02em}
+  .row p{font-size:18px;color:var(--dim)}
+  .up-bg{background:var(--up)}.down-bg{background:var(--down)}.wait-bg{background:var(--wait)}
 
-  /* ③ 보드 */
-  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:0 var(--gut)}
-  .card{border:1px solid var(--line);border-radius:22px;padding:30px 30px 34px;min-height:250px;display:flex;flex-direction:column}
-  .card .tk{font-size:14px;color:var(--mute)}
-  .card h3{margin-top:4px;font-size:clamp(28px,2.6vw,38px);font-weight:500;letter-spacing:-.02em}
-  .state{margin-top:auto;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:500}
-  .state i{font-style:normal;font-size:30px}
-  .state small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
-  .theme{display:inline-block;margin-top:10px;font-size:13px;color:var(--ink);background:var(--accent);border-radius:99px;padding:3px 11px;align-self:flex-start;font-weight:600}
-  .mini{display:flex;flex-wrap:wrap;align-items:center;gap:14px 30px;margin:34px var(--gut) 0;padding-top:24px;border-top:1px solid var(--line);font-size:17px;color:var(--soft)}
-  .mini b{font-weight:500;color:#fff}
-  .mini span.soon{color:var(--mute);font-size:14px}
+  /* ③ 보드: 알약 탭 3개 */
+  .board-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px}
+  .room{display:grid;grid-template-columns:190px 1fr;gap:40px;align-items:start;margin-top:34px}
+  .mini{display:flex;flex-direction:column;align-items:center;text-align:center}
+  .mini svg{width:190px;height:auto}
+  .outfit{transform-box:view-box;transform-origin:120px 150px}
+  .outfit.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  .mini div{display:flex;flex-direction:column}
+  .mini b{margin-top:10px;font-size:17px}
+  .mini span{font-size:14px;color:var(--dim);margin-top:2px}
+  .status{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--dim);padding-bottom:14px;border-bottom:1px solid var(--hair)}
+  .status i{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+  .asset{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:22px 0;border-bottom:1px solid var(--hair)}
+  .asset h4{font-size:26px;font-weight:700;letter-spacing:-.02em}
+  .asset small{display:block;margin-top:3px;font-size:14px;color:var(--dim)}
+  .tag{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--card);font-size:15px;font-weight:600;white-space:nowrap}
+  .tag.grow{color:var(--acc)}
+  .hint{margin-top:18px;font-size:14px;color:var(--dim)}
 
   /* ④ 성적표 */
-  .score{margin:0 var(--gut);border-top:1px solid var(--ink);padding-top:40px}
-  .tally{display:flex;gap:70px;flex-wrap:wrap}
-  .tally div{font-size:24px;color:var(--mute-d)}
-  .tally b{display:block;font-size:clamp(70px,9vw,140px);font-weight:300;letter-spacing:-.04em;line-height:1;color:var(--ink)}
-  .bar{margin-top:40px;height:22px;border-radius:99px;background:rgba(10,10,11,.08);overflow:hidden}
-  .bar-l{display:flex;justify-content:space-between;margin-top:12px;font-size:16px;color:var(--mute-d)}
-  .note{display:flex;gap:18px;align-items:flex-start;margin-top:54px;max-width:40em;font-size:22px;line-height:1.45}
-  .note i{font-style:normal;font-size:42px;line-height:1}
+  .score{margin-top:40px;border-top:1px solid var(--hair)}
+  .sr{display:grid;grid-template-columns:1fr 130px 130px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--hair);font-size:19px}
+  .sr span:not(:first-child){text-align:right;font-size:clamp(34px,3.4vw,48px);font-weight:200;font-variant-numeric:tabular-nums}
+  .sr.h span{font-size:14px !important;font-weight:500 !important;color:var(--dim)}
+  .sr.all{font-weight:700}
+  .note{margin-top:30px;font-size:19px;color:var(--dim);max-width:36em}
+  .note b{color:#fff}
 
-  /* ⑤ 작동 방식 */
-  .how{display:flex;align-items:center;justify-content:center;gap:clamp(18px,4vw,60px);margin:0 var(--gut);flex-wrap:wrap;text-align:center}
-  .how div{font-size:clamp(70px,9vw,120px);line-height:1}
-  .how div span{display:block;margin-top:18px;font-size:clamp(20px,2vw,28px);font-weight:500;letter-spacing:-.01em}
-  .how .arrow{font-size:clamp(34px,4vw,56px);color:var(--mute)}
+  /* ⑤ 작동 */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);margin-top:40px;border-top:1px solid var(--hair)}
+  .steps div{padding:28px 24px 0 0}
+  .steps b{display:block;font-size:clamp(56px,6vw,88px);font-weight:200;line-height:1;color:var(--acc)}
+  .steps h3{margin-top:16px;font-size:26px;font-weight:700}
+  .steps p{margin-top:4px;font-size:17px;color:var(--dim)}
 
   /* ⑥ 이메일 */
-  .join{text-align:center;padding:130px var(--gut)}
-  .join h2{margin:0 auto}
-  .join form{display:flex;max-width:560px;margin:46px auto 0;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden;background:#fff}
-  .join input{flex:1;min-width:0;border:0;padding:20px 26px;font:inherit;font-size:18px;background:transparent;color:var(--ink)}
-  .join input:focus{outline:none}
-  .join button{border:0;background:var(--ink);color:#fff;font:inherit;font-size:17px;font-weight:600;padding:0 30px;cursor:pointer}
-  .join .fine{margin-top:18px;font-size:16px;color:var(--mute-d)}
-  .join input:disabled,.join button:disabled{cursor:not-allowed}
-  .join button:disabled{background:#6d6d72}
+  .join{text-align:center}
+  .join .t{margin:0 auto;max-width:14em}
+  .pick{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:30px}
+  .form{display:flex;gap:10px;max-width:560px;margin:22px auto 0}
+  .form input{flex:1;min-width:0;min-height:52px;border-radius:999px;border:1px solid var(--hair);background:var(--card);color:#fff;padding:0 22px;font:16px var(--sys)}
+  .fine{margin-top:14px;font-size:14px;color:var(--dim)}
 
   /* ⑦ 리스크 */
-  .risk{background:var(--ink);padding:150px var(--gut) 130px}
-  .risk h2{max-width:13em;font-size:clamp(36px,5.6vw,88px);line-height:1.02}
-  .risk p{margin-top:36px;max-width:38em;color:var(--soft);font-size:17px}
+  .risk h2{font-size:clamp(36px,5vw,72px);font-weight:700;letter-spacing:-.035em;line-height:1.02;max-width:12em;color:#fff}
+  .risk p{margin-top:28px;max-width:40em;font-size:16px;color:var(--dim)}
 
-  @media (prefers-reduced-motion:reduce){.robot,.robot .eye{animation:none}}
-  @media (max-width:900px){
-    .hero{grid-template-columns:1fr;padding-top:120px;text-align:left}
-    .robot-wrap{order:-1}
-    .robot{width:min(240px,58vw)}
-    .colors,.board{grid-template-columns:1fr}
-    .color,.color + .color{padding:30px 0;border-right:0;border-bottom:1px solid var(--line-l)}
-    .card{min-height:0}
-    .join form{flex-direction:column;border-radius:22px}
-    .join button{padding:18px}
-    .risk{padding:92px var(--gut)}
+  @media (prefers-reduced-motion:reduce){.alpi,.alpi .eye,.outfit.pop{animation:none}}
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr;padding-top:100px}.bot{order:-1}.alpi{width:min(220px,56vw)}
+    .room{grid-template-columns:1fr;gap:20px}.mini{flex-direction:row;gap:14px;text-align:left}.mini svg{width:104px}.mini div{display:flex;flex-direction:column}
+    .tabs{flex-wrap:nowrap;gap:8px}.tabs .pill{flex:1;justify-content:center;padding:0 10px;font-size:15px;gap:6px}
+    .steps{grid-template-columns:1fr}.steps div{padding:24px 0;border-bottom:1px solid var(--hair)}
+    .sr{grid-template-columns:1fr 80px 80px}
+    .form{flex-direction:column}
+    .band{padding:76px 0}
   }
 </style>
 </head>
@@ -145,118 +160,150 @@
     </div>
   </div>
 
-  <!-- ① 이게 뭐야? -->
-  <section class="hero">
-    <div>
-      <span class="eyebrow">Alpexa AI Signal Engine</span>
-      <h1>Meet Alpi.<br>It watches the market <em>for you.</em></h1>
-      <p class="hero-sub">Alpi is our AI robot. It looks at prices all day and tells you one of three things: <b>Buy</b>, <b>Sell</b>, or <b>Wait</b>.</p>
-      <div class="hero-cta">
-        <a class="link" href="#board">See what Alpi says</a>
-        <a class="link" href="#join">Get it by email</a>
+  <!-- Alpi 그림 한 벌 (첫 화면 큰 것 · 방 옆 작은 것이 같이 쓴다) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="alpiBody">
+        <line x1="120" y1="20" x2="120" y2="52" stroke="#3A3A3C" stroke-width="5" stroke-linecap="round"/>
+        <rect x="40" y="50" width="160" height="118" rx="44" fill="#F2F2F7"/>
+        <rect x="60" y="72" width="120" height="76" rx="30" fill="#000"/>
+        <ellipse class="eye" cx="96" cy="108" rx="10" ry="13" fill="#FF9F0A"/>
+        <ellipse class="eye" cx="144" cy="108" rx="10" ry="13" fill="#FF9F0A"/>
+        <path d="M106 130 Q120 139 134 130" stroke="#FF9F0A" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <rect x="106" y="166" width="28" height="12" rx="4" fill="#3A3A3C"/>
+        <rect x="56" y="176" width="128" height="92" rx="34" fill="#F2F2F7"/>
+        <circle cx="120" cy="222" r="27" fill="#000"/>
+        <rect x="30" y="188" width="22" height="62" rx="11" fill="#3A3A3C"/>
+        <rect x="188" y="188" width="22" height="62" rx="11" fill="#3A3A3C"/>
+      </g>
+      <!-- 방마다 옷 한 벌: 모자 + 목 + 손에 든 것 (가슴 신호등은 가리지 않는다) -->
+      <g id="outfit-stocks">
+        <rect x="78" y="40" width="84" height="12" rx="5" fill="#3A3A3C"/>
+        <rect x="92" y="6" width="56" height="38" rx="6" fill="#3A3A3C"/>
+        <rect x="92" y="32" width="56" height="8" fill="#0A6CFF"/>
+        <path d="M120 186 L100 176 L100 196 Z M120 186 L140 176 L140 196 Z" fill="#0A6CFF"/><circle cx="120" cy="186" r="5" fill="#0A6CFF"/>
+        <rect x="196" y="236" width="40" height="30" rx="6" fill="#FF9F0A" stroke="#000" stroke-width="3"/>
+        <rect x="208" y="229" width="16" height="9" rx="3" fill="none" stroke="#FF9F0A" stroke-width="4"/>
+        <line x1="196" y1="249" x2="236" y2="249" stroke="#000" stroke-width="3"/>
+      </g>
+      <g id="outfit-crypto">
+        <path d="M44 104 C44 30 196 30 196 104" fill="none" stroke="#FF9F0A" stroke-width="10" stroke-linecap="round"/>
+        <rect x="28" y="88" width="26" height="44" rx="12" fill="#FF9F0A" stroke="#000" stroke-width="3"/>
+        <rect x="186" y="88" width="26" height="44" rx="12" fill="#FF9F0A" stroke="#000" stroke-width="3"/>
+        <circle cx="214" cy="244" r="24" fill="#FF9F0A" stroke="#000" stroke-width="4"/>
+        <text x="214" y="254" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="27" fill="#000">&#8383;</text>
+      </g>
+      <g id="outfit-forex">
+        <path d="M66 52 C66 18 174 18 174 52 Z" fill="#0A6CFF"/>
+        <path d="M60 50 H196 C196 58 186 62 170 60 H60 Z" fill="#0A6CFF"/>
+        <circle cx="120" cy="34" r="7" fill="#FF9F0A"/>
+        <path d="M100 178 H140 L136 190 H104 Z" fill="#FF9F0A"/>
+        <circle cx="214" cy="244" r="24" fill="#0A6CFF" stroke="#000" stroke-width="4"/>
+        <ellipse cx="214" cy="244" rx="10" ry="24" fill="none" stroke="#fff" stroke-width="2.5"/>
+        <line x1="190" y1="244" x2="238" y2="244" stroke="#fff" stroke-width="2.5"/>
+        <path d="M196 232 H232 M196 256 H232" stroke="#fff" stroke-width="2"/>
+      </g>
+    </defs>
+  </svg>
+
+  <main>
+    <!-- ① 이게 뭐야? -->
+    <section class="wrap hero">
+      <div>
+        <span class="k">Alpexa AI Signal Engine</span>
+        <h1>Meet Alpi.<br><span>Your market robot.</span></h1>
+        <p>Alpi watches <b>stocks</b>, <b>crypto</b> and <b>forex</b>. Every day it says one thing for each: <b>Buy</b>, <b>Sell</b>, or <b>Wait</b>.</p>
+        <div class="nine"><div><b>3</b>rooms</div><div><b>9</b>markets</div><div><b>1</b>call a day each</div></div>
+        <div class="go"><a class="pill acc" href="#board">See Alpi's calls</a><a class="pill" href="#join">Get them by email</a></div>
+        <p class="launch">Alpi is getting ready. Live calls start at launch — nothing here is a trade call yet.</p>
       </div>
-      <p class="launch">Alpi is getting ready. Live signals start at launch — until then, nothing here is a trade call.</p>
-    </div>
-    <div class="robot-wrap" aria-hidden="true">
-      <div class="bubble" id="say"><b>BUY</b> — going up!</div>
-      <svg class="robot" viewBox="0 0 240 280" xmlns="http://www.w3.org/2000/svg">
-        <!-- antenna -->
-        <line x1="120" y1="18" x2="120" y2="52" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-        <circle class="lamp" cx="120" cy="16" r="13" fill="#16a34a"/>
-        <!-- head -->
-        <rect x="42" y="52" width="156" height="116" rx="40" fill="#f3f2ef"/>
-        <rect x="30" y="94" width="14" height="36" rx="7" fill="#CDF138"/>
-        <rect x="196" y="94" width="14" height="36" rx="7" fill="#CDF138"/>
-        <!-- face screen -->
-        <rect x="62" y="74" width="116" height="74" rx="28" fill="#0a0a0b"/>
-        <ellipse class="eye" cx="96" cy="106" rx="11" ry="14" fill="#CDF138"/>
-        <ellipse class="eye" cx="144" cy="106" rx="11" ry="14" fill="#CDF138"/>
-        <path d="M104 128 Q120 140 136 128" stroke="#CDF138" stroke-width="5" fill="none" stroke-linecap="round"/>
-        <!-- neck + body -->
-        <rect x="104" y="166" width="32" height="14" rx="4" fill="#c2c2c7"/>
-        <rect x="58" y="178" width="124" height="90" rx="32" fill="#f3f2ef"/>
-        <!-- chest signal light -->
-        <circle cx="120" cy="222" r="28" fill="#0a0a0b"/>
-        <circle class="chest" cx="120" cy="222" r="19" fill="#16a34a"/>
-        <!-- arms -->
-        <rect x="30" y="190" width="24" height="60" rx="12" fill="#c2c2c7"/>
-        <rect x="186" y="190" width="24" height="60" rx="12" fill="#c2c2c7"/>
-      </svg>
-      <div class="robot-name">Alpi · the Alpexa signal robot (demo animation — not a real signal)</div>
-    </div>
-  </section>
-
-  <!-- ② 색깔만 알면 돼요 -->
-  <section class="sec paper">
-    <div class="sec-head"><h2>Just know three colors.</h2><p>Like a traffic light. That's all.</p></div>
-    <div class="colors">
-      <div class="color"><div class="dot buy">↑</div><h3>Buy</h3><p>"I think it's going up."</p></div>
-      <div class="color"><div class="dot sell">↓</div><h3>Sell</h3><p>"I think it's going down."</p></div>
-      <div class="color"><div class="dot wait">–</div><h3>Wait</h3><p>"I'm not sure yet."</p></div>
-    </div>
-  </section>
-
-  <!-- ③ 지금 Alpi는 뭐라고 해? (시안: 엔진 연결 전 — 실제 신호 없음) -->
-  <section class="sec dark" id="board">
-    <div class="sec-head"><h2>What is Alpi saying right now?</h2><p>Three companies building the future: AI, space, and thinking machines.</p></div>
-    <div class="board">
-      <div class="card">
-        <span class="tk">NVDA</span><h3>NVIDIA</h3><span class="theme">AI chips</span>
-        <div class="state"><i>📒</i><div>Starting soon<small>Alpi's notebook opens at launch</small></div></div>
+      <div class="bot" aria-hidden="true">
+        <div class="say" id="say">BUY — going up</div>
+        <svg class="alpi" viewBox="0 0 250 280"><use href="#alpiBody"/><g class="outfit" id="heroOutfit"><use href="#outfit-stocks"/></g><circle class="glow" id="lamp" cx="120" cy="18" r="13" fill="#0A6CFF"/><circle class="glow" id="chest" cx="120" cy="222" r="18" fill="#0A6CFF"/></svg>
+        <div class="cap"><span id="heroRoom">Stocks outfit</span> · Demo animation — not a real signal</div>
       </div>
-      <div class="card">
-        <span class="tk">SPCX</span><h3>SpaceX</h3><span class="theme">Space</span>
-        <div class="state"><i>📒</i><div>Starting soon<small>Alpi's notebook opens at launch</small></div></div>
+    </section>
+
+    <!-- ② 3색 -->
+    <section class="band"><div class="wrap">
+      <span class="k">How to read Alpi</span>
+      <h2 class="t">Just three colors.</h2>
+      <div class="rows">
+        <div class="row"><div class="dot up-bg">↑</div><div><h3>Buy</h3><p>“I think it goes up.”</p></div></div>
+        <div class="row"><div class="dot down-bg">↓</div><div><h3>Sell</h3><p>“I think it goes down.”</p></div></div>
+        <div class="row"><div class="dot wait-bg">–</div><div><h3>Wait</h3><p>“I’m not sure yet.”</p></div></div>
       </div>
-      <div class="card">
-        <span class="tk">ANT</span><h3>Anthropic</h3><span class="theme">AI models</span>
-        <div class="state"><i>🌱</i><div>Warming up<small>New on the market — Alpi is still learning its prices</small></div></div>
+    </div></section>
+
+    <!-- ③ 방 3개 (시안: 엔진 전 — 상태만) -->
+    <section class="band" id="board"><div class="wrap">
+      <div class="board-head"><div><span class="k">Today</span><h2 class="t">What is Alpi saying?</h2></div></div>
+      <div class="tabs" role="tablist" aria-label="Markets">
+        <button class="pill on" role="tab" aria-selected="true" aria-controls="roomPanel" id="tab-stocks" data-room="stocks">🏢 Stocks</button>
+        <button class="pill" role="tab" aria-selected="false" aria-controls="roomPanel" id="tab-crypto" data-room="crypto" tabindex="-1">🪙 Crypto</button>
+        <button class="pill" role="tab" aria-selected="false" aria-controls="roomPanel" id="tab-forex" data-room="forex" tabindex="-1">💱 Forex</button>
       </div>
-    </div>
-    <div class="mini"><span>🪙 Crypto too:</span><b>Bitcoin</b><b>Ethereum</b><b>Solana</b><span class="soon">coming soon</span></div>
-  </section>
-
-  <!-- ④ 성적표 (시안: 숫자 없음 — 기록이 시작되면 서버 값만) -->
-  <section class="sec paper">
-    <div class="sec-head"><h2>Did Alpi get it right?</h2><p>Wins and losses — we show both, the same size.</p></div>
-    <div class="score">
-      <div class="tally">
-        <div><b>—</b>✅ Right</div>
-        <div><b>—</b>❌ Wrong</div>
+      <div class="room">
+        <div class="mini" id="mini" data-room="stocks" aria-hidden="true">
+          <svg viewBox="0 0 250 280"><use href="#alpiBody"/><circle cx="120" cy="222" r="18" fill="#FF9F0A"/><g class="outfit" id="miniOutfit"><use href="#outfit-stocks"/></g></svg>
+          <div><b id="miniName">Alpi the banker</b><span id="miniSay">“Big companies today.”</span></div>
+        </div>
+        <div id="roomPanel" role="tabpanel" aria-labelledby="tab-stocks">
+          <div class="status"><i></i><span id="roomStatus">US market hours: 6:30 AM – 1:00 PM PT, Mon–Fri</span></div>
+          <div id="assets"><div class="asset"><div><h4>NVIDIA</h4><small>NVDA · AI chips</small></div><span class="tag">Starting soon</span></div><div class="asset"><div><h4>SpaceX</h4><small>SPCX · Space</small></div><span class="tag">Starting soon</span></div><div class="asset"><div><h4>Anthropic</h4><small>ANT · AI models</small></div><span class="tag grow">🌱 Warming up</span></div></div>
+          <p class="hint" id="roomHint">Stocks = small pieces of big companies. Anthropic is new on the market, so Alpi is still learning its prices.</p>
+        </div>
       </div>
-      <div class="bar" role="img" aria-label="No results yet"></div>
-      <div class="bar-l"><span>No results yet</span><span>The scoreboard starts on launch day</span></div>
-      <div class="note"><i>📒</i><p>Alpi writes every signal down <b>before</b> the price moves. Nobody can change it later — not even us.</p></div>
-    </div>
-  </section>
+    </div></section>
 
-  <!-- ⑤ 어떻게 작동해? -->
-  <section class="sec dark">
-    <div class="sec-head"><h2>How does Alpi work?</h2><p>Three steps, every few minutes.</p></div>
-    <div class="how">
-      <div>👀<span>Watch</span></div><div class="arrow">→</div>
-      <div>🧠<span>Think</span></div><div class="arrow">→</div>
-      <div>📒<span>Write it down</span></div>
-    </div>
-  </section>
+    <!-- ④ 성적표 (숫자 없음) -->
+    <section class="band"><div class="wrap">
+      <span class="k">Scoreboard</span>
+      <h2 class="t">Did Alpi get it right?</h2>
+      <div class="score">
+        <div class="sr h"><span>Room</span><span>✅ Right</span><span>❌ Wrong</span></div>
+        <div class="sr"><span>🏢 Stocks</span><span>—</span><span>—</span></div>
+        <div class="sr"><span>🪙 Crypto</span><span>—</span><span>—</span></div>
+        <div class="sr"><span>💱 Forex</span><span>—</span><span>—</span></div>
+        <div class="sr all"><span>All markets</span><span>—</span><span>—</span></div>
+      </div>
+      <p class="note">The scoreboard starts on launch day. Alpi writes every call down <b>before</b> the price moves, and nobody can change it later — not even us. Wrong calls stay up, the same size as right ones.</p>
+    </div></section>
 
-  <!-- ⑥ 먼저 알고 싶어? (시안: 저장 안 함) -->
-  <section class="paper join" id="join">
-    <h2>Want to hear first?</h2>
-    <p class="fine" style="font-size:20px;margin-top:20px">Soon, Alpi will email you the moment it has a new signal.</p>
-    <form id="joinForm" novalidate aria-describedby="joinSoon">
-      <input type="email" placeholder="your@email.com" aria-label="Email address" autocomplete="email" disabled>
-      <button type="submit" disabled>Opening soon</button>
-    </form>
-    <p class="fine" id="joinSoon" style="font-weight:600;color:var(--ink)">Email sign-up opens at launch.</p>
-    <p class="fine">Free. No spam. Leave anytime.</p>
-  </section>
+    <!-- ⑤ 작동 -->
+    <section class="band"><div class="wrap">
+      <span class="k">How it works</span>
+      <h2 class="t">Three steps, every day.</h2>
+      <div class="steps">
+        <div><b>1</b><h3>Watch</h3><p>Alpi reads real prices.</p></div>
+        <div><b>2</b><h3>Think</h3><p>It picks Buy, Sell or Wait.</p></div>
+        <div><b>3</b><h3>Write it down</h3><p>The call is saved for good.</p></div>
+      </div>
+    </div></section>
 
-  <!-- ⑦ 정직한 한마디 -->
-  <section class="risk">
-    <h2>Alpi can be wrong.<br>You can lose money.</h2>
-    <p>Signals from the Alpexa AI Signal Engine are general information produced by an automated model. They are not financial advice or a recommendation to buy or sell any instrument, and they do not consider your personal situation. Past results do not guarantee future results. Trading stocks, crypto and CFDs carries a high level of risk — only trade with money you can afford to lose.</p>
-  </section>
+    <!-- ⑥ 이메일 (시안: 저장 안 함) -->
+    <section class="band join" id="join"><div class="wrap">
+      <span class="k">Alpi's Daily</span>
+      <h2 class="t">One short email a day.</h2>
+      <p class="fine" style="font-size:17px">Pick your rooms:</p>
+      <div class="pick" role="group" aria-label="Rooms">
+        <button class="pill on" type="button" aria-pressed="true">🏢 Stocks</button>
+        <button class="pill on" type="button" aria-pressed="true">🪙 Crypto</button>
+        <button class="pill" type="button" aria-pressed="false">💱 Forex</button>
+      </div>
+      <form class="form" id="joinForm" novalidate>
+        <input type="email" placeholder="your@email.com" aria-label="Email address" disabled>
+        <button class="pill acc" type="submit" disabled>Opening soon</button>
+      </form>
+      <p class="fine">Sign-up opens at launch. Free · No spam · Leave anytime.</p>
+    </div></section>
+
+    <!-- ⑦ 리스크 -->
+    <section class="band risk"><div class="wrap">
+      <h2>Alpi can be wrong.<br>You can lose money.</h2>
+      <p>Signals from the Alpexa AI Signal Engine are general information produced by an automated model. They are not financial advice or a recommendation to buy or sell any instrument, and they do not consider your personal situation. Past results do not guarantee future results. Trading stocks, crypto, forex and CFDs carries a high level of risk — only trade with money you can afford to lose.</p>
+    </div></section>
+  </main>
 
   <footer class="site-foot">
     <div class="foot-grid">
@@ -330,6 +377,62 @@
   </footer>
 
   <script>
+  {
+    // 방 3개 — 종목·상태는 고정 사실만 (엔진 전: 신호 없음)
+    const ROOMS = {
+      stocks: { name: 'Alpi the banker', say: '“Big companies today.”', status: 'US market hours: 6:30 AM – 1:00 PM PT, Mon–Fri',
+        hint: 'Stocks = small pieces of big companies.',
+        list: [['NVIDIA','NVDA · AI chips','soon'],['SpaceX','SPCX · Space','soon'],['Anthropic','ANT · AI models','grow']] },
+      crypto: { name: 'Alpi the gamer', say: '“Internet money never sleeps.”', status: 'Open 24/7 — Alpi never sleeps here',
+        hint: 'Crypto = money that lives on the internet.',
+        list: [['Bitcoin','BTC · The first one','soon'],['Ethereum','ETH · Apps on a blockchain','soon'],['Solana','SOL · Fast and busy','soon']] },
+      forex: { name: 'Alpi the pilot', say: '“Money from around the world.”', status: 'Open 24/5 — closed on weekends',
+        hint: 'Forex = trading one country’s money for another’s. Gold lives here too.',
+        list: [['Euro / Dollar','EUR/USD · Europe vs US','soon'],['Dollar / Yen','USD/JPY · US vs Japan','soon'],['Gold','XAU/USD · The classic','soon']] }
+    };
+    const LABEL = { stocks: 'Stocks outfit', crypto: 'Crypto outfit', forex: 'Forex outfit' };
+    const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function wear(id, room) {
+      const g = document.getElementById(id); if (!g || g.dataset.room === room) return;
+      g.dataset.room = room; g.firstElementChild.setAttribute('href', '#outfit-' + room);
+      if (!still) { g.classList.remove('pop'); void g.getBoundingClientRect(); g.classList.add('pop'); }
+    }
+    const TAG = { soon: '<span class="tag">Starting soon</span>', grow: '<span class="tag grow">🌱 Warming up</span>' };
+    const tabs = [...document.querySelectorAll('[role="tab"]')], panel = document.getElementById('roomPanel'), mini = document.getElementById('mini');
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function show(room, focus) {
+      const r = ROOMS[room];
+      tabs.forEach((t) => { const on = t.dataset.room === room; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+      panel.setAttribute('aria-labelledby', 'tab-' + room);
+      mini.dataset.room = room; wear('miniOutfit', room);
+      document.getElementById('miniName').textContent = r.name;
+      document.getElementById('miniSay').textContent = r.say;
+      document.getElementById('roomStatus').textContent = r.status;
+      document.getElementById('roomHint').textContent = r.hint + (room === 'stocks' ? ' Anthropic is new on the market, so Alpi is still learning its prices.' : '');
+      document.getElementById('assets').innerHTML = r.list.map(([n, s, st]) => `<div class="asset"><div><h4>${esc(n)}</h4><small>${esc(s)}</small></div>${TAG[st]}</div>`).join('');
+    }
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(t.dataset.room));
+      t.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length].dataset.room, true); } });
+    });
+    show('stocks');
+
+    // 이메일 방 고르기 (시안: 눌러 보기만)
+    document.querySelectorAll('.pick .pill').forEach((b) => b.addEventListener('click', () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }));
+
+    // 로봇 데모: 파랑(오름)·빨강(내림)·회색 — 앱 색 규칙. 실제 신호 아님.
+    const S = [['#0A6CFF', 'BUY — going up'], ['#FF3B30', 'SELL — going down'], ['#8E8E93', 'WAIT — not sure yet']];
+    const say = document.getElementById('say'), lamp = document.getElementById('lamp'), chest = document.getElementById('chest');
+    const ORDER = ['stocks', 'crypto', 'forex'];
+    let k = 0, o = 0;
+    if (!still) setInterval(() => {
+      k = (k + 1) % S.length; lamp.setAttribute('fill', S[k][0]); chest.setAttribute('fill', S[k][0]); say.textContent = S[k][1];
+      if (k === 0) { o = (o + 1) % ORDER.length; wear('heroOutfit', ORDER[o]); document.getElementById('heroRoom').textContent = LABEL[ORDER[o]]; }
+    }, 2400);
+
+  }
+  </script>
+<script>
   (function(){
     // 하위 메뉴: 마우스는 CSS(:hover)로, 터치·키보드는 버튼으로 연다
     var dd=document.querySelector('.has-dd'), t=dd&&dd.querySelector('.dd-t');
@@ -346,16 +449,6 @@
     if(sheet) sheet.addEventListener('click',function(e){ if(e.target.closest('a')) set(false); });
     document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&sheet&&sheet.classList.contains('open')) set(false); });
   })();
-  </script>
-  <script>
-  {
-    // 로봇 데모 애니메이션: 3색을 돌아가며 보여줄 뿐 — 실제 신호 아님 (캡션에 명시). 움직임 줄이기 설정이면 멈춘다.
-    const STATES=[['#16a34a','<b>BUY</b> — going up!'],['#e5484d','<b>SELL</b> — going down!'],['#8b8b8f','<b>WAIT</b> — not sure yet']];
-    const say=document.getElementById('say'), lamp=document.querySelector('.robot .lamp'), chest=document.querySelector('.robot .chest');
-    const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let k=0;
-    if(say&&lamp&&chest&&!still) setInterval(()=>{ k=(k+1)%STATES.length; lamp.setAttribute('fill',STATES[k][0]); chest.setAttribute('fill',STATES[k][0]); say.innerHTML=STATES[k][1]; },2400);
-  }
   </script>
 </body>
 </html>

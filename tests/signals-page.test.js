@@ -16,14 +16,21 @@ const sec = (id) => (h.match(new RegExp(`<section[^>]*id="${id}"[\\s\\S]*?</sect
 const text = (s) => s.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
 
 const board = text(sec('board'));
-const score = text((h.match(/<section class="sec paper">\s*<div class="sec-head"><h2>Did Alpi get it right\?[\s\S]*?<\/section>/) || [''])[0]);
+const score = text((h.match(/<section(?:(?!<section)[\s\S])*?Did Alpi get it right\?[\s\S]*?<\/section>/) || [''])[0]);
 ok('성적표 구역이 있다', score.length > 50);
 ok('성적표에 숫자가 없다 (엔진 연결 전 = "—")', !/\d/.test(score) && /—/.test(score), score.match(/.{0,30}\d.{0,30}/)?.[0]);
 ok('신호 보드에 %·손익·가격 숫자가 없다', !/\d+(\.\d+)?\s*%|[+-]\d|\$\s*\d|\d+\s*pips/i.test(board), board.match(/.{0,30}\d.{0,30}/)?.[0]);
 ok('신호 보드 = 아직 상태만 (Starting soon / Warming up)', /Starting soon/.test(board) && /Warming up/.test(board));
-ok('로봇 색 바뀜은 데모라고 화면에 적혀 있다', /demo animation — not a real signal/.test(h));
+ok('로봇 색 바뀜은 데모라고 화면에 적혀 있다', /demo animation — not a real signal/i.test(h));
+// v2 (2026-11-30 "탭 3개로, 주식 기본, 소품도 바꿔서"): 방 3개 · 주식이 기본 · 방마다 Alpi 옷 한 벌 · 9종목
+const tabs = [...h.matchAll(/<button class="pill( on)?" role="tab" aria-selected="(true|false)"[^>]*data-room="(\w+)"/g)].map((m) => m[3] + (m[2] === 'true' ? '*' : ''));
+ok('탭 3개 = Stocks(기본 선택) · Crypto · Forex', JSON.stringify(tabs) === JSON.stringify(['stocks*', 'crypto', 'forex']), JSON.stringify(tabs));
+ok('방마다 Alpi 옷 한 벌 (outfit-stocks · crypto · forex)', ['stocks', 'crypto', 'forex'].every((r) => h.includes('id="outfit-' + r + '"')));
+ok('9종목이 다 있다', ['NVIDIA', 'SpaceX', 'Anthropic', 'Bitcoin', 'Ethereum', 'Solana', 'EUR/USD', 'USD/JPY', 'XAU/USD'].every((n) => h.includes(n)));
+ok('스크립트 없이도 기본 방(주식) 종목이 보인다', /<div id="assets">[\s\S]*NVIDIA[\s\S]*SpaceX[\s\S]*Anthropic[\s\S]*<\/div>/.test(h));
+ok('성적표 = 방별 3줄 + 합계', ['🏢 Stocks', '🪙 Crypto', '💱 Forex', 'All markets'].every((w) => score.includes(w)));
 ok('리스크 고지: 틀릴 수 있다 · 손실 가능 · 자문 아님', /Alpi can be wrong/.test(h) && /You can lose money/.test(h) && /not financial advice/.test(h));
-const form = (h.match(/<form id="joinForm"[\s\S]*?<\/form>/) || [''])[0];
+const form = (h.match(/<form[^>]*id="joinForm"[\s\S]*?<\/form>/) || [''])[0];
 ok('이메일 가입은 닫혀 있다 (받을 서버가 없음) — 입력·버튼 disabled + 안내', /<input[^>]*disabled/.test(form) && /<button[^>]*disabled/.test(form) && /opens at launch/.test(h));
 ok('페이지가 아무 데이터도 읽거나 보내지 않는다 (fetch·supabase 0)', !/fetch\(|supabase|XMLHttpRequest/i.test(h));
 ok('미리보기 흔적이 없다 (noindex · preview bar)', !/noindex|preview-bar|Design preview/i.test(h));
