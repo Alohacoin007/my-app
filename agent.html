@@ -1,266 +1,380 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>Alpexa Suisse · Partner Portal</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Partner Portal · Alpexa-FX</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
-<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=2">
 <style>
-  :root{--acc:#2F6BF6;--acc-press:#2257E6;--tint:#EEF3FE;--pos:#1AA05F;--neg:#E5484D;
-        --dim:#8A9099;--line:#E6E6E9;--hair:#ECECF0;--ink:#0F1115;--soft:#F4F6F9;--ink2:#0F1115}
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  body{font-family:'SF Pro Display','Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-0.374px;background:#fff;color:var(--ink);min-height:100vh}
-  #wrap{max-width:440px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
-  .hdr{background:#fff;color:var(--ink);padding:16px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--hair)}
-  .hdr b{font-size:17px;font-weight:600;color:var(--acc);letter-spacing:-0.4px}
-  .hdr .sub{font-size:10px;color:var(--dim);margin-top:1px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
-  .hdr button{margin-left:auto;background:var(--soft);color:var(--dim);border:1px solid var(--line);border-radius:9999px;padding:8px 16px;font:600 13px inherit;cursor:pointer}
-  .sec{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-0.2px;margin:18px 18px 8px}
-  .card{background:var(--soft);border:1px solid var(--line);border-radius:16px;margin:0 18px 10px;padding:16px}
-  .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair);font-size:14px}
-  .row:last-child{border-bottom:none}
-  .pos{color:var(--pos);font-weight:600} .neg{color:var(--neg);font-weight:600} .muted{color:var(--dim)}
-  .meta{font-size:13px;color:var(--dim)}
-  .in{width:100%;border:1px solid var(--line);border-radius:14px;padding:15px 16px;font-size:16px;margin-top:8px;outline:none;background:var(--soft);color:var(--ink);font-family:inherit}
-  .in:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,246,.12)}
-  .lbl{font-size:12px;font-weight:600;color:var(--dim);letter-spacing:.3px;text-transform:uppercase}
-  .btn{width:100%;background:var(--acc);color:#fff;border:none;border-radius:9999px;padding:16px;font:600 17px inherit;cursor:pointer;margin-top:16px;transition:background .2s,transform .14s}
-  .btn:active{background:var(--acc-press);transform:scale(.98)}
-  .empty{text-align:center;color:var(--dim);font-size:14px;padding:20px 0}
-  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 18px 12px}
-  .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-  .kpi .k{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
-  .kpi .v{font-size:22px;font-weight:600;margin-top:4px;letter-spacing:-0.5px}
-  .kpi .s{font-size:11px;color:var(--dim);margin-top:3px}
-  .ranges{display:flex;gap:6px;margin:16px 18px 14px}
-  .ranges button{flex:1;background:var(--soft);color:var(--dim);border-radius:9999px;padding:10px 0;font:600 13px inherit;border:none;cursor:pointer}
-  .ranges button.on{background:var(--tint);color:var(--acc);font-weight:700}
-  .badge{font-size:11px;font-weight:700;padding:4px 11px;border-radius:9999px;letter-spacing:.3px}
-  .badge.won{background:#E8F5E9;color:var(--pos)}.badge.lost{background:#FDECEA;color:var(--neg)}.badge.open{background:var(--tint);color:var(--acc)}
-  .hint{font-size:11px;color:var(--dim);margin:10px 18px 16px;line-height:1.5}
-  .login{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
-  .login .card{width:100%;max-width:380px;margin:0;padding:28px 22px;background:#fff;border:1px solid var(--hair);box-shadow:0 6px 30px rgba(15,17,21,.06)}
-  .err{color:var(--neg);font:600 13px inherit;text-align:center;margin-top:12px;display:none}
+  /* IB Partner Portal (2026-11-30 사장님 "IB 포털 … 우리 컨셉에 맞게" → "웹사이트 컨셉" → "보안부터 진행해").
+     사이트 v3 문법: 잉크/종이 · Inter 하나(가는 300) · 라임 한 점 · 상자 대신 가는 선 · 밑줄 링크.
+     IB 가 매일 묻는 세 가지 = "얼마 벌었어? · 누가 가입했어? · 언제 받아?" → 화면 순서도 그대로.
+     🔒 데이터는 서버 RPC 만 (agent_login · agent_dashboard · agent_request_payout · agent_logout — supabase/sql/agent_auth.sql).
+        PIN 은 서버가 확인 · 테이블 직접 읽기/쓰기 0 · 숫자는 서버 값만, 받기 전 비움. 계약 tests/agent-portal.test.js · tests/agent-auth.test.js */
+  .ib-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px var(--gut);background:rgba(10,10,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .ib-top .logo small{margin-left:10px;font-size:14px;font-weight:400;color:var(--mute)}
+  .ib-top .who{display:flex;align-items:center;gap:26px;font-size:15px}
+  .ib-top .who span{color:var(--soft)}
+  .ib-top button.link{font-size:15px;padding-bottom:3px}
+
+  /* ── 로그인 ── */
+  .login{min-height:100vh;display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center;padding:140px var(--gut) 80px}
+  .login .eyebrow{display:block;margin-bottom:24px;font-size:15px;color:var(--soft)}
+  .login h1{font-size:clamp(46px,6.4vw,96px)}
+  .login .facts{margin-top:56px;border-top:1px solid var(--line)}
+  .login .facts div{display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:1px solid var(--line);font-size:16px}
+  .login .facts span{color:var(--mute)}
+  .form{max-width:440px;width:100%;justify-self:end}
+  .form h2{font-size:28px;letter-spacing:-.02em}
+  .fld{display:block;margin-top:30px;font-size:14px;color:var(--mute)}
+  .fld input{display:block;width:100%;margin-top:8px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 0;font:inherit;font-size:22px;font-weight:300;color:#fff;letter-spacing:-.01em}
+  .fld input:focus{outline:none;border-bottom-color:var(--accent)}
+  .form .go{display:flex;align-items:center;justify-content:space-between;margin-top:40px}
+  .form .go a{font-size:14px;color:var(--mute);border-bottom:1px solid currentColor}
+  .form .err{margin-top:18px;font-size:14px;color:#ff8a8f;min-height:1.3em}
+  .form .new{margin-top:46px;padding-top:22px;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
+  .form .new a{color:#fff;border-bottom:1px solid currentColor}
+
+  /* ── 대시보드 ── */
+  .dash .page-hero{padding-top:90px}
+  .earn{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap}
+  .big{font-weight:300;font-size:clamp(72px,11vw,168px);letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
+  .big i{font-style:normal;font-size:.38em;letter-spacing:-.02em;color:var(--soft);margin-right:.08em;vertical-align:.95em}
+  .periods{display:flex;gap:26px}
+  .periods button{background:none;border:0;padding:0 0 8px;font:inherit;font-size:17px;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent}
+  .periods button.on{color:#fff;border-bottom-color:var(--accent)}
+  .split{margin-top:46px;border-top:1px solid var(--line)}
+  .split div{display:grid;grid-template-columns:1fr auto auto;gap:30px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line);font-size:17px}
+  .split span{color:var(--mute);font-size:14px}
+  .split b{font-weight:400;font-variant-numeric:tabular-nums;min-width:7em;text-align:right}
+  .dash .specs{margin:56px 0 0}
+
+  .row2{margin:0 var(--gut)}
+  .ref{border-top:1px solid var(--ink);padding-top:26px}
+  .ref code{display:block;font:400 clamp(18px,1.8vw,24px)/1.35 var(--font);letter-spacing:-.01em;word-break:break-all}
+  .ref .acts{display:flex;gap:34px;margin-top:26px;flex-wrap:wrap}
+  .ref .link{color:var(--ink)}
+  .kit{margin-top:44px;border-top:1px solid var(--line-l)}
+  .kit div{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line-l);font-size:17px}
+  .kit small{display:block;font-size:14px;color:var(--mute-d);margin-top:2px}
+  .kit button{background:none;border:0;border-bottom:1px solid var(--ink);padding:0 0 3px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;white-space:nowrap}
+
+  .funnel{display:grid;grid-template-columns:repeat(4,1fr);margin:0 var(--gut);border-top:1px solid var(--line)}
+  .funnel div{padding:26px 24px 30px 0;border-right:1px solid var(--line)}
+  .funnel div + div{padding-left:24px}.funnel div:last-child{border-right:0}
+  .funnel b{display:block;font-weight:300;font-size:clamp(44px,5vw,76px);letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .funnel span{display:block;margin-top:10px;font-size:15px;color:var(--soft)}
+  .funnel em{font-style:normal;font-size:12px;color:var(--ink);background:var(--accent);border-radius:99px;padding:1px 8px;margin-left:6px}
+  .cust{margin:44px var(--gut) 0;border-top:1px solid var(--line)}
+  .cust .c{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line);font-size:17px}
+  .cust .c.h{font-size:13px;color:var(--mute);padding:12px 0}
+  .cust .c small{color:var(--mute);font-size:14px}
+  .cust .on::before,.cust .off::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:9px;vertical-align:middle}
+  .cust .on::before{background:var(--accent)}.cust .off::before{background:#4a4a4f}
+  .cust .off{color:var(--mute)}
+  .cust b{font-weight:400;font-variant-numeric:tabular-nums;text-align:right}
+
+  .wd{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin:0 var(--gut);align-items:start}
+  .wd .avail{border-top:1px solid var(--ink);padding-top:26px}
+  .wd .avail b{display:block;font-weight:300;font-size:clamp(56px,7vw,104px);letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+  .wd .avail span{display:block;margin-top:10px;font-size:15px;color:var(--mute-d)}
+  .wd .fld{color:var(--mute-d)}
+  .wd .fld input{color:var(--ink);border-bottom-color:var(--line-l)}
+  .wd .fld input:focus{border-bottom-color:var(--ink)}
+  .methods{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+  .methods button{background:none;border:1px solid var(--line-l);border-radius:999px;padding:10px 18px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+  .methods button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .wd .go{margin-top:34px}.wd .go .link{color:var(--ink)}
+  .wd .msg{margin-top:14px;font-size:14px;color:var(--mute-d);min-height:1.3em}
+  .hist{margin-top:40px;border-top:1px solid var(--line-l)}
+  .hist div{display:grid;grid-template-columns:1fr auto auto;gap:22px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line-l);font-size:16px}
+  .hist small{color:var(--mute-d);font-size:14px}
+  .hist em{font-style:normal;font-size:13px}
+  .hist .ok{color:#16a34a}.hist .wait{color:var(--mute-d)}
+
+  .sample-note{margin:0 var(--gut);padding-top:16px;font-size:13px;color:var(--mute)}
+  .paper .sample-note{color:var(--mute-d)}
+  [hidden]{display:none !important}
+
+  @media (max-width:860px){
+    .login{grid-template-columns:1fr;padding-top:110px;gap:50px}.form{justify-self:stretch;max-width:none}
+    .ib-top .who span{display:none}
+    .split div{grid-template-columns:1fr auto}.split div span{display:none}
+    .wd{grid-template-columns:1fr;gap:44px}
+    .funnel{grid-template-columns:1fr 1fr}.funnel div:nth-child(2){border-right:0}.funnel div:nth-child(3){padding-left:0}.funnel div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+    .cust .c{grid-template-columns:1fr auto}.cust .c > :nth-child(2),.cust .c > :nth-child(3){display:none}
+  }
 </style>
-<script src="vendor/supabase.min.js?v=2"></script>
+<style>
+  .note{margin:20px var(--gut) 0;font-size:15px;color:#ff8a8f}
+  .empty{padding:22px 0;color:var(--mute);border-bottom:1px solid var(--line);font-size:16px}
+  .paper .empty{color:var(--mute-d);border-bottom-color:var(--line-l)}
+  .wait-box{min-height:60vh;display:grid;place-items:center;color:var(--mute);font-size:15px}
+  #loginForm .link:disabled,#wdForm .link:disabled{opacity:.45;cursor:progress}
+</style>
 </head>
 <body>
-<div id="wrap"></div>
+<!-- ══ 로그인 ══ -->
+<div id="vLogin" hidden>
+  <header class="nav">
+    <a class="logo" href="/">Alpexa-FX</a>
+    <div class="nav-r"><a class="link" href="ib.html">Become a partner</a></div>
+  </header>
+  <section class="login">
+    <div>
+      <span class="eyebrow">Partner Portal</span>
+      <h1>Your partner desk.</h1>
+      <p class="hero-sub">See what you earned, who joined through you, and get paid &mdash; in one place.</p>
+      <div class="facts">
+        <div>Commission on<span>FX lots &middot; crypto fees &middot; sports</span></div>
+        <div>Paid to<span>USDT &middot; bank &middot; your trading account</span></div>
+        <div>Minimum payout<span>$50</span></div>
+      </div>
+    </div>
+    <form class="form" id="loginForm" novalidate>
+      <h2>Sign in</h2>
+      <label class="fld">Partner code or email<input id="lgCode" autocomplete="username" placeholder="AG-1234" autocapitalize="characters"></label>
+      <label class="fld">PIN<input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;"></label>
+      <div class="go"><button class="link" type="submit" id="lgGo">Sign in</button><a href="support.html">Forgot PIN?</a></div>
+      <p class="err" id="lgErr" role="alert"></p>
+      <p class="new">Not a partner yet? <a href="ib.html">See the IB programme</a></p>
+    </form>
+  </section>
+</div>
+
+<div id="vWait" class="wait-box" hidden>Loading your desk&hellip;</div>
+
+<!-- ══ 로그인 후 ══ -->
+<div id="vDash" class="dash" hidden>
+  <div class="ib-top">
+    <a class="logo" href="/">Alpexa-FX<small>Partners</small></a>
+    <div class="who"><span id="who"></span><button class="link" type="button" id="out">Sign out</button></div>
+  </div>
+
+  <!-- ① 얼마 벌었어? -->
+  <section class="page-hero">
+    <span class="eyebrow">Your commission &middot; <span id="perLabel">This month</span></span>
+    <div class="earn">
+      <div class="big" id="big"></div>
+      <div class="periods" role="tablist" aria-label="Period">
+        <button type="button" data-p="today">Today</button><button type="button" data-p="7d">7 days</button><button type="button" class="on" data-p="month">This month</button><button type="button" data-p="all">All time</button>
+      </div>
+    </div>
+    <div class="split" id="split"></div>
+    <div class="specs">
+      <div class="spec"><b id="sLife"></b><span>Earned, all time</span></div>
+      <div class="spec"><b id="sAvail"></b><span>Available to withdraw</span></div>
+      <div class="spec"><b id="sCust"></b><span>Customers linked to you</span></div>
+      <div class="spec"><b id="sTrades"></b><span>Customer trades this period</span></div>
+    </div>
+  </section>
+  <p class="note" id="sportsNote" hidden>Your sports pool is negative this period (your customers won). It carries over &mdash; sports pays $0 until it recovers.</p>
+
+  <!-- ② 링크 -->
+  <section class="sec paper">
+    <div class="sec-head"><h2>Share your link.</h2><p>Anyone who opens an account through it is linked to you automatically.</p></div>
+    <div class="row2">
+      <div class="ref">
+        <code id="refUrl"></code>
+        <div class="acts"><button class="link" type="button" id="copyRef">Copy link</button></div>
+      </div>
+      <div class="kit">
+        <div><span>&ldquo;Trade FX, stocks and crypto on one account. Spreads from 0.0 pips.&rdquo;<small>For traders</small></span><button type="button" data-kit="trade">Copy</button></div>
+        <div><span>&ldquo;Meet Alpi &mdash; a free AI robot that calls the market every day.&rdquo;<small>For beginners &middot; opens the Alpi page</small></span><button type="button" data-kit="alpi">Copy</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 누가 가입했어? -->
+  <section class="sec dark">
+    <div class="sec-head"><h2>Who joined through you.</h2><p>Active means they traded in the period you picked above.</p></div>
+    <div class="cust" id="cust"></div>
+  </section>
+
+  <!-- ④ 언제 받아? -->
+  <section class="sec paper">
+    <div class="sec-head"><h2>Get paid.</h2><p>Requests are checked against your earned commission, then approved by our team.</p></div>
+    <div class="wd">
+      <div>
+        <div class="avail"><b id="wAvail"></b><span>Available to withdraw &middot; minimum $50</span></div>
+        <div class="hist" id="hist"></div>
+      </div>
+      <form id="wdForm" novalidate>
+        <div class="methods" role="group" aria-label="Payout method">
+          <button type="button" aria-pressed="true" data-m="crypto">USDT (ERC-20)</button><button type="button" aria-pressed="false" data-m="bank">Bank transfer</button><button type="button" aria-pressed="false" data-m="internal">My trading account</button>
+        </div>
+        <label class="fld">Amount (USD)<input id="wAmt" inputmode="decimal" placeholder="50.00" autocomplete="off"></label>
+        <label class="fld"><span id="wDestL">USDT address</span><input id="wDest" placeholder="0x…" autocomplete="off"></label>
+        <div class="go"><button class="link" type="submit" id="wGo">Request payout</button></div>
+        <p class="msg" id="wMsg" role="status"></p>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script src="vendor/supabase.min.js?v=2"></script>
 <script>
-  var db=null; try{ db=window.supabase.createClient('https://grxnbgtfnaayeluenvqh.supabase.co','sb_publishable_ow1DihBdAAvNtnb1H0Kojw_7vbeMKFu'); }catch(e){}
-  var AGENT=null, LINKS=[], SETTLE=[], NAMES={}, RANGE='30d', SHOWR=false, PAYOUTS=[], SHOWW=false;
-  var MIN_PAYOUT=50;
-  var TG={pay:false,cust:false,tr:false}; // collapsed sections — keep the portal minimal
-  function secToggle(id,label,open){
-    return '<div class="sec" data-tg="'+id+'" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:8px 0;margin:4px 12px 2px;border-bottom:1px solid var(--line)">'+label+
-      '<span style="background:#fff;border:1px solid var(--line);border-radius:4px;padding:3px 9px;font:700 10px system-ui;color:#1c2430">'+(open?'▴':'▾')+'</span></div>';
-  }
-  function usd(n){n=+n||0;return '$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
-  function el(){return document.getElementById('wrap');}
+{
+  // 🔒 서버 RPC 만 쓴다 — 테이블 직접 읽기/쓰기 0. 세션 토큰은 탭 안에만(sessionStorage, CLAUDE.md #5 세션 규칙).
+  let db = null;
+  try { db = window.supabase.createClient('https://grxnbgtfnaayeluenvqh.supabase.co', 'sb_publishable_ow1DihBdAAvNtnb1H0Kojw_7vbeMKFu'); } catch (e) {}
+  const KEY = 'alpexa.agentToken';
+  const $ = (id) => document.getElementById(id);
+  const usd = (n) => ((+n || 0) < 0 ? '−$' : '$') + Math.abs(+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = (n) => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const tok = () => { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } };
+  const setTok = (t) => { try { t ? sessionStorage.setItem(KEY, t) : sessionStorage.removeItem(KEY); } catch (e) {} };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  let PERIOD = 'month', LAST = null, busy = false, timer = null;
 
-  function viewLogin(msg){
-    el().innerHTML='<div class="login"><div class="card">'+
-      '<div style="text-align:center;margin-bottom:22px">'+
-      '<div style="font-size:22px;font-weight:600;color:var(--acc);letter-spacing:-0.4px">Alpexa Suisse</div>'+
-      '<div style="font-size:11px;font-weight:600;color:var(--acc);letter-spacing:2.4px;margin-top:12px">PARTNER PORTAL</div>'+
-      '<div class="meta" style="margin-top:6px">Commission &amp; referrals</div></div>'+
-      '<label class="lbl">Agent code or email</label><input class="in" id="lgCode" placeholder="AG-1234 or you@email.com" autocomplete="off">'+
-      '<label class="lbl" style="display:block;margin-top:12px">PIN</label><input class="in" id="lgPin" type="password" inputmode="numeric" placeholder="••••" autocomplete="off">'+
-      '<button class="btn" id="lgGo">Sign in</button>'+
-      '<div class="err" id="lgErr"></div></div></div>';
-    if(msg){ var e=document.getElementById('lgErr'); e.textContent=msg; e.style.display='block'; }
-    document.getElementById('lgGo').onclick=doLogin;
-    document.getElementById('lgPin').onkeydown=function(ev){ if(ev.key==='Enter')doLogin(); };
-  }
-  function doLogin(){
-    var raw=(document.getElementById('lgCode').value||'').trim();
-    var pin=(document.getElementById('lgPin').value||'').trim();
-    var err=document.getElementById('lgErr');
-    if(!db){ err.textContent='No server connection.'; err.style.display='block'; return; }
-    if(!raw||!pin){ err.textContent='Enter your code (or email) and PIN.'; err.style.display='block'; return; }
-    // Sign in with the AG-xxxx code or the agent's email — whichever was typed.
-    var isEmail=raw.indexOf('@')>=0, code=raw.toUpperCase();
-    var q=isEmail ? db.from('agents').select('*').ilike('email',raw).limit(1)
-                  : db.from('agents').select('*').eq('code',code).limit(1);
-    q.then(function(r){
-      if(r&&r.error){ err.textContent='Server error: '+r.error.message+' (agents SQL not run yet?)'; err.style.display='block'; return; }
-      var a=r&&r.data&&r.data[0];
-      if(!a){ err.textContent=(isEmail?('No agent with email '+raw):('No agent with code '+code))+' — check Back Office 1 → Agents.'; err.style.display='block'; return; }
-      code=a.code;
-      if(String(a.pin)!==pin){ err.textContent='Wrong PIN for '+code+'.'; err.style.display='block'; return; }
-      if(a.status&&a.status!=='active'){ err.textContent='This agent account is not active.'; err.style.display='block'; return; }
-      AGENT=a; try{ sessionStorage.setItem('alpexa.agent',code+'|'+pin); }catch(e){}
-      pull(); viewDash();
-    },function(){ err.textContent='Connection error — try again.'; err.style.display='block'; });
-  }
-  function logout(){ AGENT=null; try{ sessionStorage.removeItem('alpexa.agent'); }catch(e){} viewLogin(); }
+  function view(v) { $('vLogin').hidden = v !== 'login'; $('vWait').hidden = v !== 'wait'; $('vDash').hidden = v !== 'dash'; }
+  function loginMsg(m) { $('lgErr').textContent = m || ''; }
 
-  function range(){ var now=Date.now(), lo=0, label='All time';
-    if(RANGE==='today'){ var d=new Date(); d.setHours(0,0,0,0); lo=d.getTime(); label='Today'; }
-    else if(RANGE==='7d'){ lo=now-7*86400e3; label='Last 7 days'; }
-    else if(RANGE==='30d'){ lo=now-30*86400e3; label='Last 30 days'; }
-    return {lo:lo,hi:Infinity,label:label}; }
+  // ── 로그인 ──
+  const ERR = { invalid: 'That code (or email) and PIN don’t match.', missing: 'Enter your partner code (or email) and PIN.',
+                inactive: 'This partner account is not active. Please contact support.', session: 'Your session ended. Please sign in again.' };
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const id = $('lgCode').value.trim(), pin = $('lgPin').value.trim();
+    if (!id || !pin) return loginMsg(ERR.missing);
+    if (!db) return loginMsg('No connection to the server. Please try again.');
+    busy = true; $('lgGo').disabled = true; loginMsg('');
+    try {
+      const { data, error } = await db.rpc('agent_login', { p_id: id, p_pin: pin });
+      if (error) { loginMsg('The partner portal is being updated. Please try again in a few minutes.'); return; }
+      if (!data || !data.ok) {
+        if (data && data.error === 'locked') {
+          const t = data.until ? new Date(data.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+          return loginMsg('Too many tries. Please try again' + (t ? ' after ' + t : ' in 15 minutes') + '.');
+        }
+        return loginMsg(ERR[data && data.error] || ERR.invalid);
+      }
+      setTok(data.token); $('lgPin').value = '';
+      await load(true);
+    } catch (err) { loginMsg('Connection error. Please try again.'); }
+    finally { busy = false; $('lgGo').disabled = false; }
+  });
 
-  function commission(allTime){
-    var rg=allTime?{lo:0,hi:Infinity,label:'All time'}:range(), share={};
-    LINKS.forEach(function(l){ share[l.cust_id]=(+l.share||100)/100; });
-    var fxLots=0, sportsNet=0, cryptoFees=0, n=0, perCust={};
-    SETTLE.forEach(function(s){
-      var sh=share[s.cust_id]; if(sh==null)return;
-      var t=s.created_at?Date.parse(s.created_at):0; if(!(t>=rg.lo))return; n++;
-      perCust[s.cust_id]=perCust[s.cust_id]||0;
-      if(s.server==='fx'&&s.kind==='fx_close'){ fxLots+=(+s.stake||0)*sh; }
-      else if(s.server==='sports'&&String(s.kind||'').indexOf('bet_')===0){ var v=(-(+s.pnl||0))*sh; sportsNet+=v; perCust[s.cust_id]+=v; }
-      else if(s.kind==='crypto_fee'){ cryptoFees+=(+s.stake||0)*sh; }
-    });
-    var a=AGENT||{};
-    var cFx=fxLots*(+a.fx_per_lot||0), cSp=sportsNet*((+a.sports_net_pct||0)/100), cCr=cryptoFees*((+a.crypto_fee_pct||0)/100);
-    return {label:rg.label,lo:rg.lo,fxLots:fxLots,sportsNet:sportsNet,cryptoFees:cryptoFees,cFx:cFx,cSp:cSp,cCr:cCr,total:cFx+cSp+cCr,n:n,perCust:perCust};
+  $('out').onclick = async () => {
+    const t = tok(); setTok(null); LAST = null; clearInterval(timer);
+    view('login');
+    if (t && db) { try { await db.rpc('agent_logout', { p_token: t }); } catch (e) {} }
+  };
+
+  // ── 기간 ──
+  function fromOf(p) {
+    const d = new Date();
+    if (p === 'today') { d.setHours(0, 0, 0, 0); return d.toISOString(); }
+    if (p === '7d') return new Date(Date.now() - 7 * 86400e3).toISOString();
+    if (p === 'month') { d.setDate(1); d.setHours(0, 0, 0, 0); return d.toISOString(); }
+    return null;
+  }
+  const PLABEL = { today: 'Today', '7d': 'Last 7 days', month: 'This month', all: 'All time' };
+  document.querySelectorAll('.periods button').forEach((b) => b.onclick = () => {
+    PERIOD = b.dataset.p;
+    document.querySelectorAll('.periods button').forEach((x) => x.classList.toggle('on', x === b));
+    $('perLabel').textContent = PLABEL[PERIOD];
+    load(false);
+  });
+
+  // ── 대시보드 ──
+  async function load(first) {
+    const t = tok();
+    if (!t || !db) { view('login'); return; }
+    if (first) view('wait');
+    try {
+      const { data, error } = await db.rpc('agent_dashboard', { p_token: t, p_from: fromOf(PERIOD) });
+      if (error) { if (first) { view('login'); loginMsg('The partner portal is being updated. Please try again in a few minutes.'); } return; }
+      if (!data || !data.ok) { setTok(null); view('login'); loginMsg(ERR.session); return; }
+      LAST = data; render(data); view('dash');
+      clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !busy) load(false); }, 30000);
+    } catch (e) { if (first) { view('login'); loginMsg('Connection error. Please try again.'); } }
   }
 
-  function viewDash(){
-    if(!AGENT){ viewLogin(); return; }
-    var c=commission();
-    var KINDS={fx_close:'FX close',bet_won:'Bet won',bet_lost:'Bet lost',bet_cashout:'Cashout',bet_void:'Void',crypto_fee:'Fee'};
-    var h='<div class="hdr"><div><b>'+(AGENT.name||AGENT.code)+'</b><div class="sub">'+AGENT.code+' · Alpexa Suisse Partners</div></div><button id="btnOut">Sign out</button></div>';
-    h+='<div class="sec" style="display:flex;align-items:center;justify-content:space-between">Commission · '+c.label+
-      '<button id="btnRange" style="background:'+(SHOWR?'var(--acc)':'#fff')+';border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:700 11px system-ui;color:'+(SHOWR?'#fff':'#1c2430')+';cursor:pointer">Period '+(SHOWR?'▴':'▾')+'</button></div>';
-    if(SHOWR){
-      h+='<div class="ranges" style="margin:0 12px 8px">'+[['today','Today'],['7d','7d'],['30d','30d'],['all','All']].map(function(x){
-        return '<button data-r="'+x[0]+'" class="'+(RANGE===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div>';
-    }
-    h+='<div class="kpis">'+
-      kpi('My commission',usd(Math.max(0,c.total)),c.label+' · '+c.n+' trades',c.total>=0?'pos':'neg')+
-      kpi('FX',usd(c.cFx),(Math.round(c.fxLots*100)/100)+' lots × $'+(+AGENT.fx_per_lot||0),'pos')+
-      kpi('Sports',(c.cSp<0?'-':'')+usd(Math.abs(c.cSp)),'pool net × '+(+AGENT.sports_net_pct||0)+'%',c.cSp>=0?'pos':'neg')+
-      kpi('Crypto',usd(c.cCr),'fees × '+(+AGENT.crypto_fee_pct||0)+'%','pos')+
-    '</div>';
-    if(c.cSp<0) h+='<div class="hint" style="color:var(--neg)">Sports pool is negative this period (your customers won) — it carries over; payout is $0 until it recovers.</div>';
-    // ── Withdraw: available = lifetime commission − paid − pending requests ──
-    var ca=commission(true), paid=0, pendAmt=0, adj=0;
-    PAYOUTS.forEach(function(p){ if(p.method==='adjust'){ if(p.status==='approved')adj+=(+p.amount||0); }
-      else if(p.status==='approved')paid+=(+p.amount||0); else if(p.status==='pending')pendAmt+=(+p.amount||0); });
-    var avail=Math.max(0, Math.max(0,ca.total)+adj-paid-pendAmt);
-    h+='<div class="sec">Withdraw</div><div class="card">'+
-      '<div class="row"><span>Available to withdraw</span><b class="pos">'+usd(avail)+'</b></div>'+
-      (adj!==0?'<div class="row"><span>Adjustments</span><b class="'+(adj>=0?'pos':'neg')+'">'+(adj<0?'-':'+')+usd(Math.abs(adj))+'</b></div>':'')+
-      '<div class="row"><span>Paid out (lifetime)</span><b>'+usd(paid)+'</b></div>'+
-      (pendAmt>0?'<div class="row"><span>Pending requests</span><b class="muted">'+usd(pendAmt)+'</b></div>':'');
-    if(SHOWW){
-      h+='<label class="lbl" style="display:block;margin-top:10px">Amount (USD)</label><input class="in" id="wAmt" type="number" min="'+MIN_PAYOUT+'" placeholder="min $'+MIN_PAYOUT+'">'+
-        '<label class="lbl" style="display:block;margin-top:10px">Method</label>'+
-        '<select class="in" id="wMethod"><option value="crypto">Crypto · USDT (ERC-20)</option><option value="bank">Bank transfer</option><option value="internal">My trading account (instant)</option></select>'+
-        '<label class="lbl" style="display:block;margin-top:10px" id="wDestLbl">USDT address (0x…)</label><input class="in" id="wDest" placeholder="0x…" autocomplete="off">'+
-        '<button class="btn" id="wGo">Submit request</button>'+
-        '<button class="btn" id="wNo" style="background:#eef0f3;color:#5f6b7a;margin-top:8px">Cancel</button>'+
-        '<div class="err" id="wErr"></div>';
-    } else {
-      h+='<button class="btn" id="wOpen"'+(avail<MIN_PAYOUT?' style="background:#c8cfd8"':'')+'>Withdraw commission</button>'+
-        (avail<MIN_PAYOUT?'<div class="hint" style="margin:8px 0 0">Minimum withdrawal is $'+MIN_PAYOUT+'.</div>':'');
-    }
-    h+='</div>';
-    // Shareable signup link — customers who join through it auto-link to me.
-    var refUrl=location.href.replace(/[^\/]*(\?.*)?(#.*)?$/,'')+'signup.html?ref='+AGENT.code;
-    h+='<div class="sec">My referral link</div><div class="card">'+
-      '<div id="refLink" style="font-family:ui-monospace,monospace;font-size:11px;word-break:break-all;color:#1c2430;background:#F1F3F6;border-radius:4px;padding:8px 10px;cursor:pointer">'+refUrl+'</div>'+
-      '<button class="btn" id="refCopy" style="margin-top:8px;padding:10px">Copy link</button></div>';
-    // Everything below stays hidden until tapped — agents land on a minimal view.
-    h+=secToggle('pay','My payouts · '+PAYOUTS.length,TG.pay);
-    if(TG.pay){ h+='<div class="card">';
-      if(!PAYOUTS.length) h+='<div class="empty">No payout requests yet.</div>';
-      PAYOUTS.slice(0,10).forEach(function(p){ var st=p.status==='approved'?'won':p.status==='rejected'?'lost':'open';
-        var M={crypto:'USDT',bank:'Bank',internal:'Trading acct',adjust:'Adjustment'};
-        var amtTxt=(p.method==='adjust')?(((+p.amount||0)<0?'-':'+')+usd(Math.abs(+p.amount||0))):usd(p.amount);
-        h+='<div class="row"><span><b class="'+(p.method==='adjust'?((+p.amount||0)>=0?'pos':'neg'):'')+'">'+amtTxt+'</b> <span class="muted">· '+(M[p.method]||p.method)+(p.method==='adjust'&&p.dest?(' · '+p.dest):'')+' · '+(p.created_at?new Date(p.created_at).toLocaleDateString():'')+'</span>'+
-          (p.txid?('<div class="meta"><a href="https://etherscan.io/tx/'+p.txid+'" target="_blank" rel="noopener" style="color:#1F2A37;font-weight:700">tx ↗</a></div>'):'')+'</span>'+
-          '<span class="badge '+st+'">'+(p.status||'pending').toUpperCase()+'</span></div>'; });
-      h+='</div>'; }
-    h+=secToggle('cust','My customers · '+LINKS.length,TG.cust);
-    if(TG.cust){ h+='<div class="card">';
-      if(!LINKS.length) h+='<div class="empty">No customers linked yet.</div>';
-      LINKS.forEach(function(l){
-        var net=c.perCust[l.cust_id]||0;
-        h+='<div class="row"><span><b>'+(NAMES[l.cust_id]||l.cust_id)+'</b> <span class="muted">· '+l.cust_id+' · '+(+l.share||100)+'%</span></span>'+
-          '<b class="'+(net>=0?'pos':'neg')+'">'+(net<0?'-':'+')+usd(Math.abs(net))+'</b></div>';
-      });
-      h+='</div>'; }
-    var rg=range(), myIds={}; LINKS.forEach(function(l){ myIds[l.cust_id]=true; });
-    var trades=SETTLE.filter(function(s){ var t=s.created_at?Date.parse(s.created_at):0; return myIds[s.cust_id] && t>=rg.lo; }).slice(0,30);
-    h+=secToggle('tr','Recent trades · '+trades.length,TG.tr);
-    if(TG.tr){ h+='<div class="card">';
-      if(!trades.length) h+='<div class="empty">No trades in this period.</div>';
-      trades.forEach(function(s){ var p=(s.kind==='crypto_fee')?-(+s.stake||0):(+s.pnl||0); var bcls=(KINDS[s.kind]==='Void')?'open':(p>=0?'won':'lost');
-        h+='<div class="row"><span><span class="badge '+bcls+'">'+(KINDS[s.kind]||s.kind||'Trade').toUpperCase()+'</span> <b style="font-size:12.5px">'+(s.symbol||'')+'</b>'+
-          '<div class="meta" style="margin-top:2px">'+(NAMES[s.cust_id]||s.cust_id)+' · '+(s.server||'')+' · '+(s.created_at?new Date(s.created_at).toLocaleString():'')+'</div></span>'+
-          '<b class="'+(p>=0?'pos':'neg')+'">'+(p<0?'-':'+')+usd(Math.abs(p))+'</b></div>'; });
-      h+='</div>'; }
-    el().innerHTML=h;
-    document.querySelectorAll('[data-tg]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-tg'); TG[k]=!TG[k]; viewDash(); }; });
-    var doCopy=function(){ try{ navigator.clipboard.writeText(refUrl); var bb=document.getElementById('refCopy'); if(bb){ bb.textContent='Copied ✓'; setTimeout(function(){ if(bb)bb.textContent='Copy link'; },1500); } }catch(e){} };
-    var rc=document.getElementById('refCopy'); if(rc) rc.onclick=doCopy;
-    var rl=document.getElementById('refLink'); if(rl) rl.onclick=doCopy;
-    document.getElementById('btnOut').onclick=logout;
-    var br=document.getElementById('btnRange'); if(br) br.onclick=function(){ SHOWR=!SHOWR; viewDash(); };
-    document.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ RANGE=b.getAttribute('data-r'); SHOWR=false; viewDash(); }; });
-    var wo=document.getElementById('wOpen'); if(wo) wo.onclick=function(){ if(avail>=MIN_PAYOUT){ SHOWW=true; viewDash(); } };
-    var wn=document.getElementById('wNo'); if(wn) wn.onclick=function(){ SHOWW=false; viewDash(); };
-    var wm=document.getElementById('wMethod'); if(wm) wm.onchange=function(){
-      var L={crypto:'USDT address (0x…)',bank:'Bank name · holder · account no.',internal:'Your customer ID (P-1234)'};
-      var P={crypto:'0x…',bank:'e.g. Chase · John Doe · 1234567',internal:'P-1234'};
-      document.getElementById('wDestLbl').textContent=L[this.value]||'Destination';
-      document.getElementById('wDest').placeholder=P[this.value]||''; };
-    var wg=document.getElementById('wGo'); if(wg) wg.onclick=function(){ submitPayout(avail); };
-  }
-  function submitPayout(avail){
-    var err=document.getElementById('wErr'); var show=function(m){ err.textContent=m; err.style.display='block'; };
-    var amt=Math.round((parseFloat(document.getElementById('wAmt').value)||0)*100)/100;
-    var m=document.getElementById('wMethod').value, dest=(document.getElementById('wDest').value||'').trim();
-    if(!(amt>=MIN_PAYOUT)) return show('Minimum withdrawal is $'+MIN_PAYOUT+'.');
-    if(amt>avail) return show('Amount exceeds your available balance ('+usd(avail)+').');
-    if(m==='crypto' && !/^0x[0-9a-fA-F]{40}$/.test(dest)) return show('Enter a valid 0x… USDT (ERC-20) address.');
-    if(m==='bank' && dest.length<8) return show('Enter bank name · account holder · account number.');
-    if(m==='internal' && !/^P-/i.test(dest)) return show('Enter your customer ID (looks like P-1234).');
-    db.from('agent_payouts').insert({agent_code:AGENT.code,amount:amt,method:m,dest:dest,status:'pending'}).then(function(r){
-      if(r&&r.error) return show('Server error: '+r.error.message+' (payouts SQL not run yet?)');
-      SHOWW=false; pull(); viewDash();
-    },function(){ show('Connection error — try again.'); });
-  }
-  function kpi(k,v,s,cls){ return '<div class="kpi"><div class="k">'+k+'</div><div class="v '+(cls||'')+'">'+v+'</div><div class="s">'+(s||'')+'</div></div>'; }
+  function render(d) {
+    const a = d.agent || {}, p = d.period || {}, life = d.lifetime || {};
+    $('who').textContent = (a.name || a.code || '') + ' · ' + (a.code || '');
+    $('big').replaceChildren(el('i', null, '$'), (+p.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const rows = [
+      ['FX', num(p.fx_lots) + ' lots × ' + usd(a.fx_per_lot), p.c_fx],
+      ['Crypto', usd(p.crypto_fees) + ' fees × ' + num(a.crypto_fee_pct) + '%', p.c_crypto],
+      ['Sports', 'pool net ' + usd(p.sports_net) + ' × ' + num(a.sports_net_pct) + '%', p.c_sports],
+    ];
+    $('split').replaceChildren(...rows.map(([n, f, v]) => { const r = el('div', null, n); r.append(el('span', null, f), el('b', null, usd(v))); return r; }));
+    $('sportsNote').hidden = !(+p.c_sports < 0);
+    $('sLife').textContent = usd(life.total); $('sAvail').textContent = usd(d.available); $('wAvail').textContent = usd(d.available);
+    $('sCust').textContent = String((d.customers || []).length); $('sTrades').textContent = String(p.trades || 0);
 
-  function pull(){
-    if(!db||!AGENT)return;
-    db.from('agent_links').select('*').eq('agent_code',AGENT.code).then(function(r){
-      if(r&&r.data){ LINKS=r.data;
-        var ids=LINKS.map(function(l){return l.cust_id;});
-        if(ids.length){ db.from('players').select('cust_id,name').in('cust_id',ids).then(function(r2){
-          if(r2&&r2.data){ r2.data.forEach(function(p){ NAMES[p.cust_id]=p.name; }); if(AGENT&&!SHOWW)viewDash(); } },function(){}); }
-        if(AGENT&&!SHOWW)viewDash(); }
-    },function(){});
-    db.from('settlements').select('*').order('created_at',{ascending:false}).limit(2000).then(function(r){
-      if(r&&r.data){ SETTLE=r.data; if(AGENT&&!SHOWW)viewDash(); } },function(){});
-    db.from('agent_payouts').select('*').eq('agent_code',AGENT.code).order('created_at',{ascending:false}).limit(50).then(function(r){
-      if(r&&r.data){ PAYOUTS=r.data; if(AGENT&&!SHOWW)viewDash(); } },function(){});
-    db.from('agents').select('*').eq('code',AGENT.code).limit(1).then(function(r){
-      if(r&&r.data&&r.data[0]){ AGENT=r.data[0]; } },function(){});
-  }
-  setInterval(function(){ if(!document.hidden && AGENT) pull(); },10000);
+    const base = location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '');
+    $('refUrl').textContent = base + 'signup.html?ref=' + encodeURIComponent(a.code || '');
 
-  // Auto-restore session
-  (function(){
-    var s=null; try{ s=sessionStorage.getItem('alpexa.agent'); }catch(e){}
-    if(s&&db){ var p=s.split('|');
-      db.from('agents').select('*').eq('code',p[0]).limit(1).then(function(r){
-        var a=r&&r.data&&r.data[0];
-        if(a&&String(a.pin)===p[1]&&(!a.status||a.status==='active')){ AGENT=a; pull(); viewDash(); }
-        else viewLogin();
-      },function(){ viewLogin(); });
-    } else viewLogin();
-  })();
+    const active = new Set((d.trades || []).map((x) => x.cust_id));
+    const cust = $('cust'); const head = el('div', 'c h'); ['Customer', 'Joined', 'Status', 'Share'].forEach((h) => head.append(el('span', null, h)));
+    const list = (d.customers || []).map((c) => {
+      const r = el('div', 'c'), nm = el('span', null, c.name || c.cust_id); nm.append(el('small', null, ' · ' + c.cust_id));
+      r.append(nm, el('small', null, c.joined ? new Date(c.joined).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '—'),
+        el('span', active.has(c.cust_id) ? 'on' : 'off', active.has(c.cust_id) ? 'Active' : 'Quiet'), el('b', null, num(c.share) + '%'));
+      return r; });
+    cust.replaceChildren(head, ...(list.length ? list : [el('div', 'empty', 'No customers yet. Share your link to get started.')]));
+
+    const M = { crypto: 'USDT', bank: 'Bank', internal: 'Trading account', adjust: 'Adjustment' };
+    const S = { approved: ['Paid', 'ok'], pending: ['Pending', 'wait'], rejected: ['Declined', 'wait'] };
+    const hist = (d.payouts || []).slice(0, 10).map((x) => {
+      const r = el('div'), s = el('span', null, usd(x.amount));
+      s.append(el('small', null, ' · ' + (M[x.method] || x.method || '')));
+      const st = S[x.status] || [x.status || 'Pending', 'wait'];
+      r.append(s, el('small', null, x.created_at ? new Date(x.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''), el('em', st[1], st[0]));
+      return r; });
+    $('hist').replaceChildren(...(hist.length ? hist : [el('div', 'empty', 'No payout requests yet.')]));
+  }
+
+  // ── 복사 ──
+  async function copy(btn, text) { const t = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch (e) { btn.textContent = 'Select and copy'; } setTimeout(() => { btn.textContent = t; }, 1500); }
+  $('copyRef').onclick = () => copy($('copyRef'), $('refUrl').textContent);
+  document.querySelectorAll('[data-kit]').forEach((b) => b.onclick = () => {
+    const code = encodeURIComponent((LAST && LAST.agent && LAST.agent.code) || ''), base = location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '');
+    copy(b, b.dataset.kit === 'alpi' ? 'Meet Alpi — a free AI robot that calls the market every day. ' + base + 'signals.html?ref=' + code
+                                     : 'Trade FX, stocks and crypto on one account. Spreads from 0.0 pips. ' + base + 'signup.html?ref=' + code);
+  });
+
+  // ── 출금 신청 (서버 RPC · 버튼 한 번 = 키 하나 = 멱등) ──
+  let METHOD = 'crypto';
+  const DL = { crypto: ['USDT address', '0x…'], bank: ['Bank · account holder · account number', 'e.g. Chase · Jordan Lee · 1234567'], internal: ['Your customer ID', 'P-1234'] };
+  document.querySelectorAll('.methods button').forEach((b) => b.onclick = () => {
+    METHOD = b.dataset.m;
+    document.querySelectorAll('.methods button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    $('wDestL').textContent = DL[METHOD][0]; $('wDest').placeholder = DL[METHOD][1];
+  });
+  $('wdForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const msg = (m) => { $('wMsg').textContent = m; };
+    const amt = Math.round((parseFloat($('wAmt').value) || 0) * 100) / 100, dest = $('wDest').value.trim();
+    if (!(amt >= 50)) return msg('Minimum payout is $50.');
+    if (LAST && amt > +LAST.available) return msg('That is more than your available ' + usd(LAST.available) + '.');
+    busy = true; $('wGo').disabled = true; msg('Sending…');
+    const ref = 'AP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    try {
+      const { data, error } = await db.rpc('agent_request_payout', { p_token: tok(), p_amount: amt, p_method: METHOD, p_dest: dest, p_ref: ref });
+      if (error) msg('Could not send the request. Please try again.');
+      else if (data && data.ok) { msg('Request sent — we’ll review it shortly.'); $('wAmt').value = ''; $('wDest').value = ''; }
+      else if (data && data.error === 'session') { setTok(null); view('login'); loginMsg(ERR.session); }
+      else msg((data && data.error) || 'Could not send the request.');
+    } catch (err) { msg('Connection error. Please try again.'); }
+    finally { busy = false; $('wGo').disabled = false; load(false); }
+  });
+
+  // ── 시작: 이 탭에 세션이 있으면 바로 대시보드, 없으면 로그인 (옛 CODE|PIN 저장값은 지운다) ──
+  try { sessionStorage.removeItem('alpexa.agent'); } catch (e) {}
+  tok() ? load(true) : view('login');
+}
 </script>
 </body>
 </html>

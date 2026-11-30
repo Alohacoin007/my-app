@@ -829,8 +829,12 @@ async function createOnServer(){
   try{
     var rc=(data.refCode||'').trim().toUpperCase();
     if(rc){
-      var ar=await window._db.from('agents').select('code').eq('code',rc).limit(1);
-      if(ar && ar.data && ar.data.length){
+      // IB 코드 확인은 서버 RPC (있다/없다만 — agents 목록·PIN 은 손님이 못 읽는다 · supabase/sql/agent_auth.sql).
+      // RPC 가 아직 없으면(SQL 1/2 실행 전) 옛 조회로 한 번 더 — 잠금(2/2) 전까지만 쓰인다.
+      var vr=await window._db.rpc('agent_ref_valid',{p_code:rc}), isAgent=false;
+      if(vr && !vr.error) isAgent=(vr.data===true);
+      else { var ar=await window._db.from('agents').select('code').eq('code',rc).limit(1); isAgent=!!(ar && ar.data && ar.data.length); }
+      if(isAgent){
         await window._db.from('agent_links').insert({agent_code:rc,cust_id:cust,share:100});
       } else {
         // Customer referral: record it so the referrer earns their bonus once this

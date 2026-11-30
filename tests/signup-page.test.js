@@ -13,7 +13,18 @@ const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅'
 const html = fs.readFileSync(path.join(REPO, 'signup.html'), 'utf8');
 const engine = (h) => { const a = h.indexOf('<script>\nconst SERVERS = ['), b = h.indexOf('</script>', a); return a < 0 ? '' : h.slice(a, b); };
 let before = ''; try { before = cp.execSync('git show e2fee7e:signup.html', { cwd: REPO, maxBuffer: 1 << 24, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (_) {}
-if (before) ok('가입 스크립트가 새 디자인 전과 글자 하나까지 같다 (흐름 · 검증 · 계정 생성 — 0 변경)', engine(html).length > 20000 && engine(html) === engine(before), engine(html).length + ' vs ' + engine(before).length);
+// 승인된 변경 딱 하나 (2026-11-30 사장님 "보안부터 진행해" — IB 포털 서버 로그인): 추천 코드 확인을 agents 공개 읽기 대신
+// agent_ref_valid RPC 로. 이 블록만 옛 글자로 되돌려 비교 → 그 밖의 가입 흐름은 여전히 글자 하나까지 같아야 한다.
+const REF_OLD = `      var ar=await window._db.from('agents').select('code').eq('code',rc).limit(1);
+      if(ar && ar.data && ar.data.length){`;
+const REF_NEW = `      // IB 코드 확인은 서버 RPC (있다/없다만 — agents 목록·PIN 은 손님이 못 읽는다 · supabase/sql/agent_auth.sql).
+      // RPC 가 아직 없으면(SQL 1/2 실행 전) 옛 조회로 한 번 더 — 잠금(2/2) 전까지만 쓰인다.
+      var vr=await window._db.rpc('agent_ref_valid',{p_code:rc}), isAgent=false;
+      if(vr && !vr.error) isAgent=(vr.data===true);
+      else { var ar=await window._db.from('agents').select('code').eq('code',rc).limit(1); isAgent=!!(ar && ar.data && ar.data.length); }
+      if(isAgent){`;
+const eng = engine(html), engBack = eng.split(REF_NEW).join(REF_OLD);
+if (before) ok('가입 스크립트가 새 디자인 전과 글자 하나까지 같다 (흐름 · 검증 · 계정 생성 — 승인된 추천코드 RPC 한 곳 외 0 변경)', eng.length > 20000 && eng.split(REF_NEW).length === 2 && engBack === engine(before), eng.length + ' vs ' + engine(before).length + ' · 승인 블록 ' + (eng.split(REF_NEW).length - 1) + '곳');
 else console.log('  ⏭️  옛 파일 대조 생략 (얕은 복제)');
 ok('세션 저장 = sessionStorage (3곳 락스텝 유지) · 스크립트가 쓰는 요소가 전부 있다', /auth:\{storage:_ss,persistSession:true/.test(html.replace(/\s+/g, '')) || /storage:_ss/.test(html) && ['wrap', 'hdrTtl', 'progress', 'body', 'foot', 'csheetBg', 'csheetSearch', 'csheetList', 'toast'].every((id) => new RegExp('id="' + id + '"').test(html)));
 ok('디자인 토큰 = 로그인과 같다 (순검정 · 주황 #FF9F0A) · 옛 파랑 · 아이콘 글꼴 불러오기 없음', /--bg:#000/.test(html) && /--acc:#FF9F0A/.test(html) && !/Material\+Symbols/.test(html) && !/JetBrains\+Mono/.test(html));
