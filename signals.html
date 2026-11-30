@@ -16,7 +16,8 @@
   /* AI Signal Engine v3 (2026-11-30 사장님 "알피 페이지가 컨셉이 안맞아… 현재 웹사이트 컨셉을 따라가").
      사이트 v3 문법 그대로: 잉크/종이 구역 교대 · 글꼴 Inter 하나(제목 가는 300) · 라임 한 점 · 상자 대신 가는 선 · 밑줄 링크.
      오름/내림 = 사이트의 초록 #16a34a / 빨강 #e5484d. 공용(메뉴·푸터·메뉴 스크립트)은 fx.html 과 락스텝(tests/site-shell.test.js).
-     가짜 숫자 0개 — 엔진 연결 전: 종목 = Starting soon / Warming up, 성적 = "—". 계약 tests/signals-page.test.js */
+     3단계(2026-11-30 "3단계 진행해"): signals 테이블을 공개 키로 **읽기만** — 받기 전 비움 · 못 받음 = 안내 · 가짜 숫자 0.
+     계약 tests/signals-page.test.js · tests/signals-live.test.js (실브라우저 · 가짜 응답) */
   :root{--up:#16a34a;--down:#e5484d;--wait:#8b8b8f}
   .sig-hero{display:grid;grid-template-columns:1.25fr .75fr;gap:40px;align-items:end;padding-bottom:0}
   .sig-hero h1{font-size:clamp(44px,6.6vw,100px)}
@@ -66,6 +67,10 @@
   .asset small{display:block;margin-top:4px;font-size:14px;color:var(--mute)}
   .state{font-size:16px;color:var(--soft);white-space:nowrap}
   .state.grow{color:var(--accent)}
+  .state.buy{color:var(--up)}.state.sell{color:var(--down)}.state.wait{color:var(--soft)}
+  .state{font-size:18px;font-weight:500}
+  .asset .why{display:block;margin-top:6px;font-size:15px;color:var(--soft);max-width:44em}
+  .asset .when{display:block;margin-top:2px;font-size:13px;color:var(--mute)}
   .hint{padding-top:22px;border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
 
   /* ④ 성적표 */
@@ -207,7 +212,7 @@
       <h1>Meet Alpi. It watches the market for you.</h1>
       <p class="hero-sub">Alpi is our AI robot. Every day it looks at stocks, crypto and forex, and says one thing for each: Buy, Sell or Wait.</p>
       <div class="hero-cta"><a class="link" href="#board">See what Alpi says</a><a class="link" href="#join">Get Alpi&rsquo;s Daily</a></div>
-      <p class="launch">Alpi is getting ready. Live calls start at launch &mdash; nothing here is a trade call yet.</p>
+      <p class="launch" id="launch">Alpi writes every call down before the price moves.</p>
     </div>
     <div class="bot" aria-hidden="true">
       <div class="say" id="say"><i>Buy</i> &mdash; going up</div>
@@ -247,7 +252,7 @@
       </div>
       <div id="roomPanel" role="tabpanel" aria-labelledby="tab-stocks">
         <div class="status" id="roomStatus">US market hours: 6:30 AM &ndash; 1:00 PM PT, Mon&ndash;Fri</div>
-        <div id="assets"><div class="asset"><div><h4>NVIDIA</h4><small>NVDA &middot; AI chips</small></div><span class="state">Starting soon</span></div><div class="asset"><div><h4>SpaceX</h4><small>SPCX &middot; Space</small></div><span class="state">Starting soon</span></div><div class="asset"><div><h4>Anthropic</h4><small>ANT &middot; AI models</small></div><span class="state grow">Warming up</span></div></div>
+        <div id="assets"><div class="asset"><div><h4>NVIDIA</h4><small>NVDA &middot; AI chips</small></div><span class="state"></span></div><div class="asset"><div><h4>SpaceX</h4><small>SPCX &middot; Space</small></div><span class="state"></span></div><div class="asset"><div><h4>Anthropic</h4><small>ANT &middot; AI models</small></div><span class="state"></span></div></div>
         <p class="hint" id="roomHint">Stocks are small pieces of big companies. Anthropic is new on the market, so Alpi is still learning its prices.</p>
       </div>
     </div>
@@ -263,7 +268,7 @@
       <div class="sr"><span>Forex</span><span>&mdash;</span><span>&mdash;</span></div>
       <div class="sr all"><span>All markets</span><span>&mdash;</span><span>&mdash;</span></div>
     </div>
-    <p class="score-note">The scoreboard starts on launch day. Alpi writes every call down <b>before</b> the price moves, and nobody can change it later &mdash; not even us.</p>
+    <p class="score-note">Alpi writes every call down <b>before</b> the price moves, and nobody can change it later &mdash; not even us. <span id="scoreNote"></span></p>
   </section>
 
   <!-- ⑤ 작동 -->
@@ -371,17 +376,17 @@
   </footer>
   <script>
   {
-    // 방 3개 — 종목·상태는 고정 사실만 (엔진 전: 신호 없음). 값은 전부 이 파일의 글자 — 밖에서 읽는 데이터 없음.
+    // 방 3개 — 종목 목록은 고정 · 신호·성적은 signals 테이블에서 읽는다 (공개 키 · GET 만 · 글자로만 넣는다).
     const ROOMS = {
       stocks: { name: 'Alpi the banker', say: '“Big companies today.”', status: 'US market hours: 6:30 AM – 1:00 PM PT, Mon–Fri',
         hint: 'Stocks are small pieces of big companies. Anthropic is new on the market, so Alpi is still learning its prices.',
-        list: [['NVIDIA', 'NVDA · AI chips', 0], ['SpaceX', 'SPCX · Space', 0], ['Anthropic', 'ANT · AI models', 1]] },
+        list: [['NVIDIA', 'NVDA · AI chips', 'NVDA'], ['SpaceX', 'SPCX · Space', 'SPCX'], ['Anthropic', 'ANT · AI models', 'ANT']] },
       crypto: { name: 'Alpi the gamer', say: '“Internet money never sleeps.”', status: 'Open 24/7 — Alpi never sleeps here',
         hint: 'Crypto is money that lives on the internet.',
-        list: [['Bitcoin', 'BTC · The first one', 0], ['Ethereum', 'ETH · Apps on a blockchain', 0], ['Solana', 'SOL · Fast and busy', 0]] },
+        list: [['Bitcoin', 'BTC · The first one', 'BTC'], ['Ethereum', 'ETH · Apps on a blockchain', 'ETH'], ['Solana', 'SOL · Fast and busy', 'SOL']] },
       forex: { name: 'Alpi the pilot', say: '“Money from around the world.”', status: 'Open 24/5 — closed on weekends',
         hint: 'Forex is trading one country’s money for another’s. Gold lives here too.',
-        list: [['Euro / Dollar', 'EUR/USD · Europe vs US', 0], ['Dollar / Yen', 'USD/JPY · US vs Japan', 0], ['Gold', 'XAU/USD · The classic', 0]] }
+        list: [['Euro / Dollar', 'EUR/USD · Europe vs US', 'EURUSD'], ['Dollar / Yen', 'USD/JPY · US vs Japan', 'USDJPY'], ['Gold', 'XAU/USD · The classic', 'XAUUSD']] }
     };
     const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const $ = (id) => document.getElementById(id);
@@ -390,19 +395,41 @@
       g.dataset.room = room; g.firstElementChild.setAttribute('href', '#outfit-' + room);
       if (!still) { g.classList.remove('pop'); void g.getBoundingClientRect(); g.classList.add('pop'); }
     }
-    function row(n, s, grow) {
-      const d = document.createElement('div'); d.className = 'asset';
-      const l = document.createElement('div'), h = document.createElement('h4'), sm = document.createElement('small'), st = document.createElement('span');
-      h.textContent = n; sm.textContent = s; st.className = 'state' + (grow ? ' grow' : ''); st.textContent = grow ? 'Warming up' : 'Starting soon';
-      l.append(h, sm); d.append(l, st); return d;
+    // ── 신호 데이터 (signals 테이블 · 읽기만) ──  null = 아직 · 'error' = 못 받음 · 배열 = 받음
+    const SB = 'https://grxnbgtfnaayeluenvqh.supabase.co', KEY = 'sb_publishable_ow1DihBdAAvNtnb1H0Kojw_7vbeMKFu';
+    let SIG = null, ROOM = 'stocks';
+    const SIDE = { BUY: ['Buy', 'buy'], SELL: ['Sell', 'sell'], WAIT: ['Wait', 'wait'] };
+    const NAME = { NVDA: 'NVIDIA', SPCX: 'SpaceX', ANT: 'Anthropic', BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', EURUSD: 'EUR/USD', USDJPY: 'USD/JPY', XAUUSD: 'Gold' };
+    const day = (ymd) => new Date(ymd + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const px = (v) => (+v).toLocaleString('en-US', { maximumFractionDigits: +v < 10 ? 5 : 2 });
+    function latest(sym) {
+      if (!Array.isArray(SIG)) return null;
+      let best = null;
+      for (const r of SIG) if (r.symbol === sym && (!best || r.bar_date > best.bar_date || (r.bar_date === best.bar_date && r.id > best.id))) best = r;
+      return best;
+    }
+    function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function row(n, s, sym) {
+      const d = el('div', 'asset'), l = el('div'), st = el('span', 'state');
+      l.append(el('h4', null, n), el('small', null, s));
+      if (Array.isArray(SIG)) {
+        const r = latest(sym);
+        if (r && SIDE[r.side]) {
+          st.className = 'state ' + SIDE[r.side][1]; st.textContent = SIDE[r.side][0];
+          l.append(el('span', 'why', r.reason), el('span', 'when', day(r.bar_date) + ' close · ' + px(r.price) + (r.outcome === 'RIGHT' ? ' · was right' : r.outcome === 'WRONG' ? ' · was wrong' : '')));
+        } else { st.className = 'state grow'; st.textContent = 'Warming up'; }
+      } else if (SIG === 'error') st.textContent = '—';
+      d.append(l, st); return d;
     }
     const tabs = [...document.querySelectorAll('[role="tab"]')];
     function show(room, focus) {
       const r = ROOMS[room];
       tabs.forEach((t) => { const on = t.dataset.room === room; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
       $('roomPanel').setAttribute('aria-labelledby', 'tab-' + room);
-      $('miniName').textContent = r.name; $('miniSay').textContent = r.say; $('roomStatus').textContent = r.status; $('roomHint').textContent = r.hint;
-      $('assets').replaceChildren(...r.list.map(([n, s, g]) => row(n, s, g)));
+      ROOM = room;
+      $('miniName').textContent = r.name; $('miniSay').textContent = r.say; $('roomStatus').textContent = r.status;
+      $('roomHint').textContent = SIG === 'error' ? 'Couldn’t load Alpi’s calls right now — please try again in a minute.' : r.hint;
+      $('assets').replaceChildren(...r.list.map(([n, s, sym]) => row(n, s, sym)));
       wear('miniOutfit', room);
     }
     tabs.forEach((t, i) => {
@@ -410,6 +437,41 @@
       t.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length].dataset.room, true); } });
     });
     $('miniOutfit').dataset.room = 'stocks';
+
+    // 성적표: 채점된 RIGHT/WRONG 만 (SKIP=Wait · FLAT=제자리는 빼고) · 하나도 없으면 "—"
+    function renderScore() {
+      const rows = [...document.querySelectorAll('.score .sr:not(.h)')];
+      if (!Array.isArray(SIG)) return;
+      const cnt = { stocks: [0, 0], crypto: [0, 0], forex: [0, 0] };
+      for (const r of SIG) if (cnt[r.room] && (r.outcome === 'RIGHT' || r.outcome === 'WRONG')) cnt[r.room][r.outcome === 'RIGHT' ? 0 : 1]++;
+      const all = [cnt.stocks, cnt.crypto, cnt.forex].reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+      const graded = all[0] + all[1];
+      [cnt.stocks, cnt.crypto, cnt.forex, all].forEach((v, i) => { const c = rows[i] && rows[i].children; if (!c) return;
+        c[1].textContent = graded ? String(v[0]) : '—'; c[2].textContent = graded ? String(v[1]) : '—'; });
+      // 같은 날 같은 종목 신호가 여럿이면 숨기지 않고 알린다 (2026-11-30 USD/JPY 버그 기록 — 신호는 지우지 않는다)
+      const seen = {}, dup = [];
+      for (const r of SIG) { const k = r.symbol + '|' + String(r.created_at).slice(0, 10); seen[k] = (seen[k] || 0) + 1; if (seen[k] === 2) dup.push(NAME[r.symbol] || r.symbol); }
+      const parts = [];
+      if (!graded) parts.push('First results arrive after each market’s next daily close.');
+      if (dup.length) parts.push('Includes a repeat call recorded the same day for ' + dup.join(', ') + ' (a bug we fixed) — kept, because calls are never deleted.');
+      $('scoreNote').textContent = parts.join(' ');
+      const first = SIG.reduce((m, r) => (!m || r.created_at < m ? r.created_at : m), null);
+      if (first) $('launch').textContent = 'Alpi’s notebook started ' + new Date(first).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) +
+        ' · ' + SIG.length + ' calls so far, each written down before the price moved.';
+    }
+    async function load() {
+      const c = ('AbortController' in window) ? new AbortController() : null, t = c && setTimeout(() => c.abort(), 8000);
+      try {
+        const r = await fetch(SB + '/rest/v1/signals?select=id,symbol,room,bar_date,side,price,reason,created_at,outcome&order=id.asc&limit=1000',
+          { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }, signal: c ? c.signal : undefined });
+        const j = r.ok ? await r.json() : null;
+        if (Array.isArray(j)) SIG = j; else if (!Array.isArray(SIG)) SIG = 'error';   // 한 번 받은 뒤의 실패는 지난 값 유지
+      } catch (_) { if (!Array.isArray(SIG)) SIG = 'error'; }
+      finally { if (t) clearTimeout(t); }
+      show(ROOM); renderScore();
+    }
+    load();
+    setInterval(() => { if (!document.hidden) load(); }, 5 * 60e3);
 
     // 이메일 방 고르기 (가입은 닫혀 있음 — 눌러 보기만)
     document.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true')));

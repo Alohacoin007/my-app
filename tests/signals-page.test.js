@@ -3,7 +3,7 @@
 //
 // 왜: 신호·성적은 돈 결정에 쓰이는 숫자다. 엔진(signals 테이블)이 생기기 전에 숫자가 보이면 그건 가짜다
 //   (CLAUDE.md "가짜 배당 금지"와 같은 원칙). 그래서 이 페이지는 엔진 연결 전까지:
-//   · 성적표 = "—" 만 · 신호 카드 = "Starting soon / Warming up" 만 (%·손익·적중 숫자 0개)
+//   · (1~2단계) 성적표 "—" · 카드 = 상태만 → (3단계 2026-11-30) 받기 전 비움 · 데이터는 signals 읽기만 (동작 = signals-live.test.js)
 //   · 로봇 색 바뀜은 데모라고 화면에 적는다 · 리스크 고지(손실 가능 · 자문 아님) 필수
 //   · 이메일 가입은 받을 곳(서버)이 없으니 닫아 둔다 — 눌러도 아무 데도 안 가는 폼을 열어 두지 않는다
 // 엔진을 연결할 때 이 테스트를 "서버 값만 보인다" 계약으로 바꾼다.
@@ -23,7 +23,8 @@ const score = text((h.match(/<section(?:(?!<section)[\s\S])*?Did Alpi get it rig
 ok('성적표 구역이 있다', score.length > 50);
 ok('성적표에 숫자가 없다 (엔진 연결 전 = "—")', !/\d/.test(score) && /—/.test(score), score.match(/.{0,30}\d.{0,30}/)?.[0]);
 ok('신호 보드에 %·손익·가격 숫자가 없다', !/\d+(\.\d+)?\s*%|[+-]\d|\$\s*\d|\d+\s*pips/i.test(board), board.match(/.{0,30}\d.{0,30}/)?.[0]);
-ok('신호 보드 = 아직 상태만 (Starting soon / Warming up)', /Starting soon/.test(board) && /Warming up/.test(board));
+// 3단계(2026-11-30): 보드는 signals 테이블에서 채운다 — 정적 HTML(받기 전)은 비움. 동작은 tests/signals-live.test.js 가 실브라우저로 증명.
+ok('정적 보드 = 받기 전 비움 (가짜 "Starting soon" 없음 · 방향 단어 없음)', !/Starting soon/.test(board) && !/class="state[^"]*">\s*(Buy|Sell|Wait)\s*</.test(sec('board')));
 ok('로봇 색 바뀜은 데모라고 화면에 적혀 있다', /demo animation — not a real signal/i.test(decode(h)));
 // v2 (2026-11-30 "탭 3개로, 주식 기본, 소품도 바꿔서"): 방 3개 · 주식이 기본 · 방마다 Alpi 옷 한 벌 · 9종목
 const tabs = [...h.matchAll(/<button class="tab( on)?" role="tab" aria-selected="(true|false)"[^>]*data-room="(\w+)"/g)].map((m) => m[3] + (m[2] === 'true' ? '*' : ''));
@@ -38,7 +39,7 @@ ok('사이트 컨셉: 사이트 공용 구역 틀을 쓴다 (page-hero · sec pa
 ok('리스크 고지: 틀릴 수 있다 · 손실 가능 · 자문 아님', /Alpi can be wrong/.test(h) && /You can lose money/.test(h) && /not financial advice/.test(h));
 const form = (h.match(/<form[^>]*id="joinForm"[\s\S]*?<\/form>/) || [''])[0];
 ok('이메일 가입은 닫혀 있다 (받을 서버가 없음) — 입력·버튼 disabled + 안내', /<input[^>]*disabled/.test(form) && /<button[^>]*disabled/.test(form) && /opens at launch/.test(h));
-ok('페이지가 아무 데이터도 읽거나 보내지 않는다 (fetch·supabase 0)', !/fetch\(|supabase|XMLHttpRequest/i.test(h));
+ok('데이터는 signals 테이블 읽기만 (GET · 공개 키 · 쓰기 0 · XHR 0)', /\/rest\/v1\/signals\?select=/.test(h) && /sb_publishable_/.test(h) && !/method:\s*['"](POST|PATCH|DELETE)/i.test(h) && !/XMLHttpRequest|service_role/i.test(h));
 ok('미리보기 흔적이 없다 (noindex · preview bar)', !/noindex|preview-bar|Design preview/i.test(h));
 console.log(`\n${fail ? '🔴' : '🟢'} signals-page — ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
