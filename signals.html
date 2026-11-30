@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Signal Engine · Alpexa-FX</title>
+<meta name="description" content="Alpexa AI Signal Engine — Alpi the robot watches the market and says Buy, Sell or Wait. Every signal is written down first.">
+<link rel="canonical" href="https://alpexa-sports.com/signals.html">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=2">
+<style>
+  /* AI Signal Engine (2026-11-29 시안 → 2026-11-30 사장님 "실제 사이트에 올리자").
+     공용(메뉴·푸터·메뉴 스크립트)은 fx.html 과 락스텝 — tests/site-shell.test.js. 계약: tests/signals-page.test.js
+     원칙: 어린아이도 3초 만에 이해 · 한 구역 한 메시지 · 신호등 3색.
+     ⚠️ 가짜 숫자 0개. 엔진·signals 테이블이 생기기 전까지 보드·성적표는 "아직" 상태만 보인다. */
+  :root{--buy:#16a34a;--sell:#e5484d;--wait:#8b8b8f;--grow:#CDF138}
+
+  /* ① 첫 화면 */
+  .hero{position:relative;min-height:100vh;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:40px;padding:150px var(--gut) 90px;background:var(--ink);overflow:hidden}
+  .hero .eyebrow{display:block;margin-bottom:24px;font-size:15px;color:var(--soft)}
+  .hero h1{font-size:clamp(46px,6.6vw,104px)}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero .hero-sub{max-width:24em}
+  .launch{margin-top:34px;font-size:15px;color:var(--mute)}
+  .robot-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+  .bubble{position:relative;margin-bottom:18px;background:#fff;color:var(--ink);border-radius:22px;padding:14px 26px;font-size:clamp(20px,2vw,26px);font-weight:600;letter-spacing:-.01em;min-width:12em;text-align:center}
+  .bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-11px;border:11px solid transparent;border-bottom:0;border-top-color:#fff}
+  .bubble b{font-weight:700}
+  .robot{width:min(360px,72vw);height:auto;animation:bob 3.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .robot .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+  .robot .lamp,.robot .chest{transition:fill .5s ease}
+  .robot-name{margin-top:14px;font-size:14px;color:var(--mute)}
+
+  /* ② 신호등 3색 */
+  .colors{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 var(--gut);border-top:1px solid var(--ink)}
+  .color{padding:40px 36px 46px 0;border-right:1px solid var(--line-l)}
+  .color + .color{padding-left:36px}.color:last-child{border-right:0}
+  .dot{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:44px;color:#fff;font-weight:700}
+  .dot.buy{background:var(--buy)}.dot.sell{background:var(--sell)}.dot.wait{background:var(--wait)}
+  .color h3{margin-top:26px;font-size:clamp(34px,3.4vw,52px);font-weight:600;letter-spacing:-.03em}
+  .color p{margin-top:6px;font-size:22px;color:var(--mute-d)}
+
+  /* ③ 보드 */
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:0 var(--gut)}
+  .card{border:1px solid var(--line);border-radius:22px;padding:30px 30px 34px;min-height:250px;display:flex;flex-direction:column}
+  .card .tk{font-size:14px;color:var(--mute)}
+  .card h3{margin-top:4px;font-size:clamp(28px,2.6vw,38px);font-weight:500;letter-spacing:-.02em}
+  .state{margin-top:auto;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:500}
+  .state i{font-style:normal;font-size:30px}
+  .state small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+  .theme{display:inline-block;margin-top:10px;font-size:13px;color:var(--ink);background:var(--accent);border-radius:99px;padding:3px 11px;align-self:flex-start;font-weight:600}
+  .mini{display:flex;flex-wrap:wrap;align-items:center;gap:14px 30px;margin:34px var(--gut) 0;padding-top:24px;border-top:1px solid var(--line);font-size:17px;color:var(--soft)}
+  .mini b{font-weight:500;color:#fff}
+  .mini span.soon{color:var(--mute);font-size:14px}
+
+  /* ④ 성적표 */
+  .score{margin:0 var(--gut);border-top:1px solid var(--ink);padding-top:40px}
+  .tally{display:flex;gap:70px;flex-wrap:wrap}
+  .tally div{font-size:24px;color:var(--mute-d)}
+  .tally b{display:block;font-size:clamp(70px,9vw,140px);font-weight:300;letter-spacing:-.04em;line-height:1;color:var(--ink)}
+  .bar{margin-top:40px;height:22px;border-radius:99px;background:rgba(10,10,11,.08);overflow:hidden}
+  .bar-l{display:flex;justify-content:space-between;margin-top:12px;font-size:16px;color:var(--mute-d)}
+  .note{display:flex;gap:18px;align-items:flex-start;margin-top:54px;max-width:40em;font-size:22px;line-height:1.45}
+  .note i{font-style:normal;font-size:42px;line-height:1}
+
+  /* ⑤ 작동 방식 */
+  .how{display:flex;align-items:center;justify-content:center;gap:clamp(18px,4vw,60px);margin:0 var(--gut);flex-wrap:wrap;text-align:center}
+  .how div{font-size:clamp(70px,9vw,120px);line-height:1}
+  .how div span{display:block;margin-top:18px;font-size:clamp(20px,2vw,28px);font-weight:500;letter-spacing:-.01em}
+  .how .arrow{font-size:clamp(34px,4vw,56px);color:var(--mute)}
+
+  /* ⑥ 이메일 */
+  .join{text-align:center;padding:130px var(--gut)}
+  .join h2{margin:0 auto}
+  .join form{display:flex;max-width:560px;margin:46px auto 0;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden;background:#fff}
+  .join input{flex:1;min-width:0;border:0;padding:20px 26px;font:inherit;font-size:18px;background:transparent;color:var(--ink)}
+  .join input:focus{outline:none}
+  .join button{border:0;background:var(--ink);color:#fff;font:inherit;font-size:17px;font-weight:600;padding:0 30px;cursor:pointer}
+  .join .fine{margin-top:18px;font-size:16px;color:var(--mute-d)}
+  .join input:disabled,.join button:disabled{cursor:not-allowed}
+  .join button:disabled{background:#6d6d72}
+
+  /* ⑦ 리스크 */
+  .risk{background:var(--ink);padding:150px var(--gut) 130px}
+  .risk h2{max-width:13em;font-size:clamp(36px,5.6vw,88px);line-height:1.02}
+  .risk p{margin-top:36px;max-width:38em;color:var(--soft);font-size:17px}
+
+  @media (prefers-reduced-motion:reduce){.robot,.robot .eye{animation:none}}
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;padding-top:120px;text-align:left}
+    .robot-wrap{order:-1}
+    .robot{width:min(240px,58vw)}
+    .colors,.board{grid-template-columns:1fr}
+    .color,.color + .color{padding:30px 0;border-right:0;border-bottom:1px solid var(--line-l)}
+    .card{min-height:0}
+    .join form{flex-direction:column;border-radius:22px}
+    .join button{padding:18px}
+    .risk{padding:92px var(--gut)}
+  }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="/">Alpexa-FX</a>
+    <nav class="menu" aria-label="Main">
+      <div class="has-dd">
+        <button class="dd-t" type="button" aria-haspopup="true" aria-expanded="false">What We Offer</button>
+        <div class="dd">
+          <a href="signals.html">AI Signal Engine<small>Alpi the robot &middot; every call on the record</small></a>
+          <a href="webtrade.html">WebTrade Terminal<small>Pro desktop trading</small></a>
+          <a href="fund.html">Managed Fund<small>Alpha &middot; traded by our desk</small></a>
+        </div>
+      </div>
+      <a href="markets.html">Markets</a>
+      <a href="ib.html">IB</a>
+      <a href="about.html">About</a>
+      <a href="support.html">Support</a>
+    </nav>
+    <div class="nav-r">
+      <a href="login.html?switch=1">My Account</a>
+      <a class="link" href="signup.html" target="_blank" rel="noopener">Open account</a>
+      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sheet"></button>
+    </div>
+  </header>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="sheet-top"><a class="logo" href="/">Alpexa-FX</a><button class="sheet-x" type="button" aria-label="Close menu"></button></div>
+    <nav aria-label="Mobile">
+      <a href="signals.html">AI Signal Engine<small>Alpi the robot &middot; every call on the record</small></a>
+      <a href="webtrade.html">WebTrade Terminal<small>Pro desktop trading</small></a>
+      <a href="fund.html">Managed Fund<small>Alpha &middot; traded by our desk</small></a>
+      <a href="markets.html">Markets<small>FX · Metals · Indices · Stocks · Crypto</small></a>
+      <a href="ib.html">IB</a>
+      <a href="about.html">About</a>
+      <a href="support.html">Support</a>
+    </nav>
+    <div class="sheet-cta">
+      <a class="link" href="login.html?switch=1">My Account</a>
+      <a class="link" href="signup.html" target="_blank" rel="noopener">Open account</a>
+    </div>
+  </div>
+
+  <!-- ① 이게 뭐야? -->
+  <section class="hero">
+    <div>
+      <span class="eyebrow">Alpexa AI Signal Engine</span>
+      <h1>Meet Alpi.<br>It watches the market <em>for you.</em></h1>
+      <p class="hero-sub">Alpi is our AI robot. It looks at prices all day and tells you one of three things: <b>Buy</b>, <b>Sell</b>, or <b>Wait</b>.</p>
+      <div class="hero-cta">
+        <a class="link" href="#board">See what Alpi says</a>
+        <a class="link" href="#join">Get it by email</a>
+      </div>
+      <p class="launch">Alpi is getting ready. Live signals start at launch — until then, nothing here is a trade call.</p>
+    </div>
+    <div class="robot-wrap" aria-hidden="true">
+      <div class="bubble" id="say"><b>BUY</b> — going up!</div>
+      <svg class="robot" viewBox="0 0 240 280" xmlns="http://www.w3.org/2000/svg">
+        <!-- antenna -->
+        <line x1="120" y1="18" x2="120" y2="52" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        <circle class="lamp" cx="120" cy="16" r="13" fill="#16a34a"/>
+        <!-- head -->
+        <rect x="42" y="52" width="156" height="116" rx="40" fill="#f3f2ef"/>
+        <rect x="30" y="94" width="14" height="36" rx="7" fill="#CDF138"/>
+        <rect x="196" y="94" width="14" height="36" rx="7" fill="#CDF138"/>
+        <!-- face screen -->
+        <rect x="62" y="74" width="116" height="74" rx="28" fill="#0a0a0b"/>
+        <ellipse class="eye" cx="96" cy="106" rx="11" ry="14" fill="#CDF138"/>
+        <ellipse class="eye" cx="144" cy="106" rx="11" ry="14" fill="#CDF138"/>
+        <path d="M104 128 Q120 140 136 128" stroke="#CDF138" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- neck + body -->
+        <rect x="104" y="166" width="32" height="14" rx="4" fill="#c2c2c7"/>
+        <rect x="58" y="178" width="124" height="90" rx="32" fill="#f3f2ef"/>
+        <!-- chest signal light -->
+        <circle cx="120" cy="222" r="28" fill="#0a0a0b"/>
+        <circle class="chest" cx="120" cy="222" r="19" fill="#16a34a"/>
+        <!-- arms -->
+        <rect x="30" y="190" width="24" height="60" rx="12" fill="#c2c2c7"/>
+        <rect x="186" y="190" width="24" height="60" rx="12" fill="#c2c2c7"/>
+      </svg>
+      <div class="robot-name">Alpi · the Alpexa signal robot (demo animation — not a real signal)</div>
+    </div>
+  </section>
+
+  <!-- ② 색깔만 알면 돼요 -->
+  <section class="sec paper">
+    <div class="sec-head"><h2>Just know three colors.</h2><p>Like a traffic light. That's all.</p></div>
+    <div class="colors">
+      <div class="color"><div class="dot buy">↑</div><h3>Buy</h3><p>"I think it's going up."</p></div>
+      <div class="color"><div class="dot sell">↓</div><h3>Sell</h3><p>"I think it's going down."</p></div>
+      <div class="color"><div class="dot wait">–</div><h3>Wait</h3><p>"I'm not sure yet."</p></div>
+    </div>
+  </section>
+
+  <!-- ③ 지금 Alpi는 뭐라고 해? (시안: 엔진 연결 전 — 실제 신호 없음) -->
+  <section class="sec dark" id="board">
+    <div class="sec-head"><h2>What is Alpi saying right now?</h2><p>Three companies building the future: AI, space, and thinking machines.</p></div>
+    <div class="board">
+      <div class="card">
+        <span class="tk">NVDA</span><h3>NVIDIA</h3><span class="theme">AI chips</span>
+        <div class="state"><i>📒</i><div>Starting soon<small>Alpi's notebook opens at launch</small></div></div>
+      </div>
+      <div class="card">
+        <span class="tk">SPCX</span><h3>SpaceX</h3><span class="theme">Space</span>
+        <div class="state"><i>📒</i><div>Starting soon<small>Alpi's notebook opens at launch</small></div></div>
+      </div>
+      <div class="card">
+        <span class="tk">ANT</span><h3>Anthropic</h3><span class="theme">AI models</span>
+        <div class="state"><i>🌱</i><div>Warming up<small>New on the market — Alpi is still learning its prices</small></div></div>
+      </div>
+    </div>
+    <div class="mini"><span>🪙 Crypto too:</span><b>Bitcoin</b><b>Ethereum</b><b>Solana</b><span class="soon">coming soon</span></div>
+  </section>
+
+  <!-- ④ 성적표 (시안: 숫자 없음 — 기록이 시작되면 서버 값만) -->
+  <section class="sec paper">
+    <div class="sec-head"><h2>Did Alpi get it right?</h2><p>Wins and losses — we show both, the same size.</p></div>
+    <div class="score">
+      <div class="tally">
+        <div><b>—</b>✅ Right</div>
+        <div><b>—</b>❌ Wrong</div>
+      </div>
+      <div class="bar" role="img" aria-label="No results yet"></div>
+      <div class="bar-l"><span>No results yet</span><span>The scoreboard starts on launch day</span></div>
+      <div class="note"><i>📒</i><p>Alpi writes every signal down <b>before</b> the price moves. Nobody can change it later — not even us.</p></div>
+    </div>
+  </section>
+
+  <!-- ⑤ 어떻게 작동해? -->
+  <section class="sec dark">
+    <div class="sec-head"><h2>How does Alpi work?</h2><p>Three steps, every few minutes.</p></div>
+    <div class="how">
+      <div>👀<span>Watch</span></div><div class="arrow">→</div>
+      <div>🧠<span>Think</span></div><div class="arrow">→</div>
+      <div>📒<span>Write it down</span></div>
+    </div>
+  </section>
+
+  <!-- ⑥ 먼저 알고 싶어? (시안: 저장 안 함) -->
+  <section class="paper join" id="join">
+    <h2>Want to hear first?</h2>
+    <p class="fine" style="font-size:20px;margin-top:20px">Soon, Alpi will email you the moment it has a new signal.</p>
+    <form id="joinForm" novalidate aria-describedby="joinSoon">
+      <input type="email" placeholder="your@email.com" aria-label="Email address" autocomplete="email" disabled>
+      <button type="submit" disabled>Opening soon</button>
+    </form>
+    <p class="fine" id="joinSoon" style="font-weight:600;color:var(--ink)">Email sign-up opens at launch.</p>
+    <p class="fine">Free. No spam. Leave anytime.</p>
+  </section>
+
+  <!-- ⑦ 정직한 한마디 -->
+  <section class="risk">
+    <h2>Alpi can be wrong.<br>You can lose money.</h2>
+    <p>Signals from the Alpexa AI Signal Engine are general information produced by an automated model. They are not financial advice or a recommendation to buy or sell any instrument, and they do not consider your personal situation. Past results do not guarantee future results. Trading stocks, crypto and CFDs carries a high level of risk — only trade with money you can afford to lose.</p>
+  </section>
+
+  <footer class="site-foot">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div class="fb-top">
+          <a class="logo foot-logo" href="/">Alpexa-FX</a>
+          <div class="award" title="Best Forex Broker 2026" aria-label="Best Forex Broker 2026">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2026</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+          <div class="award" title="Best Forex Broker 2025" aria-label="Best Forex Broker 2025">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2025</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+          <div class="award" title="Best Forex Broker 2024" aria-label="Best Forex Broker 2024">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2024</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+          <div class="award" title="Best Forex Broker 2023" aria-label="Best Forex Broker 2023">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2023</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+          <div class="award" title="Best Forex Broker 2022" aria-label="Best Forex Broker 2022">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2022</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+        </div>
+        <div class="cpy">© 2026, Alpexa-FX · An Alpexa Suisse company<br><a href="fx-risk.html">Risk Disclosure</a></div>
+      </div>
+      <div class="foot-col">
+        <h4>Menu</h4>
+        <a href="markets.html">Markets</a><a href="ib.html">IB</a><a href="about.html">About</a>
+      </div>
+      <div class="foot-col">
+        <h4>Account</h4>
+        <a href="webtrade.html?theme=legend" target="_blank" rel="noopener">Log in</a><a href="signup.html" target="_blank" rel="noopener">Open account</a><a href="agent.html" rel="noopener">IB Portal</a><a href="pamm-desk.html" target="_blank" rel="noopener">PAMM</a>
+      </div>
+    </div>
+    <div class="wordmark" aria-hidden="true"><span>ALPEXA</span></div>
+    <div class="resp-bar">Trading forex and CFDs on margin carries a high level of risk and may not be suitable for all investors. Leverage can work against you — only trade with capital you can afford to lose.</div>
+  </footer>
+
+  <script>
+  (function(){
+    // 하위 메뉴: 마우스는 CSS(:hover)로, 터치·키보드는 버튼으로 연다
+    var dd=document.querySelector('.has-dd'), t=dd&&dd.querySelector('.dd-t');
+    if(t){ t.addEventListener('click',function(e){ e.stopPropagation(); var o=dd.classList.toggle('open'); t.setAttribute('aria-expanded',o?'true':'false'); });
+      document.addEventListener('click',function(){ dd.classList.remove('open'); t.setAttribute('aria-expanded','false'); }); }
+    // 지금 보고 있는 페이지를 메뉴에 표시 (aria-current)
+    try{ var here=location.pathname.split('/').pop(); document.querySelectorAll('header.nav .menu>a').forEach(function(a){ if(here&&a.getAttribute('href')===here) a.setAttribute('aria-current','page'); }); }catch(e){}
+    // 모바일 메뉴
+    var sheet=document.getElementById('sheet'), burger=document.querySelector('.burger'), x=sheet&&sheet.querySelector('.sheet-x');
+    function set(open){ if(!sheet||!burger) return; sheet.classList.toggle('open',open); burger.setAttribute('aria-expanded',open?'true':'false');
+      document.documentElement.style.overflow=open?'hidden':''; if(open&&x) x.focus(); else burger.focus(); }
+    if(burger) burger.addEventListener('click',function(){ set(true); });
+    if(x) x.addEventListener('click',function(){ set(false); });
+    if(sheet) sheet.addEventListener('click',function(e){ if(e.target.closest('a')) set(false); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&sheet&&sheet.classList.contains('open')) set(false); });
+  })();
+  </script>
+  <script>
+  {
+    // 로봇 데모 애니메이션: 3색을 돌아가며 보여줄 뿐 — 실제 신호 아님 (캡션에 명시). 움직임 줄이기 설정이면 멈춘다.
+    const STATES=[['#16a34a','<b>BUY</b> — going up!'],['#e5484d','<b>SELL</b> — going down!'],['#8b8b8f','<b>WAIT</b> — not sure yet']];
+    const say=document.getElementById('say'), lamp=document.querySelector('.robot .lamp'), chest=document.querySelector('.robot .chest');
+    const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let k=0;
+    if(say&&lamp&&chest&&!still) setInterval(()=>{ k=(k+1)%STATES.length; lamp.setAttribute('fill',STATES[k][0]); chest.setAttribute('fill',STATES[k][0]); say.innerHTML=STATES[k][1]; },2400);
+  }
+  </script>
+</body>
+</html>

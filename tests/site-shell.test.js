@@ -9,7 +9,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..');
-const PAGES = ['fx.html', 'about.html', 'ib.html', 'support.html', 'markets.html', 'fund.html'];
+const PAGES = ['fx.html', 'about.html', 'ib.html', 'support.html', 'markets.html', 'fund.html', 'signals.html'];
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅' : '❌'} ${n}${!c && x ? '  ' + x : ''}`); };
 const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
@@ -36,6 +36,9 @@ for (const f of PAGES) {
   const hover = ((h + css).match(/[^{}]*:hover[^{}]*\{[^}]*\}/g) || []).filter((r) => LAYOUT.test(r.slice(r.indexOf('{'))) && !/\.dd\{display:block\}/.test(r.replace(/\s+/g, '')));
   ok(`${f}: 올림(hover) 효과가 자리를 바꾸지 않는다`, hover.length === 0, hover.join(' | ').slice(0, 200));
 }
+{ const dd = (ref.nav.match(/<div class="dd">([\s\S]*?)<\/div>/) || [, ''])[1];
+  const hrefs = [...dd.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  ok('What We Offer = AI Signal Engine · WebTrade · Managed Fund (Markets 는 위 메뉴에 그대로 · 2026-11-30 사장님 "실제 사이트에 올리자")', JSON.stringify(hrefs) === JSON.stringify(['signals.html', 'webtrade.html', 'fund.html']) && /<nav class="menu"[\s\S]*<a href="markets\.html">Markets<\/a>/.test(ref.nav), JSON.stringify(hrefs)); }
 ok('공용 파일에 페이지 고유 규칙이 섞이지 않았다 (홈 전용 .hero/.panel/.quote 등은 홈에)', !/\.(hero|panel|quote|accounts|cmp|state|letter-card|pillar)[\s{.:,]/.test(css.replace(/\.hero-(sub|cta)/g, '')));
 
 // ── 실브라우저 ──
@@ -98,7 +101,7 @@ else (async () => {
       ok(`${f} 모바일: 가로 스크롤 0 · 페이지 에러 0 · 햄버거 보임 · 큰 ALPEXA 가운데`, mm.overflow <= 0 && p.errs.length === 0 && !mm.menu && mm.burger && !!mm.word && Math.abs(mm.word.l - (mm.vw - mm.word.r)) <= 6, JSON.stringify({ overflow: mm.overflow, errs: p.errs, menu: mm.menu, burger: mm.burger, word: mm.word }));
       await p.page.click('.burger');
       const links = await p.page.evaluate(() => { const s = document.querySelector('.sheet'); return getComputedStyle(s).display !== 'none' ? [...s.querySelectorAll('a')].map((a) => a.getAttribute('href')) : []; });
-      ok(`${f} 모바일: 햄버거를 누르면 메뉴가 열리고 모든 목적지가 있다`, ['markets.html', 'webtrade.html', 'fund.html', 'ib.html', 'about.html', 'support.html', 'login.html?switch=1', 'signup.html'].every((x) => links.includes(x)), JSON.stringify(links));
+      ok(`${f} 모바일: 햄버거를 누르면 메뉴가 열리고 모든 목적지가 있다`, ['signals.html', 'markets.html', 'webtrade.html', 'fund.html', 'ib.html', 'about.html', 'support.html', 'login.html?switch=1', 'signup.html'].every((x) => links.includes(x)), JSON.stringify(links));
       await p.page.click('.sheet .sheet-x');
       ok(`${f} 모바일: 닫기를 누르면 닫힌다`, await p.page.evaluate(() => getComputedStyle(document.querySelector('.sheet')).display === 'none'));
       await p.page.close();
