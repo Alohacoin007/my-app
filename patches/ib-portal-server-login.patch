@@ -1,0 +1,1353 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 9802d21..54d5261 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -107,6 +107,8 @@
+   - ⚠️ **돈 사고 방지 이원 규칙 (사장님 경고 2026-07-19 "실수하면 돈 사고"):** 🔴이 [돈 관련](정산·잔고·지급·원장·미청산)이면 루틴은 **진단·증거·수정안 준비까지만** — 돈 코드 수정/커밋/배포/정산 실행(돈 이동 유발 호출)은 **사장님 승인 후에만**(#1 원칙). [비돈](표시·피드 클라·렌더)은 verify+스모크 초록 조건으로 자율 수정 가능. 이메일 알람·`feed-liveness` Action(main)과 상호 백업.
+ 
+ ## 📌 보류 백로그 (조건 충족 시 사용자에게 먼저 리마인드할 것)
++- **[진행 중 2026-11-30] 🔒 IB 포털 서버 로그인** (사장님 "보안부터 진행해" — 변경표·불변식 승인): 옛 `agent.html` 은 anon 으로 `agents` 를 통째로 읽어 **브라우저에서 PIN 비교** → 누구나 모든 IB 의 PIN 조회·남의 이름으로 출금 신청·출금 주소/고객 거래 조회. 새 길 = **서버 RPC 만** (`agent_login`(bcrypt·5회 실패 15분 잠금) · `agent_dashboard`(내 데이터만, 평생 합계 == `agent_commission_for`) · `agent_request_payout`(코드는 세션에서만 · `client_ref` 멱등 · 기존 `guard_agent_payout` 그대로) · `agent_logout` · 가입용 `agent_ref_valid`). 세션 토큰 = sessionStorage(탭별). **배포 순서 고정: ① `supabase/sql/agent_auth.sql` 실행(추가만, 옛 포털 안 깨짐) → ② 새 agent.html·signup.html·manager-mobile.html 배포 → ③ `agent_auth_lockdown.sql` 실행(평문 PIN 제거 · agents/agent_payouts 관리자만 읽기 · 출금 직접 쓰기 관리자만 · 수수료 함수 공개 실행 회수).** 반대로 하면 IB 로그인이 막힌다. 증명 = `tests/agent-auth.test.js`(**진짜 Postgres = PGlite+pgcrypto** 위에 실제 SQL 파일 실행: RED 구멍 3개 재현 → GREEN 37) + `tests/agent-portal.test.js`(화면이 RPC 만 · RED 9 → GREEN 10). 남은 2단계(별도 승인): `settlements` 공개 읽기 잠금 — 고객 앱 7곳이 읽어 범위 큼. 백오피스 진입 PIN(`manager-mobile.html` 하드코딩 `0070`)도 별도 과제.
++- **[아이디어 2026-11-30 사장님 "노트에 넣어줘"] 🤖 Alpi 실시간 + 펀더멘탈 뉴스** — 신호 엔진(일봉 1회) 다음 단계로, 트레이더의 **실시간 거래 보조**로 발전: ① 장중 실시간 알림(내 종목이 규칙 조건에 들어오면 푸시/이메일 — 체결은 손님이 직접, Alpi 는 주문하지 않음) ② **뉴스·경제지표 브리핑**(FOMC·CPI·고용 · 실적 발표 일정 → "오늘 이 종목은 X시 뉴스 때문에 크게 움직일 수 있어요" · 뉴스 직후엔 신호 일시 멈춤 표시) ③ webtrade/fx-app 차트 옆 **Alpi 패널**(지금 신호 · 이유 한 줄 · 다음 큰 뉴스까지 남은 시간) ④ 포지션 리스크 코치(레버리지·손절 없는 포지션 경고). 원칙: 자문 아님 고지 · 뉴스 원문 출처 링크 · 가짜 숫자 금지 · 신호와 뉴스 모두 서버 기록(멱등). 데이터 후보: 경제 캘린더·뉴스 API(유료 여부 확인 필요 — Finnhub 무료 티어에 뉴스·실적 캘린더 일부 포함). **선행 조건: 신호 엔진 1~3단계 완료.**
+ - **[컨셉 2026-11-27 사장님 "기억해"] "AGI 느낌" 디자인 = 지금 모바일 FX 앱(`fx-app.html`) 디자인을 기준으로 한다** — 사장님 표현 "월드 워치 컨셉". 문법: 흰 바탕(다크는 순검정) · **주황 한 가지 강조색**(`--acc:#FF9500`) · 크고 **가는 숫자**(굵기 200, tabular) · 가는 선 목록(왼쪽 들여쓴 구분선) · 알약 탭/버튼 · 떠 있는 알약 탭바 · 시스템 글꼴(SF Pro) · 오름 파랑 `#0A6CFF` / 내림 빨강 `#FF3B30`. **새 화면(로그인 등)에 "AGI 느낌"을 요청받으면 이 앱을 먼저 캡처해 보고 거기서 출발한다** — "로빈후드형"이라고 답하면 틀린다(실제로 그렇게 답해 정정받음). 사이트(v3 검정)는 별개 결정 — 바꾸라는 지시 전에는 유지.
+ - **[진행 중 2026-11-27] 사이트 새 디자인 (홈 v3)**: 사장님 승인 방향 = 화면 전체를 쓰는 첫 화면 · 글꼴 하나(Inter) · 검정/흰색/회색 + 라임 한 점 · 상자 대신 가는 선 · 밑줄 링크. **홈 `fx.html` · `about.html` · `ib.html` · `support.html` · `markets.html` 적용 완료** (계약 `tests/fx-home.test.js` · `tests/about-leadership.test.js` · `tests/ib-page.test.js` · `tests/support-page.test.js` · `tests/markets-page.test.js`). **공용 틀 = `assets/site.css` 한 파일 + 메뉴·모바일 메뉴·푸터·메뉴 스크립트는 홈과 글자 하나까지 같게**(락스텝 `tests/site-shell.test.js` — 새 페이지를 옮기면 그 테스트의 PAGES 에 추가, site.css 를 고치면 모든 페이지의 `?v=` 를 같이 올림). **로그인 `login.html` = 모바일 FX 앱 다크 문법으로 교체 (2026-11-27 "다크 버젼으로 진행해")** — 인증 스크립트는 0 변경(테스트가 옛 파일과 글자 대조), 모양 + 왼쪽 큰 실제 시세(고른 서버를 따라감 · 받기 전 비움 · 30초 정지면 live 꺼짐). FX 사이트에서 넘어왔을 때만(같은 출처 referrer) Alpexa-FX 브랜드·사이트 메뉴·FX 기본 서버, 그 외에는 종전대로 Alpexa Suisse. 터미널 스킨(`?skin=wt`)은 그대로 어두운 카드. 계약 `tests/login-page.test.js`. **가입 `signup.html` 도 같은 문법 (2026-11-27 "오픈어카운트 진행해")** — 단계 화면 마크업이 가입 스크립트 안 템플릿이라 **스크립트는 0 변경**(테스트가 글자 대조)하고 모양은 CSS 로만 입혔다(템플릿의 인라인 색은 속성 선택자 + !important 로 덮음 · 아이콘 글꼴 미사용). FX 사이트에서 오면 FX 계좌가 기본 선택. 계약 `tests/signup-page.test.js`. **아이콘 = 흑백(검정 바탕 · 흰 A, `?v=6`)** — 계약 `tests/site-icon.test.js`, 백오피스 아이콘(`icon-bo-*`)은 별개. **펀드 페이지 `fund.html` (Alpha Fund · 2026-11-27 "알파 펀드 페이지 진행해")** — What We Offer 3번째가 Account Tiers → Managed Fund (홈의 `#vip` 구역은 유지). 투자 권유물이라 숫자는 **서버 실제 값만**(`pamm_funds` + `pamm_health`, 30초마다) · 수익 약속 문구 금지 · 손실 가능 명시. ⚠️ **NAV 는 둘이다 — 라벨을 바꿔 달지 말 것**: `nav` = Equity÷units(플로팅 포함, "marked to market", 투자자 계좌 화면과 같은 정의) · `nav_trade` = 잔고÷units("realised", 가입·환매가 쓰는 값). 시안 단계에서 둘을 바꿔 적었다. 열린 포지션이 있으면 미실현 비중을 같이 적는다. 계약 `tests/fund-page.test.js`. Markets 는 옛 페이지에서 지수 띠·줄마다 작은 차트·Bars/Class 칸을 뺐다(승인 시안대로 — 되살리려면 git 0727d81). 첫 화면 차트 = **라이브(실제 시세만)** — 실제 EUR/USD H1 봉(`fx-prices?candles`) + 실제 현재가(`prices`, 3초·보일 때만), 오르면 초록/내리면 빨강. 난수·가짜 움직임 금지, 휴장·정지 때 "Live" 꺼짐, 캡처(`assets/img/home-hero-chart*.jpg`)는 **봉을 못 받았을 때만** 보인다 — 대기용으로 먼저 그리지 않는다(새로고침 바꿔치기 결함, 결함-로그 2026-11-27). **실시간 값 자리에 다른 내용을 대기용으로 깔지 않는다: 받기 전 = 비움, 못 받음 = 대체.** ⚠️ 정지 캡처에 "Live" 표기 금지(테스트가 막는다).
+ - **[은퇴 2026-11-16] 📱 옛 FX 모바일 앱(`trading.html`) = 고객 사이트에서 내림** (사장님 "2단계 진행해"): 파일 3개(`trading.html`·`src/trading-app.jsx`·`vendor/trading-compiled.js`)는 **리포에 그대로** — 스프레드·계약 락스텝 테스트 20여 개가 기준으로 읽는다(위 🏦 섹션의 `trading.html` 락스텝 규칙도 그대로 유효). 공개 묶음에서만 빠지고 그 주소는 새 앱으로 이동(`tools/build-site.js` `RETIRED_PAGES`/`RETIRED_ASSETS`, 핀 `tests/cleanup-phase2.test.js` ⑤). 되살리기 = 그 두 목록에서 빼기. 완전 삭제하려면 락스텝 테스트의 기준을 `fx-app.html`/`webtrade.html` 로 먼저 옮겨야 한다(별도 작업).
+diff --git a/agent.html b/agent.html
+index 878c145..baec04b 100644
+--- a/agent.html
++++ b/agent.html
+@@ -1,266 +1,380 @@
+-<!DOCTYPE html>
++<!doctype html>
+ <html lang="en">
+ <head>
+-<meta charset="UTF-8">
+-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+-<title>Alpexa Suisse · Partner Portal</title>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<meta name="robots" content="noindex">
++<title>Partner Portal · Alpexa-FX</title>
+ <link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
+ <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
+-<meta name="theme-color" content="#ffffff">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
++<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
++<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
++<link rel="stylesheet" href="assets/site.css?v=2">
+ <style>
+-  :root{--acc:#2F6BF6;--acc-press:#2257E6;--tint:#EEF3FE;--pos:#1AA05F;--neg:#E5484D;
+-        --dim:#8A9099;--line:#E6E6E9;--hair:#ECECF0;--ink:#0F1115;--soft:#F4F6F9;--ink2:#0F1115}
+-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+-  body{font-family:'SF Pro Display','Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-0.374px;background:#fff;color:var(--ink);min-height:100vh}
+-  #wrap{max-width:440px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+-  .hdr{background:#fff;color:var(--ink);padding:16px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--hair)}
+-  .hdr b{font-size:17px;font-weight:600;color:var(--acc);letter-spacing:-0.4px}
+-  .hdr .sub{font-size:10px;color:var(--dim);margin-top:1px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+-  .hdr button{margin-left:auto;background:var(--soft);color:var(--dim);border:1px solid var(--line);border-radius:9999px;padding:8px 16px;font:600 13px inherit;cursor:pointer}
+-  .sec{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-0.2px;margin:18px 18px 8px}
+-  .card{background:var(--soft);border:1px solid var(--line);border-radius:16px;margin:0 18px 10px;padding:16px}
+-  .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair);font-size:14px}
+-  .row:last-child{border-bottom:none}
+-  .pos{color:var(--pos);font-weight:600} .neg{color:var(--neg);font-weight:600} .muted{color:var(--dim)}
+-  .meta{font-size:13px;color:var(--dim)}
+-  .in{width:100%;border:1px solid var(--line);border-radius:14px;padding:15px 16px;font-size:16px;margin-top:8px;outline:none;background:var(--soft);color:var(--ink);font-family:inherit}
+-  .in:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,246,.12)}
+-  .lbl{font-size:12px;font-weight:600;color:var(--dim);letter-spacing:.3px;text-transform:uppercase}
+-  .btn{width:100%;background:var(--acc);color:#fff;border:none;border-radius:9999px;padding:16px;font:600 17px inherit;cursor:pointer;margin-top:16px;transition:background .2s,transform .14s}
+-  .btn:active{background:var(--acc-press);transform:scale(.98)}
+-  .empty{text-align:center;color:var(--dim);font-size:14px;padding:20px 0}
+-  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 18px 12px}
+-  .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+-  .kpi .k{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+-  .kpi .v{font-size:22px;font-weight:600;margin-top:4px;letter-spacing:-0.5px}
+-  .kpi .s{font-size:11px;color:var(--dim);margin-top:3px}
+-  .ranges{display:flex;gap:6px;margin:16px 18px 14px}
+-  .ranges button{flex:1;background:var(--soft);color:var(--dim);border-radius:9999px;padding:10px 0;font:600 13px inherit;border:none;cursor:pointer}
+-  .ranges button.on{background:var(--tint);color:var(--acc);font-weight:700}
+-  .badge{font-size:11px;font-weight:700;padding:4px 11px;border-radius:9999px;letter-spacing:.3px}
+-  .badge.won{background:#E8F5E9;color:var(--pos)}.badge.lost{background:#FDECEA;color:var(--neg)}.badge.open{background:var(--tint);color:var(--acc)}
+-  .hint{font-size:11px;color:var(--dim);margin:10px 18px 16px;line-height:1.5}
+-  .login{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+-  .login .card{width:100%;max-width:380px;margin:0;padding:28px 22px;background:#fff;border:1px solid var(--hair);box-shadow:0 6px 30px rgba(15,17,21,.06)}
+-  .err{color:var(--neg);font:600 13px inherit;text-align:center;margin-top:12px;display:none}
++  /* IB Partner Portal (2026-11-30 사장님 "IB 포털 … 우리 컨셉에 맞게" → "웹사이트 컨셉" → "보안부터 진행해").
++     사이트 v3 문법: 잉크/종이 · Inter 하나(가는 300) · 라임 한 점 · 상자 대신 가는 선 · 밑줄 링크.
++     IB 가 매일 묻는 세 가지 = "얼마 벌었어? · 누가 가입했어? · 언제 받아?" → 화면 순서도 그대로.
++     🔒 데이터는 서버 RPC 만 (agent_login · agent_dashboard · agent_request_payout · agent_logout — supabase/sql/agent_auth.sql).
++        PIN 은 서버가 확인 · 테이블 직접 읽기/쓰기 0 · 숫자는 서버 값만, 받기 전 비움. 계약 tests/agent-portal.test.js · tests/agent-auth.test.js */
++  .ib-top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px var(--gut);background:rgba(10,10,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
++  .ib-top .logo small{margin-left:10px;font-size:14px;font-weight:400;color:var(--mute)}
++  .ib-top .who{display:flex;align-items:center;gap:26px;font-size:15px}
++  .ib-top .who span{color:var(--soft)}
++  .ib-top button.link{font-size:15px;padding-bottom:3px}
++
++  /* ── 로그인 ── */
++  .login{min-height:100vh;display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center;padding:140px var(--gut) 80px}
++  .login .eyebrow{display:block;margin-bottom:24px;font-size:15px;color:var(--soft)}
++  .login h1{font-size:clamp(46px,6.4vw,96px)}
++  .login .facts{margin-top:56px;border-top:1px solid var(--line)}
++  .login .facts div{display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:1px solid var(--line);font-size:16px}
++  .login .facts span{color:var(--mute)}
++  .form{max-width:440px;width:100%;justify-self:end}
++  .form h2{font-size:28px;letter-spacing:-.02em}
++  .fld{display:block;margin-top:30px;font-size:14px;color:var(--mute)}
++  .fld input{display:block;width:100%;margin-top:8px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 0;font:inherit;font-size:22px;font-weight:300;color:#fff;letter-spacing:-.01em}
++  .fld input:focus{outline:none;border-bottom-color:var(--accent)}
++  .form .go{display:flex;align-items:center;justify-content:space-between;margin-top:40px}
++  .form .go a{font-size:14px;color:var(--mute);border-bottom:1px solid currentColor}
++  .form .err{margin-top:18px;font-size:14px;color:#ff8a8f;min-height:1.3em}
++  .form .new{margin-top:46px;padding-top:22px;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
++  .form .new a{color:#fff;border-bottom:1px solid currentColor}
++
++  /* ── 대시보드 ── */
++  .dash .page-hero{padding-top:90px}
++  .earn{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap}
++  .big{font-weight:300;font-size:clamp(72px,11vw,168px);letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
++  .big i{font-style:normal;font-size:.38em;letter-spacing:-.02em;color:var(--soft);margin-right:.08em;vertical-align:.95em}
++  .periods{display:flex;gap:26px}
++  .periods button{background:none;border:0;padding:0 0 8px;font:inherit;font-size:17px;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent}
++  .periods button.on{color:#fff;border-bottom-color:var(--accent)}
++  .split{margin-top:46px;border-top:1px solid var(--line)}
++  .split div{display:grid;grid-template-columns:1fr auto auto;gap:30px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line);font-size:17px}
++  .split span{color:var(--mute);font-size:14px}
++  .split b{font-weight:400;font-variant-numeric:tabular-nums;min-width:7em;text-align:right}
++  .dash .specs{margin:56px 0 0}
++
++  .row2{margin:0 var(--gut)}
++  .ref{border-top:1px solid var(--ink);padding-top:26px}
++  .ref code{display:block;font:400 clamp(18px,1.8vw,24px)/1.35 var(--font);letter-spacing:-.01em;word-break:break-all}
++  .ref .acts{display:flex;gap:34px;margin-top:26px;flex-wrap:wrap}
++  .ref .link{color:var(--ink)}
++  .kit{margin-top:44px;border-top:1px solid var(--line-l)}
++  .kit div{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line-l);font-size:17px}
++  .kit small{display:block;font-size:14px;color:var(--mute-d);margin-top:2px}
++  .kit button{background:none;border:0;border-bottom:1px solid var(--ink);padding:0 0 3px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;white-space:nowrap}
++
++  .funnel{display:grid;grid-template-columns:repeat(4,1fr);margin:0 var(--gut);border-top:1px solid var(--line)}
++  .funnel div{padding:26px 24px 30px 0;border-right:1px solid var(--line)}
++  .funnel div + div{padding-left:24px}.funnel div:last-child{border-right:0}
++  .funnel b{display:block;font-weight:300;font-size:clamp(44px,5vw,76px);letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
++  .funnel span{display:block;margin-top:10px;font-size:15px;color:var(--soft)}
++  .funnel em{font-style:normal;font-size:12px;color:var(--ink);background:var(--accent);border-radius:99px;padding:1px 8px;margin-left:6px}
++  .cust{margin:44px var(--gut) 0;border-top:1px solid var(--line)}
++  .cust .c{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line);font-size:17px}
++  .cust .c.h{font-size:13px;color:var(--mute);padding:12px 0}
++  .cust .c small{color:var(--mute);font-size:14px}
++  .cust .on::before,.cust .off::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:9px;vertical-align:middle}
++  .cust .on::before{background:var(--accent)}.cust .off::before{background:#4a4a4f}
++  .cust .off{color:var(--mute)}
++  .cust b{font-weight:400;font-variant-numeric:tabular-nums;text-align:right}
++
++  .wd{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin:0 var(--gut);align-items:start}
++  .wd .avail{border-top:1px solid var(--ink);padding-top:26px}
++  .wd .avail b{display:block;font-weight:300;font-size:clamp(56px,7vw,104px);letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
++  .wd .avail span{display:block;margin-top:10px;font-size:15px;color:var(--mute-d)}
++  .wd .fld{color:var(--mute-d)}
++  .wd .fld input{color:var(--ink);border-bottom-color:var(--line-l)}
++  .wd .fld input:focus{border-bottom-color:var(--ink)}
++  .methods{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
++  .methods button{background:none;border:1px solid var(--line-l);border-radius:999px;padding:10px 18px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
++  .methods button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
++  .wd .go{margin-top:34px}.wd .go .link{color:var(--ink)}
++  .wd .msg{margin-top:14px;font-size:14px;color:var(--mute-d);min-height:1.3em}
++  .hist{margin-top:40px;border-top:1px solid var(--line-l)}
++  .hist div{display:grid;grid-template-columns:1fr auto auto;gap:22px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line-l);font-size:16px}
++  .hist small{color:var(--mute-d);font-size:14px}
++  .hist em{font-style:normal;font-size:13px}
++  .hist .ok{color:#16a34a}.hist .wait{color:var(--mute-d)}
++
++  .sample-note{margin:0 var(--gut);padding-top:16px;font-size:13px;color:var(--mute)}
++  .paper .sample-note{color:var(--mute-d)}
++  [hidden]{display:none !important}
++
++  @media (max-width:860px){
++    .login{grid-template-columns:1fr;padding-top:110px;gap:50px}.form{justify-self:stretch;max-width:none}
++    .ib-top .who span{display:none}
++    .split div{grid-template-columns:1fr auto}.split div span{display:none}
++    .wd{grid-template-columns:1fr;gap:44px}
++    .funnel{grid-template-columns:1fr 1fr}.funnel div:nth-child(2){border-right:0}.funnel div:nth-child(3){padding-left:0}.funnel div:nth-child(-n+2){border-bottom:1px solid var(--line)}
++    .cust .c{grid-template-columns:1fr auto}.cust .c > :nth-child(2),.cust .c > :nth-child(3){display:none}
++  }
++</style>
++<style>
++  .note{margin:20px var(--gut) 0;font-size:15px;color:#ff8a8f}
++  .empty{padding:22px 0;color:var(--mute);border-bottom:1px solid var(--line);font-size:16px}
++  .paper .empty{color:var(--mute-d);border-bottom-color:var(--line-l)}
++  .wait-box{min-height:60vh;display:grid;place-items:center;color:var(--mute);font-size:15px}
++  #loginForm .link:disabled,#wdForm .link:disabled{opacity:.45;cursor:progress}
+ </style>
+-<script src="vendor/supabase.min.js?v=2"></script>
+ </head>
+ <body>
+-<div id="wrap"></div>
++<!-- ══ 로그인 ══ -->
++<div id="vLogin" hidden>
++  <header class="nav">
++    <a class="logo" href="/">Alpexa-FX</a>
++    <div class="nav-r"><a class="link" href="ib.html">Become a partner</a></div>
++  </header>
++  <section class="login">
++    <div>
++      <span class="eyebrow">Partner Portal</span>
++      <h1>Your partner desk.</h1>
++      <p class="hero-sub">See what you earned, who joined through you, and get paid &mdash; in one place.</p>
++      <div class="facts">
++        <div>Commission on<span>FX lots &middot; crypto fees &middot; sports</span></div>
++        <div>Paid to<span>USDT &middot; bank &middot; your trading account</span></div>
++        <div>Minimum payout<span>$50</span></div>
++      </div>
++    </div>
++    <form class="form" id="loginForm" novalidate>
++      <h2>Sign in</h2>
++      <label class="fld">Partner code or email<input id="lgCode" autocomplete="username" placeholder="AG-1234" autocapitalize="characters"></label>
++      <label class="fld">PIN<input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;"></label>
++      <div class="go"><button class="link" type="submit" id="lgGo">Sign in</button><a href="support.html">Forgot PIN?</a></div>
++      <p class="err" id="lgErr" role="alert"></p>
++      <p class="new">Not a partner yet? <a href="ib.html">See the IB programme</a></p>
++    </form>
++  </section>
++</div>
++
++<div id="vWait" class="wait-box" hidden>Loading your desk&hellip;</div>
++
++<!-- ══ 로그인 후 ══ -->
++<div id="vDash" class="dash" hidden>
++  <div class="ib-top">
++    <a class="logo" href="/">Alpexa-FX<small>Partners</small></a>
++    <div class="who"><span id="who"></span><button class="link" type="button" id="out">Sign out</button></div>
++  </div>
++
++  <!-- ① 얼마 벌었어? -->
++  <section class="page-hero">
++    <span class="eyebrow">Your commission &middot; <span id="perLabel">This month</span></span>
++    <div class="earn">
++      <div class="big" id="big"></div>
++      <div class="periods" role="tablist" aria-label="Period">
++        <button type="button" data-p="today">Today</button><button type="button" data-p="7d">7 days</button><button type="button" class="on" data-p="month">This month</button><button type="button" data-p="all">All time</button>
++      </div>
++    </div>
++    <div class="split" id="split"></div>
++    <div class="specs">
++      <div class="spec"><b id="sLife"></b><span>Earned, all time</span></div>
++      <div class="spec"><b id="sAvail"></b><span>Available to withdraw</span></div>
++      <div class="spec"><b id="sCust"></b><span>Customers linked to you</span></div>
++      <div class="spec"><b id="sTrades"></b><span>Customer trades this period</span></div>
++    </div>
++  </section>
++  <p class="note" id="sportsNote" hidden>Your sports pool is negative this period (your customers won). It carries over &mdash; sports pays $0 until it recovers.</p>
++
++  <!-- ② 링크 -->
++  <section class="sec paper">
++    <div class="sec-head"><h2>Share your link.</h2><p>Anyone who opens an account through it is linked to you automatically.</p></div>
++    <div class="row2">
++      <div class="ref">
++        <code id="refUrl"></code>
++        <div class="acts"><button class="link" type="button" id="copyRef">Copy link</button></div>
++      </div>
++      <div class="kit">
++        <div><span>&ldquo;Trade FX, stocks and crypto on one account. Spreads from 0.0 pips.&rdquo;<small>For traders</small></span><button type="button" data-kit="trade">Copy</button></div>
++        <div><span>&ldquo;Meet Alpi &mdash; a free AI robot that calls the market every day.&rdquo;<small>For beginners &middot; opens the Alpi page</small></span><button type="button" data-kit="alpi">Copy</button></div>
++      </div>
++    </div>
++  </section>
++
++  <!-- ③ 누가 가입했어? -->
++  <section class="sec dark">
++    <div class="sec-head"><h2>Who joined through you.</h2><p>Active means they traded in the period you picked above.</p></div>
++    <div class="cust" id="cust"></div>
++  </section>
++
++  <!-- ④ 언제 받아? -->
++  <section class="sec paper">
++    <div class="sec-head"><h2>Get paid.</h2><p>Requests are checked against your earned commission, then approved by our team.</p></div>
++    <div class="wd">
++      <div>
++        <div class="avail"><b id="wAvail"></b><span>Available to withdraw &middot; minimum $50</span></div>
++        <div class="hist" id="hist"></div>
++      </div>
++      <form id="wdForm" novalidate>
++        <div class="methods" role="group" aria-label="Payout method">
++          <button type="button" aria-pressed="true" data-m="crypto">USDT (ERC-20)</button><button type="button" aria-pressed="false" data-m="bank">Bank transfer</button><button type="button" aria-pressed="false" data-m="internal">My trading account</button>
++        </div>
++        <label class="fld">Amount (USD)<input id="wAmt" inputmode="decimal" placeholder="50.00" autocomplete="off"></label>
++        <label class="fld"><span id="wDestL">USDT address</span><input id="wDest" placeholder="0x…" autocomplete="off"></label>
++        <div class="go"><button class="link" type="submit" id="wGo">Request payout</button></div>
++        <p class="msg" id="wMsg" role="status"></p>
++      </form>
++    </div>
++  </section>
++</div>
++
++<script src="vendor/supabase.min.js?v=2"></script>
+ <script>
+-  var db=null; try{ db=window.supabase.createClient('https://grxnbgtfnaayeluenvqh.supabase.co','sb_publishable_ow1DihBdAAvNtnb1H0Kojw_7vbeMKFu'); }catch(e){}
+-  var AGENT=null, LINKS=[], SETTLE=[], NAMES={}, RANGE='30d', SHOWR=false, PAYOUTS=[], SHOWW=false;
+-  var MIN_PAYOUT=50;
+-  var TG={pay:false,cust:false,tr:false}; // collapsed sections — keep the portal minimal
+-  function secToggle(id,label,open){
+-    return '<div class="sec" data-tg="'+id+'" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:8px 0;margin:4px 12px 2px;border-bottom:1px solid var(--line)">'+label+
+-      '<span style="background:#fff;border:1px solid var(--line);border-radius:4px;padding:3px 9px;font:700 10px system-ui;color:#1c2430">'+(open?'▴':'▾')+'</span></div>';
+-  }
+-  function usd(n){n=+n||0;return '$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+-  function el(){return document.getElementById('wrap');}
++{
++  // 🔒 서버 RPC 만 쓴다 — 테이블 직접 읽기/쓰기 0. 세션 토큰은 탭 안에만(sessionStorage, CLAUDE.md #5 세션 규칙).
++  let db = null;
++  try { db = window.supabase.createClient('https://grxnbgtfnaayeluenvqh.supabase.co', 'sb_publishable_ow1DihBdAAvNtnb1H0Kojw_7vbeMKFu'); } catch (e) {}
++  const KEY = 'alpexa.agentToken';
++  const $ = (id) => document.getElementById(id);
++  const usd = (n) => ((+n || 0) < 0 ? '−$' : '$') + Math.abs(+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
++  const num = (n) => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
++  const tok = () => { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } };
++  const setTok = (t) => { try { t ? sessionStorage.setItem(KEY, t) : sessionStorage.removeItem(KEY); } catch (e) {} };
++  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
++  let PERIOD = 'month', LAST = null, busy = false, timer = null;
+ 
+-  function viewLogin(msg){
+-    el().innerHTML='<div class="login"><div class="card">'+
+-      '<div style="text-align:center;margin-bottom:22px">'+
+-      '<div style="font-size:22px;font-weight:600;color:var(--acc);letter-spacing:-0.4px">Alpexa Suisse</div>'+
+-      '<div style="font-size:11px;font-weight:600;color:var(--acc);letter-spacing:2.4px;margin-top:12px">PARTNER PORTAL</div>'+
+-      '<div class="meta" style="margin-top:6px">Commission &amp; referrals</div></div>'+
+-      '<label class="lbl">Agent code or email</label><input class="in" id="lgCode" placeholder="AG-1234 or you@email.com" autocomplete="off">'+
+-      '<label class="lbl" style="display:block;margin-top:12px">PIN</label><input class="in" id="lgPin" type="password" inputmode="numeric" placeholder="••••" autocomplete="off">'+
+-      '<button class="btn" id="lgGo">Sign in</button>'+
+-      '<div class="err" id="lgErr"></div></div></div>';
+-    if(msg){ var e=document.getElementById('lgErr'); e.textContent=msg; e.style.display='block'; }
+-    document.getElementById('lgGo').onclick=doLogin;
+-    document.getElementById('lgPin').onkeydown=function(ev){ if(ev.key==='Enter')doLogin(); };
+-  }
+-  function doLogin(){
+-    var raw=(document.getElementById('lgCode').value||'').trim();
+-    var pin=(document.getElementById('lgPin').value||'').trim();
+-    var err=document.getElementById('lgErr');
+-    if(!db){ err.textContent='No server connection.'; err.style.display='block'; return; }
+-    if(!raw||!pin){ err.textContent='Enter your code (or email) and PIN.'; err.style.display='block'; return; }
+-    // Sign in with the AG-xxxx code or the agent's email — whichever was typed.
+-    var isEmail=raw.indexOf('@')>=0, code=raw.toUpperCase();
+-    var q=isEmail ? db.from('agents').select('*').ilike('email',raw).limit(1)
+-                  : db.from('agents').select('*').eq('code',code).limit(1);
+-    q.then(function(r){
+-      if(r&&r.error){ err.textContent='Server error: '+r.error.message+' (agents SQL not run yet?)'; err.style.display='block'; return; }
+-      var a=r&&r.data&&r.data[0];
+-      if(!a){ err.textContent=(isEmail?('No agent with email '+raw):('No agent with code '+code))+' — check Back Office 1 → Agents.'; err.style.display='block'; return; }
+-      code=a.code;
+-      if(String(a.pin)!==pin){ err.textContent='Wrong PIN for '+code+'.'; err.style.display='block'; return; }
+-      if(a.status&&a.status!=='active'){ err.textContent='This agent account is not active.'; err.style.display='block'; return; }
+-      AGENT=a; try{ sessionStorage.setItem('alpexa.agent',code+'|'+pin); }catch(e){}
+-      pull(); viewDash();
+-    },function(){ err.textContent='Connection error — try again.'; err.style.display='block'; });
+-  }
+-  function logout(){ AGENT=null; try{ sessionStorage.removeItem('alpexa.agent'); }catch(e){} viewLogin(); }
++  function view(v) { $('vLogin').hidden = v !== 'login'; $('vWait').hidden = v !== 'wait'; $('vDash').hidden = v !== 'dash'; }
++  function loginMsg(m) { $('lgErr').textContent = m || ''; }
+ 
+-  function range(){ var now=Date.now(), lo=0, label='All time';
+-    if(RANGE==='today'){ var d=new Date(); d.setHours(0,0,0,0); lo=d.getTime(); label='Today'; }
+-    else if(RANGE==='7d'){ lo=now-7*86400e3; label='Last 7 days'; }
+-    else if(RANGE==='30d'){ lo=now-30*86400e3; label='Last 30 days'; }
+-    return {lo:lo,hi:Infinity,label:label}; }
++  // ── 로그인 ──
++  const ERR = { invalid: 'That code (or email) and PIN don’t match.', missing: 'Enter your partner code (or email) and PIN.',
++                inactive: 'This partner account is not active. Please contact support.', session: 'Your session ended. Please sign in again.' };
++  $('loginForm').addEventListener('submit', async (e) => {
++    e.preventDefault();
++    if (busy) return;
++    const id = $('lgCode').value.trim(), pin = $('lgPin').value.trim();
++    if (!id || !pin) return loginMsg(ERR.missing);
++    if (!db) return loginMsg('No connection to the server. Please try again.');
++    busy = true; $('lgGo').disabled = true; loginMsg('');
++    try {
++      const { data, error } = await db.rpc('agent_login', { p_id: id, p_pin: pin });
++      if (error) { loginMsg('The partner portal is being updated. Please try again in a few minutes.'); return; }
++      if (!data || !data.ok) {
++        if (data && data.error === 'locked') {
++          const t = data.until ? new Date(data.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
++          return loginMsg('Too many tries. Please try again' + (t ? ' after ' + t : ' in 15 minutes') + '.');
++        }
++        return loginMsg(ERR[data && data.error] || ERR.invalid);
++      }
++      setTok(data.token); $('lgPin').value = '';
++      await load(true);
++    } catch (err) { loginMsg('Connection error. Please try again.'); }
++    finally { busy = false; $('lgGo').disabled = false; }
++  });
+ 
+-  function commission(allTime){
+-    var rg=allTime?{lo:0,hi:Infinity,label:'All time'}:range(), share={};
+-    LINKS.forEach(function(l){ share[l.cust_id]=(+l.share||100)/100; });
+-    var fxLots=0, sportsNet=0, cryptoFees=0, n=0, perCust={};
+-    SETTLE.forEach(function(s){
+-      var sh=share[s.cust_id]; if(sh==null)return;
+-      var t=s.created_at?Date.parse(s.created_at):0; if(!(t>=rg.lo))return; n++;
+-      perCust[s.cust_id]=perCust[s.cust_id]||0;
+-      if(s.server==='fx'&&s.kind==='fx_close'){ fxLots+=(+s.stake||0)*sh; }
+-      else if(s.server==='sports'&&String(s.kind||'').indexOf('bet_')===0){ var v=(-(+s.pnl||0))*sh; sportsNet+=v; perCust[s.cust_id]+=v; }
+-      else if(s.kind==='crypto_fee'){ cryptoFees+=(+s.stake||0)*sh; }
+-    });
+-    var a=AGENT||{};
+-    var cFx=fxLots*(+a.fx_per_lot||0), cSp=sportsNet*((+a.sports_net_pct||0)/100), cCr=cryptoFees*((+a.crypto_fee_pct||0)/100);
+-    return {label:rg.label,lo:rg.lo,fxLots:fxLots,sportsNet:sportsNet,cryptoFees:cryptoFees,cFx:cFx,cSp:cSp,cCr:cCr,total:cFx+cSp+cCr,n:n,perCust:perCust};
+-  }
++  $('out').onclick = async () => {
++    const t = tok(); setTok(null); LAST = null; clearInterval(timer);
++    view('login');
++    if (t && db) { try { await db.rpc('agent_logout', { p_token: t }); } catch (e) {} }
++  };
+ 
+-  function viewDash(){
+-    if(!AGENT){ viewLogin(); return; }
+-    var c=commission();
+-    var KINDS={fx_close:'FX close',bet_won:'Bet won',bet_lost:'Bet lost',bet_cashout:'Cashout',bet_void:'Void',crypto_fee:'Fee'};
+-    var h='<div class="hdr"><div><b>'+(AGENT.name||AGENT.code)+'</b><div class="sub">'+AGENT.code+' · Alpexa Suisse Partners</div></div><button id="btnOut">Sign out</button></div>';
+-    h+='<div class="sec" style="display:flex;align-items:center;justify-content:space-between">Commission · '+c.label+
+-      '<button id="btnRange" style="background:'+(SHOWR?'var(--acc)':'#fff')+';border:1px solid var(--line);border-radius:4px;padding:5px 11px;font:700 11px system-ui;color:'+(SHOWR?'#fff':'#1c2430')+';cursor:pointer">Period '+(SHOWR?'▴':'▾')+'</button></div>';
+-    if(SHOWR){
+-      h+='<div class="ranges" style="margin:0 12px 8px">'+[['today','Today'],['7d','7d'],['30d','30d'],['all','All']].map(function(x){
+-        return '<button data-r="'+x[0]+'" class="'+(RANGE===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div>';
+-    }
+-    h+='<div class="kpis">'+
+-      kpi('My commission',usd(Math.max(0,c.total)),c.label+' · '+c.n+' trades',c.total>=0?'pos':'neg')+
+-      kpi('FX',usd(c.cFx),(Math.round(c.fxLots*100)/100)+' lots × $'+(+AGENT.fx_per_lot||0),'pos')+
+-      kpi('Sports',(c.cSp<0?'-':'')+usd(Math.abs(c.cSp)),'pool net × '+(+AGENT.sports_net_pct||0)+'%',c.cSp>=0?'pos':'neg')+
+-      kpi('Crypto',usd(c.cCr),'fees × '+(+AGENT.crypto_fee_pct||0)+'%','pos')+
+-    '</div>';
+-    if(c.cSp<0) h+='<div class="hint" style="color:var(--neg)">Sports pool is negative this period (your customers won) — it carries over; payout is $0 until it recovers.</div>';
+-    // ── Withdraw: available = lifetime commission − paid − pending requests ──
+-    var ca=commission(true), paid=0, pendAmt=0, adj=0;
+-    PAYOUTS.forEach(function(p){ if(p.method==='adjust'){ if(p.status==='approved')adj+=(+p.amount||0); }
+-      else if(p.status==='approved')paid+=(+p.amount||0); else if(p.status==='pending')pendAmt+=(+p.amount||0); });
+-    var avail=Math.max(0, Math.max(0,ca.total)+adj-paid-pendAmt);
+-    h+='<div class="sec">Withdraw</div><div class="card">'+
+-      '<div class="row"><span>Available to withdraw</span><b class="pos">'+usd(avail)+'</b></div>'+
+-      (adj!==0?'<div class="row"><span>Adjustments</span><b class="'+(adj>=0?'pos':'neg')+'">'+(adj<0?'-':'+')+usd(Math.abs(adj))+'</b></div>':'')+
+-      '<div class="row"><span>Paid out (lifetime)</span><b>'+usd(paid)+'</b></div>'+
+-      (pendAmt>0?'<div class="row"><span>Pending requests</span><b class="muted">'+usd(pendAmt)+'</b></div>':'');
+-    if(SHOWW){
+-      h+='<label class="lbl" style="display:block;margin-top:10px">Amount (USD)</label><input class="in" id="wAmt" type="number" min="'+MIN_PAYOUT+'" placeholder="min $'+MIN_PAYOUT+'">'+
+-        '<label class="lbl" style="display:block;margin-top:10px">Method</label>'+
+-        '<select class="in" id="wMethod"><option value="crypto">Crypto · USDT (ERC-20)</option><option value="bank">Bank transfer</option><option value="internal">My trading account (instant)</option></select>'+
+-        '<label class="lbl" style="display:block;margin-top:10px" id="wDestLbl">USDT address (0x…)</label><input class="in" id="wDest" placeholder="0x…" autocomplete="off">'+
+-        '<button class="btn" id="wGo">Submit request</button>'+
+-        '<button class="btn" id="wNo" style="background:#eef0f3;color:#5f6b7a;margin-top:8px">Cancel</button>'+
+-        '<div class="err" id="wErr"></div>';
+-    } else {
+-      h+='<button class="btn" id="wOpen"'+(avail<MIN_PAYOUT?' style="background:#c8cfd8"':'')+'>Withdraw commission</button>'+
+-        (avail<MIN_PAYOUT?'<div class="hint" style="margin:8px 0 0">Minimum withdrawal is $'+MIN_PAYOUT+'.</div>':'');
+-    }
+-    h+='</div>';
+-    // Shareable signup link — customers who join through it auto-link to me.
+-    var refUrl=location.href.replace(/[^\/]*(\?.*)?(#.*)?$/,'')+'signup.html?ref='+AGENT.code;
+-    h+='<div class="sec">My referral link</div><div class="card">'+
+-      '<div id="refLink" style="font-family:ui-monospace,monospace;font-size:11px;word-break:break-all;color:#1c2430;background:#F1F3F6;border-radius:4px;padding:8px 10px;cursor:pointer">'+refUrl+'</div>'+
+-      '<button class="btn" id="refCopy" style="margin-top:8px;padding:10px">Copy link</button></div>';
+-    // Everything below stays hidden until tapped — agents land on a minimal view.
+-    h+=secToggle('pay','My payouts · '+PAYOUTS.length,TG.pay);
+-    if(TG.pay){ h+='<div class="card">';
+-      if(!PAYOUTS.length) h+='<div class="empty">No payout requests yet.</div>';
+-      PAYOUTS.slice(0,10).forEach(function(p){ var st=p.status==='approved'?'won':p.status==='rejected'?'lost':'open';
+-        var M={crypto:'USDT',bank:'Bank',internal:'Trading acct',adjust:'Adjustment'};
+-        var amtTxt=(p.method==='adjust')?(((+p.amount||0)<0?'-':'+')+usd(Math.abs(+p.amount||0))):usd(p.amount);
+-        h+='<div class="row"><span><b class="'+(p.method==='adjust'?((+p.amount||0)>=0?'pos':'neg'):'')+'">'+amtTxt+'</b> <span class="muted">· '+(M[p.method]||p.method)+(p.method==='adjust'&&p.dest?(' · '+p.dest):'')+' · '+(p.created_at?new Date(p.created_at).toLocaleDateString():'')+'</span>'+
+-          (p.txid?('<div class="meta"><a href="https://etherscan.io/tx/'+p.txid+'" target="_blank" rel="noopener" style="color:#1F2A37;font-weight:700">tx ↗</a></div>'):'')+'</span>'+
+-          '<span class="badge '+st+'">'+(p.status||'pending').toUpperCase()+'</span></div>'; });
+-      h+='</div>'; }
+-    h+=secToggle('cust','My customers · '+LINKS.length,TG.cust);
+-    if(TG.cust){ h+='<div class="card">';
+-      if(!LINKS.length) h+='<div class="empty">No customers linked yet.</div>';
+-      LINKS.forEach(function(l){
+-        var net=c.perCust[l.cust_id]||0;
+-        h+='<div class="row"><span><b>'+(NAMES[l.cust_id]||l.cust_id)+'</b> <span class="muted">· '+l.cust_id+' · '+(+l.share||100)+'%</span></span>'+
+-          '<b class="'+(net>=0?'pos':'neg')+'">'+(net<0?'-':'+')+usd(Math.abs(net))+'</b></div>';
+-      });
+-      h+='</div>'; }
+-    var rg=range(), myIds={}; LINKS.forEach(function(l){ myIds[l.cust_id]=true; });
+-    var trades=SETTLE.filter(function(s){ var t=s.created_at?Date.parse(s.created_at):0; return myIds[s.cust_id] && t>=rg.lo; }).slice(0,30);
+-    h+=secToggle('tr','Recent trades · '+trades.length,TG.tr);
+-    if(TG.tr){ h+='<div class="card">';
+-      if(!trades.length) h+='<div class="empty">No trades in this period.</div>';
+-      trades.forEach(function(s){ var p=(s.kind==='crypto_fee')?-(+s.stake||0):(+s.pnl||0); var bcls=(KINDS[s.kind]==='Void')?'open':(p>=0?'won':'lost');
+-        h+='<div class="row"><span><span class="badge '+bcls+'">'+(KINDS[s.kind]||s.kind||'Trade').toUpperCase()+'</span> <b style="font-size:12.5px">'+(s.symbol||'')+'</b>'+
+-          '<div class="meta" style="margin-top:2px">'+(NAMES[s.cust_id]||s.cust_id)+' · '+(s.server||'')+' · '+(s.created_at?new Date(s.created_at).toLocaleString():'')+'</div></span>'+
+-          '<b class="'+(p>=0?'pos':'neg')+'">'+(p<0?'-':'+')+usd(Math.abs(p))+'</b></div>'; });
+-      h+='</div>'; }
+-    el().innerHTML=h;
+-    document.querySelectorAll('[data-tg]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-tg'); TG[k]=!TG[k]; viewDash(); }; });
+-    var doCopy=function(){ try{ navigator.clipboard.writeText(refUrl); var bb=document.getElementById('refCopy'); if(bb){ bb.textContent='Copied ✓'; setTimeout(function(){ if(bb)bb.textContent='Copy link'; },1500); } }catch(e){} };
+-    var rc=document.getElementById('refCopy'); if(rc) rc.onclick=doCopy;
+-    var rl=document.getElementById('refLink'); if(rl) rl.onclick=doCopy;
+-    document.getElementById('btnOut').onclick=logout;
+-    var br=document.getElementById('btnRange'); if(br) br.onclick=function(){ SHOWR=!SHOWR; viewDash(); };
+-    document.querySelectorAll('[data-r]').forEach(function(b){ b.onclick=function(){ RANGE=b.getAttribute('data-r'); SHOWR=false; viewDash(); }; });
+-    var wo=document.getElementById('wOpen'); if(wo) wo.onclick=function(){ if(avail>=MIN_PAYOUT){ SHOWW=true; viewDash(); } };
+-    var wn=document.getElementById('wNo'); if(wn) wn.onclick=function(){ SHOWW=false; viewDash(); };
+-    var wm=document.getElementById('wMethod'); if(wm) wm.onchange=function(){
+-      var L={crypto:'USDT address (0x…)',bank:'Bank name · holder · account no.',internal:'Your customer ID (P-1234)'};
+-      var P={crypto:'0x…',bank:'e.g. Chase · John Doe · 1234567',internal:'P-1234'};
+-      document.getElementById('wDestLbl').textContent=L[this.value]||'Destination';
+-      document.getElementById('wDest').placeholder=P[this.value]||''; };
+-    var wg=document.getElementById('wGo'); if(wg) wg.onclick=function(){ submitPayout(avail); };
++  // ── 기간 ──
++  function fromOf(p) {
++    const d = new Date();
++    if (p === 'today') { d.setHours(0, 0, 0, 0); return d.toISOString(); }
++    if (p === '7d') return new Date(Date.now() - 7 * 86400e3).toISOString();
++    if (p === 'month') { d.setDate(1); d.setHours(0, 0, 0, 0); return d.toISOString(); }
++    return null;
+   }
+-  function submitPayout(avail){
+-    var err=document.getElementById('wErr'); var show=function(m){ err.textContent=m; err.style.display='block'; };
+-    var amt=Math.round((parseFloat(document.getElementById('wAmt').value)||0)*100)/100;
+-    var m=document.getElementById('wMethod').value, dest=(document.getElementById('wDest').value||'').trim();
+-    if(!(amt>=MIN_PAYOUT)) return show('Minimum withdrawal is $'+MIN_PAYOUT+'.');
+-    if(amt>avail) return show('Amount exceeds your available balance ('+usd(avail)+').');
+-    if(m==='crypto' && !/^0x[0-9a-fA-F]{40}$/.test(dest)) return show('Enter a valid 0x… USDT (ERC-20) address.');
+-    if(m==='bank' && dest.length<8) return show('Enter bank name · account holder · account number.');
+-    if(m==='internal' && !/^P-/i.test(dest)) return show('Enter your customer ID (looks like P-1234).');
+-    db.from('agent_payouts').insert({agent_code:AGENT.code,amount:amt,method:m,dest:dest,status:'pending'}).then(function(r){
+-      if(r&&r.error) return show('Server error: '+r.error.message+' (payouts SQL not run yet?)');
+-      SHOWW=false; pull(); viewDash();
+-    },function(){ show('Connection error — try again.'); });
++  const PLABEL = { today: 'Today', '7d': 'Last 7 days', month: 'This month', all: 'All time' };
++  document.querySelectorAll('.periods button').forEach((b) => b.onclick = () => {
++    PERIOD = b.dataset.p;
++    document.querySelectorAll('.periods button').forEach((x) => x.classList.toggle('on', x === b));
++    $('perLabel').textContent = PLABEL[PERIOD];
++    load(false);
++  });
++
++  // ── 대시보드 ──
++  async function load(first) {
++    const t = tok();
++    if (!t || !db) { view('login'); return; }
++    if (first) view('wait');
++    try {
++      const { data, error } = await db.rpc('agent_dashboard', { p_token: t, p_from: fromOf(PERIOD) });
++      if (error) { if (first) { view('login'); loginMsg('The partner portal is being updated. Please try again in a few minutes.'); } return; }
++      if (!data || !data.ok) { setTok(null); view('login'); loginMsg(ERR.session); return; }
++      LAST = data; render(data); view('dash');
++      clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !busy) load(false); }, 30000);
++    } catch (e) { if (first) { view('login'); loginMsg('Connection error. Please try again.'); } }
+   }
+-  function kpi(k,v,s,cls){ return '<div class="kpi"><div class="k">'+k+'</div><div class="v '+(cls||'')+'">'+v+'</div><div class="s">'+(s||'')+'</div></div>'; }
+ 
+-  function pull(){
+-    if(!db||!AGENT)return;
+-    db.from('agent_links').select('*').eq('agent_code',AGENT.code).then(function(r){
+-      if(r&&r.data){ LINKS=r.data;
+-        var ids=LINKS.map(function(l){return l.cust_id;});
+-        if(ids.length){ db.from('players').select('cust_id,name').in('cust_id',ids).then(function(r2){
+-          if(r2&&r2.data){ r2.data.forEach(function(p){ NAMES[p.cust_id]=p.name; }); if(AGENT&&!SHOWW)viewDash(); } },function(){}); }
+-        if(AGENT&&!SHOWW)viewDash(); }
+-    },function(){});
+-    db.from('settlements').select('*').order('created_at',{ascending:false}).limit(2000).then(function(r){
+-      if(r&&r.data){ SETTLE=r.data; if(AGENT&&!SHOWW)viewDash(); } },function(){});
+-    db.from('agent_payouts').select('*').eq('agent_code',AGENT.code).order('created_at',{ascending:false}).limit(50).then(function(r){
+-      if(r&&r.data){ PAYOUTS=r.data; if(AGENT&&!SHOWW)viewDash(); } },function(){});
+-    db.from('agents').select('*').eq('code',AGENT.code).limit(1).then(function(r){
+-      if(r&&r.data&&r.data[0]){ AGENT=r.data[0]; } },function(){});
++  function render(d) {
++    const a = d.agent || {}, p = d.period || {}, life = d.lifetime || {};
++    $('who').textContent = (a.name || a.code || '') + ' · ' + (a.code || '');
++    $('big').replaceChildren(el('i', null, '$'), (+p.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
++    const rows = [
++      ['FX', num(p.fx_lots) + ' lots × ' + usd(a.fx_per_lot), p.c_fx],
++      ['Crypto', usd(p.crypto_fees) + ' fees × ' + num(a.crypto_fee_pct) + '%', p.c_crypto],
++      ['Sports', 'pool net ' + usd(p.sports_net) + ' × ' + num(a.sports_net_pct) + '%', p.c_sports],
++    ];
++    $('split').replaceChildren(...rows.map(([n, f, v]) => { const r = el('div', null, n); r.append(el('span', null, f), el('b', null, usd(v))); return r; }));
++    $('sportsNote').hidden = !(+p.c_sports < 0);
++    $('sLife').textContent = usd(life.total); $('sAvail').textContent = usd(d.available); $('wAvail').textContent = usd(d.available);
++    $('sCust').textContent = String((d.customers || []).length); $('sTrades').textContent = String(p.trades || 0);
++
++    const base = location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '');
++    $('refUrl').textContent = base + 'signup.html?ref=' + encodeURIComponent(a.code || '');
++
++    const active = new Set((d.trades || []).map((x) => x.cust_id));
++    const cust = $('cust'); const head = el('div', 'c h'); ['Customer', 'Joined', 'Status', 'Share'].forEach((h) => head.append(el('span', null, h)));
++    const list = (d.customers || []).map((c) => {
++      const r = el('div', 'c'), nm = el('span', null, c.name || c.cust_id); nm.append(el('small', null, ' · ' + c.cust_id));
++      r.append(nm, el('small', null, c.joined ? new Date(c.joined).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '—'),
++        el('span', active.has(c.cust_id) ? 'on' : 'off', active.has(c.cust_id) ? 'Active' : 'Quiet'), el('b', null, num(c.share) + '%'));
++      return r; });
++    cust.replaceChildren(head, ...(list.length ? list : [el('div', 'empty', 'No customers yet. Share your link to get started.')]));
++
++    const M = { crypto: 'USDT', bank: 'Bank', internal: 'Trading account', adjust: 'Adjustment' };
++    const S = { approved: ['Paid', 'ok'], pending: ['Pending', 'wait'], rejected: ['Declined', 'wait'] };
++    const hist = (d.payouts || []).slice(0, 10).map((x) => {
++      const r = el('div'), s = el('span', null, usd(x.amount));
++      s.append(el('small', null, ' · ' + (M[x.method] || x.method || '')));
++      const st = S[x.status] || [x.status || 'Pending', 'wait'];
++      r.append(s, el('small', null, x.created_at ? new Date(x.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''), el('em', st[1], st[0]));
++      return r; });
++    $('hist').replaceChildren(...(hist.length ? hist : [el('div', 'empty', 'No payout requests yet.')]));
+   }
+-  setInterval(function(){ if(!document.hidden && AGENT) pull(); },10000);
+ 
+-  // Auto-restore session
+-  (function(){
+-    var s=null; try{ s=sessionStorage.getItem('alpexa.agent'); }catch(e){}
+-    if(s&&db){ var p=s.split('|');
+-      db.from('agents').select('*').eq('code',p[0]).limit(1).then(function(r){
+-        var a=r&&r.data&&r.data[0];
+-        if(a&&String(a.pin)===p[1]&&(!a.status||a.status==='active')){ AGENT=a; pull(); viewDash(); }
+-        else viewLogin();
+-      },function(){ viewLogin(); });
+-    } else viewLogin();
+-  })();
++  // ── 복사 ──
++  async function copy(btn, text) { const t = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch (e) { btn.textContent = 'Select and copy'; } setTimeout(() => { btn.textContent = t; }, 1500); }
++  $('copyRef').onclick = () => copy($('copyRef'), $('refUrl').textContent);
++  document.querySelectorAll('[data-kit]').forEach((b) => b.onclick = () => {
++    const code = encodeURIComponent((LAST && LAST.agent && LAST.agent.code) || ''), base = location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '');
++    copy(b, b.dataset.kit === 'alpi' ? 'Meet Alpi — a free AI robot that calls the market every day. ' + base + 'signals.html?ref=' + code
++                                     : 'Trade FX, stocks and crypto on one account. Spreads from 0.0 pips. ' + base + 'signup.html?ref=' + code);
++  });
++
++  // ── 출금 신청 (서버 RPC · 버튼 한 번 = 키 하나 = 멱등) ──
++  let METHOD = 'crypto';
++  const DL = { crypto: ['USDT address', '0x…'], bank: ['Bank · account holder · account number', 'e.g. Chase · Jordan Lee · 1234567'], internal: ['Your customer ID', 'P-1234'] };
++  document.querySelectorAll('.methods button').forEach((b) => b.onclick = () => {
++    METHOD = b.dataset.m;
++    document.querySelectorAll('.methods button').forEach((x) => x.setAttribute('aria-pressed', x === b));
++    $('wDestL').textContent = DL[METHOD][0]; $('wDest').placeholder = DL[METHOD][1];
++  });
++  $('wdForm').addEventListener('submit', async (e) => {
++    e.preventDefault();
++    if (busy) return;
++    const msg = (m) => { $('wMsg').textContent = m; };
++    const amt = Math.round((parseFloat($('wAmt').value) || 0) * 100) / 100, dest = $('wDest').value.trim();
++    if (!(amt >= 50)) return msg('Minimum payout is $50.');
++    if (LAST && amt > +LAST.available) return msg('That is more than your available ' + usd(LAST.available) + '.');
++    busy = true; $('wGo').disabled = true; msg('Sending…');
++    const ref = 'AP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
++    try {
++      const { data, error } = await db.rpc('agent_request_payout', { p_token: tok(), p_amount: amt, p_method: METHOD, p_dest: dest, p_ref: ref });
++      if (error) msg('Could not send the request. Please try again.');
++      else if (data && data.ok) { msg('Request sent — we’ll review it shortly.'); $('wAmt').value = ''; $('wDest').value = ''; }
++      else if (data && data.error === 'session') { setTok(null); view('login'); loginMsg(ERR.session); }
++      else msg((data && data.error) || 'Could not send the request.');
++    } catch (err) { msg('Connection error. Please try again.'); }
++    finally { busy = false; $('wGo').disabled = false; load(false); }
++  });
++
++  // ── 시작: 이 탭에 세션이 있으면 바로 대시보드, 없으면 로그인 (옛 CODE|PIN 저장값은 지운다) ──
++  try { sessionStorage.removeItem('alpexa.agent'); } catch (e) {}
++  tok() ? load(true) : view('login');
++}
+ </script>
+ </body>
+ </html>
+diff --git a/manager-mobile.html b/manager-mobile.html
+index 6661b39..89ed25c 100644
+--- a/manager-mobile.html
++++ b/manager-mobile.html
+@@ -1646,7 +1646,7 @@
+       h+='<div class="card">'+
+         '<div class="row" data-agopen="'+esc(code)+'" style="border:none;padding:0 0 6px;cursor:pointer"><b>'+(a.name||code)+' <span class="muted" style="font-weight:600;font-size:11px">'+(open?'▲':'▼')+'</span></b>'+
+         '<b class="'+(c.total>=0?'pos':'neg')+'">'+(c.total<0?'-':'')+usd(Math.abs(c.total))+'</b></div>'+
+-        '<div class="req-meta">'+code+' · PIN '+(a.pin||'—')+' · '+(a.email||'')+' · '+links.length+' customer(s) · '+c.n+' trades</div>';
++        '<div class="req-meta">'+code+' · '+(a.pin_hash?'PIN set':'no PIN — use Reset PIN')+' · '+(a.email||'')+' · '+links.length+' customer(s) · '+c.n+' trades</div>';
+       if(open){
+         // Shareable signup link — new customers auto-link to this agent.
+         var refUrl=location.href.replace(/[^\/]*(\?.*)?(#.*)?$/,'')+'signup.html?ref='+code;
+diff --git a/signup.html b/signup.html
+index 329cb6c..0d79b2d 100644
+--- a/signup.html
++++ b/signup.html
+@@ -829,8 +829,12 @@ async function createOnServer(){
+   try{
+     var rc=(data.refCode||'').trim().toUpperCase();
+     if(rc){
+-      var ar=await window._db.from('agents').select('code').eq('code',rc).limit(1);
+-      if(ar && ar.data && ar.data.length){
++      // IB 코드 확인은 서버 RPC (있다/없다만 — agents 목록·PIN 은 손님이 못 읽는다 · supabase/sql/agent_auth.sql).
++      // RPC 가 아직 없으면(SQL 1/2 실행 전) 옛 조회로 한 번 더 — 잠금(2/2) 전까지만 쓰인다.
++      var vr=await window._db.rpc('agent_ref_valid',{p_code:rc}), isAgent=false;
++      if(vr && !vr.error) isAgent=(vr.data===true);
++      else { var ar=await window._db.from('agents').select('code').eq('code',rc).limit(1); isAgent=!!(ar && ar.data && ar.data.length); }
++      if(isAgent){
+         await window._db.from('agent_links').insert({agent_code:rc,cust_id:cust,share:100});
+       } else {
+         // Customer referral: record it so the referrer earns their bonus once this
+diff --git a/supabase/sql/agent_auth.sql b/supabase/sql/agent_auth.sql
+new file mode 100644
+index 0000000..97bf2a3
+--- /dev/null
++++ b/supabase/sql/agent_auth.sql
+@@ -0,0 +1,215 @@
++-- Alpexa — IB(에이전트) 포털: 서버 로그인 · 세션 · 내 데이터만 (1/2: 추가만 — 지금 돌려도 기존 포털 안 깨짐)
++-- ============================================================================
++-- 2026-11-30 사장님 "보안부터 진행해" (변경표·불변식 승인).
++--
++-- 문제 (rls_money_lockdown.sql 의 "구조적 약점, 백로그"):
++--   agent.html 이 공개 키(anon)로 agents 를 통째로 읽어 **브라우저에서 PIN 을 비교**했다.
++--   → 누구나 모든 IB 의 코드+PIN 을 조회 → 계정 탈취 · 남의 이름으로 출금 신청.
++--   또 settlements 2000줄 · 모든 IB 의 출금 주소/은행 정보를 anon 으로 읽었다.
++--
++-- INVARIANT (tests/agent-auth.test.js 가 진짜 Postgres(PGlite) 위에서 증명):
++--   IB 는 서버가 PIN 을 확인한 뒤 받은 세션으로만 **자기** 데이터를 본다.
++--   PIN 은 서버 밖으로 나가지 않는다(해시만 저장 · 비교도 서버). 출금 신청의 IB 코드는
++--   세션에서만 나온다(남의 이름 불가). 수수료 숫자의 진실 = 서버 한 곳
++--   (agent_payout_guard.sql 의 같은 공식 — 평생 합계는 agent_commission_for 와 같다).
++--
++-- 배포 순서 (반대로 하면 IB 로그인이 막힌다):
++--   ① 이 파일 실행  ② 새 agent.html · signup.html · manager-mobile.html 배포 확인
++--   ③ agent_auth_lockdown.sql 실행 (평문 PIN 제거 · 공개 읽기 잠금)
++-- 이 파일은 몇 번 돌려도 같다(멱등).
++-- ============================================================================
++
++create extension if not exists pgcrypto;
++
++-- ① PIN 해시 칸. 이 단계에서는 평문 pin 을 **지우지 않는다** — 옛 포털이 ②까지 계속 돌아야 하므로.
++--    관리자가 PIN 을 넣거나 바꾸면 트리거가 해시를 같이 만든다 (백오피스 코드 변경 없이).
++alter table public.agents add column if not exists pin_hash text;
++
++create or replace function public.agent_hash_pin()
++returns trigger language plpgsql security definer set search_path = public, extensions as $$
++begin
++  if NEW.pin is not null and btrim(NEW.pin::text) <> '' then
++    NEW.pin_hash := crypt(btrim(NEW.pin::text), gen_salt('bf'));
++  end if;
++  return NEW;
++end;$$;
++drop trigger if exists trg_agent_hash_pin on public.agents;
++create trigger trg_agent_hash_pin before insert or update of pin on public.agents
++  for each row execute function public.agent_hash_pin();
++
++-- 기존 IB 들의 해시를 채운다 (해시가 없거나 평문과 안 맞는 행만 — 다시 돌려도 같은 결과).
++update public.agents set pin_hash = crypt(btrim(pin::text), gen_salt('bf'))
++ where pin is not null and btrim(pin::text) <> ''
++   and (pin_hash is null or crypt(btrim(pin::text), pin_hash) <> pin_hash);
++
++-- ② 세션 · 로그인 실패 기록 — 손님(anon/authenticated)은 직접 못 본다 (정책 0개 + 권한 회수).
++create table if not exists public.agent_sessions (
++  token      uuid primary key default gen_random_uuid(),
++  agent_code text not null,
++  created_at timestamptz not null default now(),
++  expires_at timestamptz not null default now() + interval '12 hours'
++);
++create index if not exists agent_sessions_code on public.agent_sessions(agent_code);
++alter table public.agent_sessions enable row level security;
++revoke all on public.agent_sessions from anon, authenticated;
++
++create table if not exists public.agent_login_attempts (
++  key          text primary key,           -- 입력한 코드/이메일 (소문자) — 있는 IB 인지와 무관하게 센다
++  fails        int not null default 0,
++  locked_until timestamptz,
++  updated_at   timestamptz not null default now()
++);
++alter table public.agent_login_attempts enable row level security;
++revoke all on public.agent_login_attempts from anon, authenticated;
++
++-- ③ 출금 신청 멱등 키 (같은 신청 2번 = 1번). 백오피스 조정 행은 null 이라 영향 없음.
++alter table public.agent_payouts add column if not exists client_ref text;
++create unique index if not exists agent_payouts_client_ref
++  on public.agent_payouts(agent_code, client_ref) where client_ref is not null;
++
++-- ── 내부 도우미 (손님에게 실행 권한 없음) ──────────────────────────────────────
++create or replace function public.agent_from_token(p_token uuid)
++returns text language sql stable security definer set search_path = public as $$
++  select agent_code from public.agent_sessions where token = p_token and expires_at > now()
++$$;
++
++-- 기간 수수료 = agent_commission_for 와 **같은 공식** + 시작 시각 필터 (null = 평생).
++-- 평생 total 이 agent_commission_for(code) 와 같은지는 테스트가 확인한다.
++create or replace function public.agent_commission_parts(p_code text, p_from timestamptz)
++returns jsonb language plpgsql stable security definer set search_path = public as $$
++declare a public.agents%rowtype; v_fx numeric; v_sp numeric; v_cr numeric; v_n int;
++begin
++  select * into a from public.agents where code = p_code;
++  if a.code is null then return null; end if;
++  with links as (
++    select cust_id, max(coalesce(share,100))/100.0 as sh
++      from public.agent_links where agent_code = p_code group by cust_id
++  )
++  select
++    coalesce(sum(case when s.server='fx'     and s.kind='fx_close'     then s.stake * l.sh end),0),
++    coalesce(sum(case when s.server='sports' and left(s.kind,4)='bet_' then -s.pnl  * l.sh end),0),
++    coalesce(sum(case when s.kind='crypto_fee'                         then s.stake * l.sh end),0),
++    count(*)
++    into v_fx, v_sp, v_cr, v_n
++  from public.settlements s join links l on l.cust_id = s.cust_id
++  where p_from is null or s.created_at >= p_from;
++  return jsonb_build_object(
++    'fx_lots', round(v_fx,2), 'sports_net', round(v_sp,2), 'crypto_fees', round(v_cr,2), 'trades', v_n,
++    'c_fx', round(v_fx * coalesce(a.fx_per_lot,0), 2),
++    'c_sports', round(v_sp * coalesce(a.sports_net_pct,0)/100.0, 2),
++    'c_crypto', round(v_cr * coalesce(a.crypto_fee_pct,0)/100.0, 2),
++    'total', round(greatest(0, v_fx * coalesce(a.fx_per_lot,0) + v_sp * coalesce(a.sports_net_pct,0)/100.0
++                              + v_cr * coalesce(a.crypto_fee_pct,0)/100.0)::numeric, 2));
++end;$$;
++
++-- ── 손님이 부르는 함수 5개 ───────────────────────────────────────────────────
++-- 로그인: 코드 또는 이메일 + PIN → 세션 토큰. 5번 틀리면 15분 잠금. 실패 이유는 하나로만 말한다
++-- (그 코드가 있는지 없는지 알려주지 않는다).
++create or replace function public.agent_login(p_id text, p_pin text)
++returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
++declare k text := lower(btrim(coalesce(p_id,''))); a public.agents%rowtype; t uuid; att public.agent_login_attempts%rowtype;
++begin
++  if k = '' or coalesce(btrim(p_pin),'') = '' then return jsonb_build_object('ok',false,'error','missing'); end if;
++  select * into att from public.agent_login_attempts where key = k;
++  if att.locked_until is not null and att.locked_until > now() then
++    return jsonb_build_object('ok',false,'error','locked','until',att.locked_until);
++  end if;
++  if position('@' in k) > 0 then select * into a from public.agents where lower(email) = k limit 1;
++  else select * into a from public.agents where upper(code) = upper(k) limit 1; end if;
++  if a.code is null or a.pin_hash is null or crypt(btrim(p_pin), a.pin_hash) <> a.pin_hash then
++    insert into public.agent_login_attempts as x (key, fails, updated_at) values (k, 1, now())
++      on conflict (key) do update set
++        fails = case when x.locked_until is not null and x.locked_until <= now() then 1 else x.fails + 1 end,
++        locked_until = case when (case when x.locked_until is not null and x.locked_until <= now() then 1 else x.fails + 1 end) >= 5
++                            then now() + interval '15 minutes' else null end,
++        updated_at = now();
++    return jsonb_build_object('ok',false,'error','invalid');
++  end if;
++  delete from public.agent_login_attempts where key = k;
++  if coalesce(a.status,'active') <> 'active' then return jsonb_build_object('ok',false,'error','inactive'); end if;
++  delete from public.agent_sessions where agent_code = a.code and expires_at <= now();
++  insert into public.agent_sessions(agent_code) values (a.code) returning token into t;
++  return jsonb_build_object('ok',true,'token',t,'agent',jsonb_build_object('code',a.code,'name',a.name));
++end;$$;
++
++create or replace function public.agent_logout(p_token uuid)
++returns jsonb language sql volatile security definer set search_path = public as $$
++  with d as (delete from public.agent_sessions where token = p_token returning 1)
++  select jsonb_build_object('ok', true)
++$$;
++
++-- 대시보드: 세션의 IB 데이터만. p_from = 기간 시작(null = 평생).
++create or replace function public.agent_dashboard(p_token uuid, p_from timestamptz default null)
++returns jsonb language plpgsql stable security definer set search_path = public as $$
++declare c text := public.agent_from_token(p_token); a public.agents%rowtype;
++begin
++  if c is null then return jsonb_build_object('ok',false,'error','session'); end if;
++  select * into a from public.agents where code = c;
++  return jsonb_build_object('ok', true,
++    'agent', jsonb_build_object('code',a.code,'name',a.name,'email',a.email,'status',a.status,
++              'fx_per_lot',a.fx_per_lot,'crypto_fee_pct',a.crypto_fee_pct,'sports_net_pct',a.sports_net_pct),
++    'period', public.agent_commission_parts(c, p_from),
++    'lifetime', public.agent_commission_parts(c, null),
++    'available', public.agent_available_for(c),
++    'customers', coalesce((
++      select jsonb_agg(jsonb_build_object('cust_id',l.cust_id,'name',p.name,'share',coalesce(l.share,100),'joined',p.created_at) order by p.created_at desc nulls last)
++        from (select cust_id, max(coalesce(share,100)) as share from public.agent_links where agent_code = c group by cust_id) l
++        left join public.players p on p.cust_id = l.cust_id), '[]'::jsonb),
++    'payouts', coalesce((
++      select jsonb_agg(to_jsonb(x) order by x.created_at desc) from (
++        select amount, method, dest, status, txid, created_at from public.agent_payouts
++         where agent_code = c order by created_at desc limit 50) x), '[]'::jsonb),
++    'trades', coalesce((
++      select jsonb_agg(to_jsonb(x) order by x.created_at desc) from (
++        select s.cust_id, s.server, s.kind, s.symbol, s.stake, s.pnl, s.created_at
++          from public.settlements s
++         where s.cust_id in (select cust_id from public.agent_links where agent_code = c)
++           and (p_from is null or s.created_at >= p_from)
++         order by s.created_at desc limit 30) x), '[]'::jsonb));
++end;$$;
++
++-- 출금 신청: IB 코드는 세션에서만. 금액 한도·최소 $50·pending 강제는 기존 guard_agent_payout 이 그대로 한다.
++-- p_ref = 화면이 버튼 한 번마다 만드는 키 → 같은 신청이 두 번 와도 한 줄.
++create or replace function public.agent_request_payout(p_token uuid, p_amount numeric, p_method text, p_dest text, p_ref text)
++returns jsonb language plpgsql volatile security definer set search_path = public as $$
++declare c text := public.agent_from_token(p_token); m text := lower(btrim(coalesce(p_method,''))); d text := btrim(coalesce(p_dest,''));
++begin
++  if c is null then return jsonb_build_object('ok',false,'error','session'); end if;
++  if coalesce(btrim(p_ref),'') = '' then return jsonb_build_object('ok',false,'error','Missing request id.'); end if;
++  if m not in ('crypto','bank','internal') then return jsonb_build_object('ok',false,'error','Choose a payout method.'); end if;
++  if m = 'crypto'   and d !~ '^0x[0-9a-fA-F]{40}$' then return jsonb_build_object('ok',false,'error','Enter a valid 0x… USDT (ERC-20) address.'); end if;
++  if m = 'bank'     and length(d) < 8               then return jsonb_build_object('ok',false,'error','Enter bank name · account holder · account number.'); end if;
++  if m = 'internal' and d !~* '^P-'                 then return jsonb_build_object('ok',false,'error','Enter your customer ID (looks like P-1234).'); end if;
++  if exists (select 1 from public.agent_payouts where agent_code = c and client_ref = p_ref) then
++    return jsonb_build_object('ok',true,'duplicate',true);
++  end if;
++  begin
++    insert into public.agent_payouts(agent_code, amount, method, dest, status, client_ref)
++    values (c, round(p_amount,2), m, d, 'pending', p_ref);
++  exception
++    when unique_violation then return jsonb_build_object('ok',true,'duplicate',true);
++    when check_violation  then return jsonb_build_object('ok',false,'error',SQLERRM);
++  end;
++  return jsonb_build_object('ok',true);
++end;$$;
++
++-- 가입 화면용: 이 추천 코드의 IB 가 있는가 (있다/없다만).
++create or replace function public.agent_ref_valid(p_code text)
++returns boolean language sql stable security definer set search_path = public as $$
++  select exists (select 1 from public.agents where upper(code) = upper(btrim(coalesce(p_code,''))) and coalesce(status,'active') = 'active')
++$$;
++
++-- ── 실행 권한: 손님은 5개만 ───────────────────────────────────────────────────
++revoke all on function public.agent_from_token(uuid)                    from public, anon, authenticated;
++revoke all on function public.agent_commission_parts(text, timestamptz) from public, anon, authenticated;
++revoke all on function public.agent_hash_pin()                          from public, anon, authenticated;
++revoke all on function public.agent_login(text, text)                   from public;
++revoke all on function public.agent_logout(uuid)                        from public;
++revoke all on function public.agent_dashboard(uuid, timestamptz)        from public;
++revoke all on function public.agent_request_payout(uuid, numeric, text, text, text) from public;
++revoke all on function public.agent_ref_valid(text)                     from public;
++grant execute on function public.agent_login(text, text)                to anon, authenticated;
++grant execute on function public.agent_logout(uuid)                     to anon, authenticated;
++grant execute on function public.agent_dashboard(uuid, timestamptz)     to anon, authenticated;
++grant execute on function public.agent_request_payout(uuid, numeric, text, text, text) to anon, authenticated;
++grant execute on function public.agent_ref_valid(text)                  to anon, authenticated;
+diff --git a/supabase/sql/agent_auth_lockdown.sql b/supabase/sql/agent_auth_lockdown.sql
+new file mode 100644
+index 0000000..7d5dcb4
+--- /dev/null
++++ b/supabase/sql/agent_auth_lockdown.sql
+@@ -0,0 +1,46 @@
++-- Alpexa — IB 포털 잠금 (2/2) — ⚠️ 새 agent.html · signup.html · manager-mobile.html 이 **라이브인 뒤에만** 실행
++-- ============================================================================
++-- 전제: agent_auth.sql(1/2) 실행 완료 + 새 포털이 agent_login/agent_dashboard RPC 로 동작 중.
++-- 이걸 먼저 돌리면 옛 포털(브라우저 PIN 비교)은 로그인이 막힌다 — 그게 이 파일의 목적이다.
++--
++-- 하는 일:
++--   ① 평문 PIN 제거 — 해시만 남긴다. 이후 관리자가 PIN 을 넣으면 트리거가 해시로 바꾸고 평문은 비운다.
++--   ② 공개 읽기 잠금 — agents · agent_payouts 는 관리자만 읽는다. agent_links 는 관리자 + 그 고객 본인.
++--   ③ 출금 직접 쓰기 잠금 — 포털은 agent_request_payout RPC 로만 (IB 코드는 세션에서만 나온다).
++--   ④ 수수료 계산 함수의 공개 실행 회수 — 아무 IB 코드로 남의 수수료를 조회하지 못하게.
++-- 남는 것(별도 승인 2단계): settlements 공개 읽기 — 고객 앱 여러 곳이 읽어서 범위가 크다.
++-- 증명: tests/agent-auth.test.js (PGlite 위에서 이 파일을 그대로 실행). 몇 번 돌려도 같다.
++-- ============================================================================
++
++-- ① 평문 PIN 제거 (해시 먼저 채우고 → 평문 비움)
++update public.agents set pin_hash = crypt(btrim(pin::text), gen_salt('bf'))
++ where pin is not null and btrim(pin::text) <> ''
++   and (pin_hash is null or crypt(btrim(pin::text), pin_hash) <> pin_hash);
++alter table public.agents alter column pin drop not null;
++update public.agents set pin = null where pin is not null;
++
++create or replace function public.agent_hash_pin()
++returns trigger language plpgsql security definer set search_path = public, extensions as $$
++begin
++  if NEW.pin is not null and btrim(NEW.pin::text) <> '' then
++    NEW.pin_hash := crypt(btrim(NEW.pin::text), gen_salt('bf'));
++  end if;
++  NEW.pin := null;                     -- 평문은 저장하지 않는다 (관리자 화면은 새 PIN 을 만들 때 한 번만 보여 준다)
++  return NEW;
++end;$$;
++
++-- ② · ③ 정책 (rls_money_lockdown.sql 의 열린 SELECT/INSERT 를 교체)
++drop policy if exists agents_sel on public.agents;
++create policy agents_sel on public.agents for select using ( public.is_admin() );
++
++drop policy if exists agent_links_sel on public.agent_links;
++create policy agent_links_sel on public.agent_links for select using ( public.is_admin() or public.owns_cust(cust_id) );
++
++drop policy if exists agent_payouts_sel on public.agent_payouts;
++create policy agent_payouts_sel on public.agent_payouts for select using ( public.is_admin() );
++drop policy if exists agent_payouts_ins on public.agent_payouts;
++create policy agent_payouts_ins on public.agent_payouts for insert with check ( public.is_admin() );
++
++-- ④
++revoke execute on function public.agent_commission_for(text) from public, anon, authenticated;
++revoke execute on function public.agent_available_for(text)  from public, anon, authenticated;
+diff --git a/tests/agent-auth.test.js b/tests/agent-auth.test.js
+new file mode 100644
+index 0000000..310e115
+--- /dev/null
++++ b/tests/agent-auth.test.js
+@@ -0,0 +1,220 @@
++#!/usr/bin/env node
++// Alpexa — IB 포털 서버 로그인 증명 (2026-11-30 사장님 "보안부터 진행해")
++// ============================================================================
++// 진짜 Postgres(PGlite · pgcrypto) 위에 운영과 같은 정책(rls_money_lockdown.sql 의 agents/agent_links/
++// agent_payouts 부분) + 실제 agent_payout_guard.sql 을 올린 뒤, 우리 SQL 파일을 **글자 그대로** 실행한다.
++//
++//   RED  (지금 운영 상태): 공개 키(anon)로 ① 모든 IB 의 PIN 조회 ② PIN 없이 남의 이름으로 출금 신청
++//                         ③ 남의 출금 주소 조회 — 전부 된다.
++//   1/2  agent_auth.sql 만: 옛 포털이 아직 돈다(배포 순서 안전) + 새 RPC 로그인 동작.
++//   GREEN agent_auth_lockdown.sql 까지: ①②③ 막힘 · PIN 은 해시만 · 5번 틀리면 잠금 · 내 데이터만 ·
++//        평생 수수료 == agent_commission_for · 출금 신청 멱등 · 한도 초과 거절 · 가입 화면 추천코드 확인.
++//
++// 실행: node tests/agent-auth.test.js   (verify 게이트 자동 포함)
++// PGlite 를 못 불러오면: CI 에서는 🔴(증명 없이 통과 금지), 로컬은 크게 SKIP 표시.
++// ============================================================================
++'use strict';
++const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
++const ROOT = path.join(__dirname, '..');
++const SQL = (f) => fs.readFileSync(path.join(ROOT, 'supabase', 'sql', f), 'utf8');
++
++function loadPglite() {
++  const tryLoad = (base) => {
++    try {
++      const m = require(require.resolve('@electric-sql/pglite', { paths: [base] }));
++      const c = require(require.resolve('@electric-sql/pglite/contrib/pgcrypto', { paths: [base] }));
++      return { PGlite: m.PGlite, pgcrypto: c.pgcrypto };
++    } catch (_) { return null; }
++  };
++  const cache = path.join(os.tmpdir(), 'alpexa-pglite');
++  let got = tryLoad(ROOT) || tryLoad(cache);
++  if (got) return got;
++  try { fs.mkdirSync(cache, { recursive: true }); cp.execSync('npm install @electric-sql/pglite@0.6 --no-save --no-audit --no-fund', { cwd: cache, stdio: 'ignore', timeout: 120000 }); } catch (_) {}
++  return tryLoad(cache);
++}
++
++let pass = 0, fail = 0;
++const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅' : '❌'} ${n}${!c && x !== undefined ? '  ' + (typeof x === 'string' ? x : JSON.stringify(x)) : ''}`); };
++
++// 운영 스키마 중 이 기능이 쓰는 칸만 (코드가 실제로 읽고 쓰는 칸) + Supabase 기본 권한 + 지금 정책.
++const BASE = `
++create extension if not exists pgcrypto;
++create role anon; create role authenticated;
++grant usage on schema public to anon, authenticated;
++create function public.is_admin() returns boolean language sql stable as $$ select coalesce(current_setting('app.admin', true),'') = '1' $$;
++create function public.owns_cust(c text) returns boolean language sql stable as $$ select coalesce(current_setting('app.cust', true),'') = c $$;
++create table public.agents (code text primary key, name text, email text, pin text not null, status text default 'active',
++  fx_per_lot numeric, crypto_fee_pct numeric, sports_net_pct numeric, created_at timestamptz default now());
++create table public.agent_links (id bigserial primary key, agent_code text, cust_id text, share numeric, created_at timestamptz default now());
++create table public.agent_payouts (id bigserial primary key, agent_code text, amount numeric, method text, dest text,
++  status text default 'pending', txid text, decided_at timestamptz, created_at timestamptz default now());
++create table public.settlements (id bigserial primary key, cust_id text, server text, kind text, symbol text, stake numeric, pnl numeric, created_at timestamptz default now());
++create table public.players (cust_id text primary key, name text, created_at timestamptz default now());
++grant select, insert, update, delete on all tables in schema public to anon, authenticated;
++grant usage, select on all sequences in schema public to anon, authenticated;
++alter table public.agents enable row level security; alter table public.agent_links enable row level security;
++alter table public.agent_payouts enable row level security; alter table public.settlements enable row level security;
++alter table public.players enable row level security;
++-- 지금 운영 정책 (rls_money_lockdown.sql 그대로 + settlements/players 공개 읽기 가정)
++create policy agents_sel on public.agents for select using ( true );
++create policy agents_write on public.agents for all to authenticated using ( public.is_admin() ) with check ( public.is_admin() );
++create policy agent_links_sel on public.agent_links for select using ( true );
++create policy agent_links_ins on public.agent_links for insert to authenticated with check ( public.is_admin() or public.owns_cust(cust_id) );
++create policy agent_payouts_sel on public.agent_payouts for select using ( true );
++create policy agent_payouts_ins on public.agent_payouts for insert with check ( true );
++create policy agent_payouts_upd on public.agent_payouts for update using ( public.is_admin() ) with check ( public.is_admin() );
++create policy settlements_sel on public.settlements for select using ( true );
++create policy players_sel on public.players for select using ( true );
++`;
++const SEED = `
++insert into public.agents(code,name,email,pin,fx_per_lot,crypto_fee_pct,sports_net_pct) values
++  ('AG-1001','Alice','alice@x.com','1234',5,20,30), ('AG-2002','Bob','bob@x.com','9876',2,10,10);
++insert into public.players(cust_id,name) values ('P-1','Cara'),('P-2','Dan'),('P-9','Eve');
++insert into public.agent_links(agent_code,cust_id,share) values ('AG-1001','P-1',100),('AG-1001','P-2',50),('AG-2002','P-9',100);
++insert into public.settlements(cust_id,server,kind,symbol,stake,pnl,created_at) values
++  ('P-1','fx','fx_close','EURUSD',10,0, now() - interval '40 days'),
++  ('P-1','fx','fx_close','EURUSD',20,0, now() - interval '2 days'),
++  ('P-2','fx','fx_close','USDJPY',10,0, now() - interval '1 days'),
++  ('P-1','crypto','crypto_fee','BTC',50,0, now() - interval '1 days'),
++  ('P-2','sports','bet_lost','NBA',0,-100, now() - interval '3 days'),
++  ('P-9','fx','fx_close','EURUSD',1000,0, now() - interval '1 days');
++`;
++// Alice 평생: fx (10+20)*1 + 10*0.5 = 35 lots ×$5 = 175 · crypto 50×20% = 10 · sports 100×0.5=50 ×30% = 15 → 200.00
++
++async function asAnon(db, fn) { await db.exec('set role anon'); try { return await fn(); } finally { await db.exec('reset role'); } }
++async function tryq(db, sql, p) { try { return { ok: true, r: await db.query(sql, p) }; } catch (e) { return { ok: false, e: e.message }; } }
++const rpc = async (db, sql, p) => (await db.query(sql, p)).rows[0];
++
++async function freshDb(L) { const db = new L.PGlite({ extensions: { pgcrypto: L.pgcrypto } }); await db.exec(BASE); await db.exec(SQL('agent_payout_guard.sql')); await db.exec(SEED); return db; }
++
++(async () => {
++  const L = loadPglite();
++  if (!L) {
++    const ci = !!process.env.CI;
++    console.log(`  ${ci ? '❌' : '⚠️ '} PGlite 를 불러오지 못함 — 서버 로그인 증명을 돌리지 못했다${ci ? ' (CI: 증명 없이 통과 금지)' : ' (로컬 SKIP — 네트워크가 되는 곳에서 다시 돌릴 것)'}`);
++    console.log(`\n${ci ? '🔴' : '⚪'} agent-auth — 실행 안 됨`); process.exit(ci ? 1 : 0);
++  }
++
++  // ── RED: 지금 운영 상태 ──
++  console.log('── RED: 지금 운영 상태 (공개 키 = anon) ──');
++  {
++    const db = await freshDb(L);
++    const pins = await asAnon(db, () => tryq(db, 'select code, pin from public.agents'));
++    ok('[현재] anon 이 모든 IB 의 PIN 을 읽을 수 있다 (이게 구멍)', pins.ok && pins.r.rows.length === 2 && pins.r.rows.some((x) => x.pin === '1234'), pins);
++    const forged = await asAnon(db, () => tryq(db, "insert into public.agent_payouts(agent_code,amount,method,dest) values ('AG-1001',60,'crypto','0xATTACKER')"));
++    ok('[현재] anon 이 PIN 없이 남(AG-1001)의 이름으로 출금 신청을 넣을 수 있다 (이게 구멍)', forged.ok, forged.e);
++    const dests = await asAnon(db, () => tryq(db, 'select agent_code, dest from public.agent_payouts'));
++    ok('[현재] anon 이 남의 출금 주소를 읽을 수 있다 (이게 구멍)', dests.ok && dests.r.rows.length >= 1, dests);
++  }
++
++  // ── 1/2: agent_auth.sql 만 (배포 순서 안전) ──
++  console.log('── 1/2: agent_auth.sql 만 실행 (새 화면 배포 전) ──');
++  const db = await freshDb(L);
++  await db.exec(SQL('agent_auth.sql'));
++  await db.exec(SQL('agent_auth.sql'));   // 멱등: 두 번 돌려도 같아야
++  {
++    const old = await asAnon(db, () => tryq(db, "select pin from public.agents where code='AG-1001'"));
++    ok('옛 포털이 아직 돈다 — 1/2 단계에서는 평문 PIN 을 지우지 않는다 (배포 순서 안전)', old.ok && old.r.rows[0] && old.r.rows[0].pin === '1234', old);
++    const h = await db.query("select pin_hash from public.agents where code='AG-1001'");
++    ok('기존 IB 의 PIN 해시가 채워졌다 (bcrypt)', /^\$2[aby]\$/.test(h.rows[0].pin_hash || ''), h.rows[0]);
++    const lg = await asAnon(db, () => rpc(db, "select public.agent_login('AG-1001','1234') as j"));
++    ok('새 RPC 로그인이 1/2 단계에서 이미 동작한다', lg.j.ok === true && /^[0-9a-f-]{36}$/.test(lg.j.token), lg.j);
++    const twice = await db.query("select count(*)::int n from pg_trigger where tgname='trg_agent_hash_pin'");
++    ok('SQL 을 두 번 돌려도 트리거·칸이 하나씩 (멱등)', twice.rows[0].n === 1);
++  }
++
++  // ── GREEN: lockdown 까지 ──
++  console.log('── GREEN: agent_auth_lockdown.sql 까지 실행 ──');
++  await db.exec(SQL('agent_auth_lockdown.sql'));
++  await db.exec(SQL('agent_auth_lockdown.sql'));
++  {
++    const pins = await asAnon(db, () => tryq(db, 'select code, pin, pin_hash from public.agents'));
++    ok('① anon 이 IB 목록·PIN·해시를 못 읽는다 (0줄)', pins.ok && pins.r.rows.length === 0, pins);
++    const raw = await db.query('select count(*)::int n from public.agents where pin is not null');
++    ok('① 평문 PIN 이 DB 에 하나도 없다 (해시만)', raw.rows[0].n === 0, raw.rows[0]);
++    const forged = await asAnon(db, () => tryq(db, "insert into public.agent_payouts(agent_code,amount,method,dest) values ('AG-1001',60,'crypto','0xATTACKER')"));
++    ok('② anon 이 남의 이름으로 출금 신청을 직접 넣을 수 없다', !forged.ok, forged);
++    const dests = await asAnon(db, () => tryq(db, 'select dest from public.agent_payouts'));
++    ok('③ anon 이 출금 주소를 못 읽는다 (0줄)', dests.ok && dests.r.rows.length === 0, dests);
++    const links = await asAnon(db, () => tryq(db, 'select * from public.agent_links'));
++    ok('anon 이 IB–고객 연결을 못 읽는다 (0줄)', links.ok && links.r.rows.length === 0, links);
++    const comm = await asAnon(db, () => tryq(db, "select public.agent_commission_for('AG-2002')"));
++    ok('④ anon 이 아무 코드로 남의 수수료를 조회할 수 없다 (실행 권한 회수)', !comm.ok, comm);
++    const helper = await asAnon(db, () => tryq(db, "select public.agent_from_token('00000000-0000-0000-0000-000000000000')"));
++    ok('내부 도우미(agent_from_token)는 손님이 직접 못 부른다', !helper.ok, helper);
++  }
++  {
++    // 로그인
++    const bad = await asAnon(db, () => rpc(db, "select public.agent_login('AG-1001','0000') as j"));
++    const ghost = await asAnon(db, () => rpc(db, "select public.agent_login('AG-9999','0000') as j"));
++    ok('틀린 PIN · 없는 코드 = 같은 답("invalid") — 코드가 있는지 알려주지 않는다', bad.j.error === 'invalid' && ghost.j.error === 'invalid' && !bad.j.token, { bad: bad.j, ghost: ghost.j });
++    const byMail = await asAnon(db, () => rpc(db, "select public.agent_login('ALICE@x.com','1234') as j"));
++    ok('이메일(대소문자 무관)로도 로그인된다', byMail.j.ok === true && byMail.j.agent.code === 'AG-1001', byMail.j);
++    const tries = [];
++    for (let i = 0; i < 5; i++) tries.push((await asAnon(db, () => rpc(db, "select public.agent_login('AG-2002','1111') as j"))).j.error);
++    ok('틀린 PIN 1~4번째 = invalid, 5번째 = 잠금 시작', JSON.stringify(tries.slice(0, 4)) === '["invalid","invalid","invalid","invalid"]' && tries[4] === 'invalid', tries);
++    const locked = await asAnon(db, () => rpc(db, "select public.agent_login('AG-2002','9876') as j"));
++    ok('5번 틀리면 15분 잠금 — 그 뒤엔 맞는 PIN 도 거절', locked.j.error === 'locked', locked.j);
++    await db.query("update public.agent_login_attempts set locked_until = now() - interval '1 second' where key='ag-2002'");
++    const after = await asAnon(db, () => rpc(db, "select public.agent_login('AG-2002','9876') as j"));
++    ok('잠금 시간이 지나면 맞는 PIN 으로 다시 들어간다', after.j.ok === true, after.j);
++    const att = await asAnon(db, () => tryq(db, 'select * from public.agent_login_attempts'));
++    const ses = await asAnon(db, () => tryq(db, 'select * from public.agent_sessions'));
++    ok('세션·실패기록 테이블은 손님이 직접 못 읽는다', !att.ok && !ses.ok, { att: att.e, ses: ses.e });
++
++    // 대시보드
++    const A = (await asAnon(db, () => rpc(db, "select public.agent_login('AG-1001','1234') as j"))).j.token;
++    const B = (await asAnon(db, () => rpc(db, "select public.agent_login('AG-2002','9876') as j"))).j.token;
++    const d = (await asAnon(db, () => rpc(db, 'select public.agent_dashboard($1, null) as j', [A]))).j;
++    const custs = d.customers.map((c) => c.cust_id).sort();
++    ok('대시보드 = 내 고객만 (Alice: P-1·P-2 · Bob 의 P-9 없음)', d.ok && JSON.stringify(custs) === '["P-1","P-2"]', custs);
++    ok('대시보드 거래 목록에 남의 고객 거래가 없다', d.trades.length > 0 && d.trades.every((t) => t.cust_id !== 'P-9'), d.trades.map((t) => t.cust_id));
++    ok('대시보드에 PIN·해시가 없다', !/pin/i.test(JSON.stringify(d.agent)), d.agent);
++    const truth = (await db.query("select public.agent_commission_for('AG-1001') as v")).rows[0].v;
++    ok('평생 수수료 = 서버 공식(agent_commission_for) 그대로 = $200.00 (진실은 한 곳)', +d.lifetime.total === +truth && +truth === 200, { dash: d.lifetime.total, truth });
++    ok('상품별 나눔이 합계와 맞다 (FX 175 · 크립토 10 · 스포츠 15)', +d.lifetime.c_fx === 175 && +d.lifetime.c_crypto === 10 && +d.lifetime.c_sports === 15, d.lifetime);
++    const d7 = (await asAnon(db, () => rpc(db, "select public.agent_dashboard($1, now() - interval '7 days') as j", [A]))).j;
++    ok('기간 필터: 최근 7일은 40일 전 거래를 뺀다 (FX 25 lots → $125 · 합계 $150)', +d7.period.c_fx === 125 && +d7.period.total === 150, d7.period);
++    const dB = (await asAnon(db, () => rpc(db, 'select public.agent_dashboard($1, null) as j', [B]))).j;
++    ok('Bob 의 토큰으로는 Bob 데이터만', dB.agent.code === 'AG-2002' && dB.customers.length === 1 && dB.customers[0].cust_id === 'P-9');
++    const noTok = (await asAnon(db, () => rpc(db, "select public.agent_dashboard('00000000-0000-0000-0000-000000000000', null) as j"))).j;
++    ok('가짜 토큰 = 아무것도 안 준다', noTok.ok === false && noTok.error === 'session', noTok);
++
++    // 출금 신청
++    const req = (amt, ref, m = 'crypto', dest = '0x' + 'a'.repeat(40)) => asAnon(db, () => rpc(db, 'select public.agent_request_payout($1,$2,$3,$4,$5) as j', [A, amt, m, dest, ref]));
++    const r1 = (await req(60, 'R-1')).j, r2 = (await req(60, 'R-1')).j;
++    const n1 = (await db.query("select count(*)::int n, max(agent_code) c, max(status) s from public.agent_payouts where client_ref='R-1'")).rows[0];
++    ok('출금 신청: 같은 버튼 두 번 = 한 줄 (멱등) · 코드는 세션에서(AG-1001) · pending', r1.ok && r2.ok && r2.duplicate && n1.n === 1 && n1.c === 'AG-1001' && n1.s === 'pending', { r1, r2, n1 });
++    const tooBig = (await req(500, 'R-2')).j;
++    ok('출금 신청: 번 수수료보다 많으면 서버가 거절 (기존 가드 그대로)', tooBig.ok === false && /exceeds/i.test(tooBig.error), tooBig);
++    const small = (await req(20, 'R-3')).j;
++    ok('출금 신청: $50 미만 거절', small.ok === false && /Minimum/i.test(small.error), small);
++    const badAddr = (await req(60, 'R-4', 'crypto', '0xNOPE')).j;
++    ok('출금 신청: 잘못된 USDT 주소 거절', badAddr.ok === false, badAddr);
++    const out = (await asAnon(db, () => rpc(db, 'select public.agent_logout($1) as j', [A]))).j;
++    const afterOut = (await asAnon(db, () => rpc(db, 'select public.agent_dashboard($1, null) as j', [A]))).j;
++    ok('로그아웃하면 그 토큰은 끝', out.ok && afterOut.ok === false, afterOut);
++    await db.query("update public.agent_sessions set expires_at = now() - interval '1 second' where agent_code='AG-2002'");
++    const expired = (await asAnon(db, () => rpc(db, 'select public.agent_dashboard($1, null) as j', [B]))).j;
++    ok('만료된 세션은 거절', expired.ok === false, expired);
++
++    // 가입 화면 추천 코드
++    const v1 = (await asAnon(db, () => rpc(db, "select public.agent_ref_valid('ag-1001') as v"))).v;
++    const v2 = (await asAnon(db, () => rpc(db, "select public.agent_ref_valid('AG-9999') as v"))).v;
++    ok('가입 화면: 추천 코드 있음/없음만 알려준다 (대소문자 무관)', v1 === true && v2 === false, { v1, v2 });
++
++    // 백오피스 (관리자)
++    await db.exec("set app.admin = '1'");
++    await db.query("insert into public.agents(code,name,email,pin) values ('AG-3003','Cy','cy@x.com','5555')");
++    await db.query("update public.agents set pin='7777' where code='AG-1001'");
++    const adm = await db.query("select code, pin, pin_hash from public.agents where code in ('AG-3003','AG-1001') order by code");
++    await db.exec("reset app.admin");
++    ok('백오피스가 PIN 을 넣으면 해시만 저장 (평문 칸은 비움) — 백오피스 코드 변경 없이', adm.rows.every((x) => x.pin === null && /^\$2/.test(x.pin_hash)), adm.rows);
++    const newPin = (await asAnon(db, () => rpc(db, "select public.agent_login('AG-1001','7777') as j"))).j;
++    const oldPin = (await asAnon(db, () => rpc(db, "select public.agent_login('AG-1001','1234') as j"))).j;
++    ok('PIN 재설정 후: 새 PIN 만 통한다', newPin.ok === true && oldPin.ok === false, { newPin, oldPin });
++  }
++
++  console.log(`\n${fail ? '🔴' : '🟢'} agent-auth — ${pass} pass, ${fail} fail`);
++  process.exit(fail ? 1 : 0);
++})().catch((e) => { console.log('  ❌ 실행 오류: ' + e.message); console.log('\n🔴 agent-auth'); process.exit(1); });
+diff --git a/tests/agent-portal.test.js b/tests/agent-portal.test.js
+new file mode 100644
+index 0000000..fd909f7
+--- /dev/null
++++ b/tests/agent-portal.test.js
+@@ -0,0 +1,37 @@
++#!/usr/bin/env node
++// Alpexa — IB 포털 화면 계약 (2026-11-30 사장님 "보안부터 진행해")
++// 서버 쪽 증명은 tests/agent-auth.test.js (PGlite). 이 파일은 화면이 그 서버 길**만** 쓰는지 본다.
++//   · agent.html: 테이블 직접 읽기/쓰기 0 · RPC 4개만(agent_login · agent_dashboard · agent_request_payout · agent_logout)
++//                 · 브라우저 PIN 비교 0 · 옛 CODE|PIN 세션 저장 0 · 세션 토큰은 sessionStorage(탭별)
++//                 · 출금 신청은 버튼 한 번마다 새 키(p_ref) + busy 잠금 (더블클릭 = 1건)
++//   · signup.html: 추천 코드 확인 = agent_ref_valid RPC (agents 공개 읽기에 기대지 않음)
++//   · manager-mobile.html: PIN 은 해시만 저장되므로 평문 PIN 을 화면에 보이지 않는다
++// 실행: node tests/agent-portal.test.js   (verify 게이트 자동 포함)
++'use strict';
++const fs = require('fs'), path = require('path');
++const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
++let pass = 0, fail = 0;
++const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅' : '❌'} ${n}${!c && x !== undefined ? '  ' + JSON.stringify(x) : ''}`); };
++
++const agent = R('agent.html');
++const js = (agent.match(/<script>[\s\S]*?<\/script>/g) || []).join('\n');
++const tables = js.match(/\.from\(\s*['"][a-z_]+['"]\s*\)/g) || [];
++ok('agent.html: 테이블 직접 읽기/쓰기 0 (.from(…) 없음)', tables.length === 0, tables);
++const rpcs = [...new Set((js.match(/\.rpc\(\s*['"]([a-z_]+)['"]/g) || []).map((s) => s.match(/['"]([a-z_]+)['"]/)[1]))].sort();
++ok('agent.html: RPC 는 agent_login · agent_dashboard · agent_request_payout · agent_logout 만', JSON.stringify(rpcs) === JSON.stringify(['agent_dashboard', 'agent_login', 'agent_logout', 'agent_request_payout']), rpcs);
++ok('agent.html: 브라우저에서 PIN 을 비교하지 않는다 (a.pin · String(…pin) 없음)', !/\.pin\b|String\([^)]*pin/.test(js));
++ok('agent.html: 옛 CODE|PIN 세션 저장값을 만들지 않고 지운다', !/setItem\(\s*['"]alpexa\.agent['"]/.test(js) && /removeItem\(\s*['"]alpexa\.agent['"]\)/.test(js));
++ok('agent.html: 세션 토큰은 sessionStorage (탭별) · localStorage 안 씀', /sessionStorage\.setItem\(KEY/.test(js) && !/localStorage/.test(js));
++ok('agent.html: 출금 신청 = 버튼마다 새 키(p_ref) + busy 잠금', /p_ref:\s*ref/.test(js) && /const ref = 'AP-'/.test(js) && /if \(busy\) return;[\s\S]{0,200}const amt/.test(js));
++ok('agent.html: 서버 값을 글자로만 넣는다 (innerHTML 없음 — 이름 등 XSS 차단)', !/innerHTML/.test(js));
++ok('agent.html: 사이트 컨셉 (site.css · Inter) · 보안 문구 주석', /assets\/site\.css\?v=2/.test(agent) && /family=Inter/.test(agent) && /서버 RPC 만/.test(agent));
++
++const signup = R('signup.html');
++const refBlock = (signup.match(/var rc=\(data\.refCode[\s\S]{0,1400}?record_referral/) || [''])[0];
++ok('signup.html: 추천 코드 확인 = agent_ref_valid RPC', /rpc\(\s*'agent_ref_valid'/.test(refBlock), refBlock.slice(0, 160));
++
++const mgr = R('manager-mobile.html');
++ok('manager-mobile.html: IB 목록에 평문 PIN 을 보이지 않는다 (해시 유무만)', !/PIN '\+\(a\.pin\b/.test(mgr) && /a\.pin_hash/.test(mgr));
++
++console.log(`\n${fail ? '🔴' : '🟢'} agent-portal — ${pass} pass, ${fail} fail`);
++process.exit(fail ? 1 : 0);
+diff --git a/tests/visual-smoke.js b/tests/visual-smoke.js
+index b161957..490b08e 100644
+--- a/tests/visual-smoke.js
++++ b/tests/visual-smoke.js
+@@ -77,48 +77,34 @@ const INIT = `
+ })();
+ `;
+ 
+-// agent.html uses a CUSTOM PIN session (not Supabase auth): on boot it reads
+-// sessionStorage['alpexa.agent']='CODE|PIN' and hydrates from the `agents` table. This mock
+-// injects that session + a rich per-table dataset so the page bypasses the login card and
+-// renders the LOGGED-IN commission dashboard (agents/agent_links/players/settlements/agent_payouts).
+-// Injected AFTER the generic INIT (overrides window.supabase for this page only).
++// agent.html (2026-11-30 보안 개편): 서버 세션 토큰(sessionStorage 'alpexa.agentToken') + RPC 만 쓴다
++// (agent_login · agent_dashboard · agent_request_payout · agent_logout — supabase/sql/agent_auth.sql).
++// 이 목업은 토큰을 심고 agent_dashboard 가 돌려주는 모양 그대로 응답해서 로그인 후 화면을 그리게 한다.
++// 테이블 직접 조회(.from)는 이제 없어야 하므로, 불리면 에러를 돌려준다(쓰면 화면이 비어 드러난다).
+ const AGENT_INIT = `
+ (function(){
+-  try{ sessionStorage.setItem('alpexa.agent','AG-TEST|0000'); }catch(e){}
+-  var A='AG-TEST';
+-  var iso=function(d){ return new Date(Date.now()-d*86400000).toISOString(); };   // always in the 30d window
+-  var DATA={
+-    agents:[{code:A,name:'Test Partner',email:'partner@test.dev',pin:'0000',status:'active',fx_per_lot:5,sports_net_pct:20,crypto_fee_pct:15}],
+-    agent_links:[{agent_code:A,cust_id:'C1',share:100},{agent_code:A,cust_id:'C2',share:50}],
+-    players:[{cust_id:'C1',name:'Alice'},{cust_id:'C2',name:'Bob'}],
+-    settlements:[
+-      {cust_id:'C1',server:'fx',kind:'fx_close',stake:1.5,pnl:120,created_at:iso(1)},
+-      {cust_id:'C2',server:'sports',kind:'bet_won',stake:50,pnl:80,created_at:iso(1)},
+-      {cust_id:'C1',server:'sports',kind:'bet_lost',stake:30,pnl:-30,created_at:iso(2)},
+-      {cust_id:'C2',kind:'crypto_fee',stake:12.5,pnl:0,created_at:iso(2)}
+-    ],
+-    agent_payouts:[
+-      {agent_code:A,amount:100,method:'crypto',status:'approved',created_at:iso(9)},
+-      {agent_code:A,amount:40,method:'bank',status:'pending',created_at:iso(5)}
+-    ]
++  try{ sessionStorage.setItem('alpexa.agentToken','00000000-0000-4000-8000-000000000001'); }catch(e){}
++  var iso=function(d){ return new Date(Date.now()-d*86400000).toISOString(); };
++  var DASH={ ok:true,
++    agent:{code:'AG-TEST',name:'Test Partner',email:'partner@test.dev',status:'active',fx_per_lot:5,crypto_fee_pct:15,sports_net_pct:20},
++    period:{fx_lots:1.5,sports_net:-50,crypto_fees:12.5,trades:4,c_fx:7.5,c_sports:-10,c_crypto:1.88,total:0},
++    lifetime:{fx_lots:9,sports_net:120,crypto_fees:40,trades:21,c_fx:45,c_sports:24,c_crypto:6,total:75},
++    available:35,
++    customers:[{cust_id:'C1',name:'Alice',share:100,joined:iso(30)},{cust_id:'C2',name:'Bob',share:50,joined:iso(12)}],
++    payouts:[{amount:100,method:'crypto',status:'approved',created_at:iso(9)},{amount:40,method:'bank',status:'pending',created_at:iso(5)}],
++    trades:[{cust_id:'C1',server:'fx',kind:'fx_close',symbol:'EURUSD',stake:1.5,pnl:120,created_at:iso(1)}]
+   };
+-  function res(rows){ return Promise.resolve({data:rows, error:null}); }
+-  function from(table){
+-    var rows = DATA[table]||[];
+-    var b={};
+-    ['select','eq','neq','ilike','like','in','order','limit','gte','lte','gt','lt','is','match','not','or','filter','range'].forEach(function(k){ b[k]=function(){return b;}; });
+-    b.insert=function(){ return b; };
+-    b.single=function(){ return res(rows[0]||null); };
+-    b.maybeSingle=function(){ return res(rows[0]||null); };
+-    b.then=function(f,g){ return res(rows).then(f,g); };
+-    b.catch=function(){ return b; };
+-    return b;
++  function res(v){ return Promise.resolve({data:v, error:null}); }
++  function rpc(name){
++    if(name==='agent_dashboard') return res(DASH);
++    if(name==='agent_login') return res({ok:true,token:'00000000-0000-4000-8000-000000000001',agent:{code:'AG-TEST',name:'Test Partner'}});
++    if(name==='agent_request_payout'||name==='agent_logout') return res({ok:true});
++    return Promise.resolve({data:null, error:{message:'unknown rpc '+name}});
+   }
+-  var MOCK = { createClient:function(){ return {
+-    from:from, channel:function(){return {on:function(){return this;},subscribe:function(){return this;}};}, removeChannel:function(){} }; } };
+-  // Pin the mock: agent.html loads the REAL supabase-js from a CDN in <head> which would clobber
+-  // window.supabase. A getter that always returns MOCK (and a no-op setter, so even the strict-mode
+-  // UMD assignment doesn't throw) guarantees our mock wins regardless of whether the CDN loads.
++  function from(){ var b={}; ['select','eq','order','limit','in','ilike','insert'].forEach(function(k){ b[k]=function(){return b;}; });
++    b.then=function(f,g){ return Promise.resolve({data:null,error:{message:'table access is not allowed in agent.html'}}).then(f,g); }; return b; }
++  var MOCK = { createClient:function(){ return { rpc:rpc, from:from,
++    channel:function(){return {on:function(){return this;},subscribe:function(){return this;}};}, removeChannel:function(){} }; } };
+   try{ Object.defineProperty(window,'supabase',{ configurable:false, get:function(){return MOCK;}, set:function(){} }); }
+   catch(e){ window.supabase = MOCK; }
+ })();
+@@ -163,12 +149,6 @@ function isNoise(t) {
+       }
+       await pg.goto('file://' + fp, { waitUntil: 'commit', timeout: 12000 });
+       await pg.waitForTimeout(1800);                                            // let React/Babel mount
+-      if (page === 'agent.html') {                                             // expand every collapsible section so the
+-        for (const id of ['cust', 'tr', 'pay']) {                             // customers / recent-trades / payouts tables
+-          try { await pg.evaluate((i) => { const e = document.querySelector('[data-tg="' + i + '"]'); if (e) e.click(); }, id); } catch (e) {}
+-          await pg.waitForTimeout(150);                                        // each click re-renders #wrap; TG state persists
+-        }
+-      }
+     } catch (e) {
+       // A navigation timeout/failure here = a blocked CDN script in the sandbox, not our bug.
+       console.log('  ⏭️  ' + page + ' — could not load (blocked CDN / env), skipped');
+@@ -198,32 +178,29 @@ function isNoise(t) {
+       } catch (e) {}
+     }
+ 
+-    // agent.html LOGGED-IN dashboard: must enter (not stuck on login) + the commission KPI grid
+-    // must stay a laid-out 2×2 (no collapsed/overflowing cells) — the settlement-layout lock.
++    // agent.html LOGGED-IN dashboard (2026-11-30 서버 세션판): 로그인 화면에 갇히지 않고 들어가야 하며,
++    // 제원 4칸이 펼쳐져 있고(접힘 0) 서버 값으로 채워졌는지 · 가로 넘침 0 · 고객/출금 목록이 그려졌는지.
+     if (page === 'agent.html') {
+       try {
+         const dash = await pg.evaluate(() => {
+-          const signedIn = !!document.getElementById('btnOut');     // dashboard sign-out (present only when logged in)
+-          const onLogin = !!document.getElementById('lgGo');        // login button (must be gone)
+-          const kpis = Array.prototype.slice.call(document.querySelectorAll('.kpis .kpi')).map((k) => {
+-            const r = k.getBoundingClientRect(); return { t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; });
+-          const hdr = document.querySelector('.hdr');
+-          const name = hdr ? (hdr.textContent || '').replace(/\s+/g, ' ').trim() : '';
+-          const wrap = document.getElementById('wrap');
+-          const overflow = wrap ? (wrap.scrollWidth - wrap.clientWidth) : 0;
+-          const twoCol = kpis.length === 4 && Math.abs(kpis[0].t - kpis[1].t) < 2 && kpis[2].t > kpis[0].t + 2;
+-          const collapsed = kpis.some((k) => k.w <= 0 || k.h <= 0);
+-          const secs = document.querySelectorAll('.sec').length;    // commission / withdraw / customers / trades / payouts headers
+-          return { signedIn, onLogin, n: kpis.length, twoCol, collapsed, overflow, name, secs };
++          const shown = (id) => { const e = document.getElementById(id); return !!e && !e.hidden; };
++          const specs = Array.prototype.slice.call(document.querySelectorAll('#vDash .specs .spec b')).map((b) => {
++            const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), t: (b.textContent || '').trim() }; });
++          const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
++          return { signedIn: shown('vDash'), onLogin: shown('vLogin'), n: specs.length, empty: specs.filter((x) => !x.t).length,
++            collapsed: specs.some((x) => x.w <= 0 || x.h <= 0), overflow, who: (document.getElementById('who') || {}).textContent || '',
++            cust: document.querySelectorAll('#cust .c:not(.h)').length, hist: document.querySelectorAll('#hist > div').length };
+         });
+         if (!dash.signedIn || dash.onLogin) {
+           failed = true; console.log('  🔴 agent.html stuck on LOGIN — mock session did NOT enter the dashboard');
+-        } else if (dash.n < 4 || dash.collapsed || !dash.twoCol) {
+-          failed = true; console.log('  🔴 agent.html commission KPI grid broken (n=' + dash.n + ' twoCol=' + dash.twoCol + ' collapsed=' + dash.collapsed + ')');
++        } else if (dash.n !== 4 || dash.collapsed || dash.empty) {
++          failed = true; console.log('  🔴 agent.html commission figures broken (n=' + dash.n + ' empty=' + dash.empty + ' collapsed=' + dash.collapsed + ')');
+         } else if (dash.overflow > 8) {
+           failed = true; console.log('  🔴 agent.html dashboard overflows horizontally by ' + dash.overflow + 'px (layout shifted)');
++        } else if (dash.cust !== 2 || dash.hist !== 2) {
++          failed = true; console.log('  🔴 agent.html lists missing (customers=' + dash.cust + ' payouts=' + dash.hist + ')');
+         } else {
+-          rendered++; console.log('  ✅ agent.html LOGGED-IN dashboard OK — 2×2 KPI grid intact, ' + dash.secs + ' sections, 0 overflow, "' + dash.name.slice(0, 26) + '"');
++          rendered++; console.log('  ✅ agent.html LOGGED-IN dashboard OK — 4 figures filled, ' + dash.cust + ' customers, ' + dash.hist + ' payouts, 0 overflow, "' + dash.who.slice(0, 26) + '"');
+         }
+       } catch (e) { console.log('  ⏭️  agent.html dashboard assert skipped: ' + String(e.message).slice(0, 80)); }
+     }
