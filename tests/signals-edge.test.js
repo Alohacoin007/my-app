@@ -110,6 +110,8 @@ function loadPglite() {
   ok('② SPCX: 데이터 없음 → 신호 없음 (가짜 신호 금지)', by.SPCX && !by.SPCX.call && by.SPCX.error, by.SPCX);
   const btc = (await rows("select * from public.signals where symbol='BTC'"))[0];
   ok('② BTC 신호 = 어제 마감봉 · 오늘 진행 중인 봉은 안 씀 · BUY (꾸준히 오름)', btc.bar_date === new Date(today0 - DAY).toISOString().slice(0, 10) && btc.side === 'BUY' && btc.price === 158, btc);
+  ok('② 실행 요약 = 규칙 버전 + 합계 (calls 7 · graded 0 · warming 1 · rejects 0) — 크론 응답만 보고도 상태를 안다',
+    r1.body.rule === 'v0-ma20-mom5' && r1.body.totals && r1.body.totals.calls === 7 && r1.body.totals.graded === 0 && r1.body.totals.warming === 1 && r1.body.totals.rejects === 0, { rule: r1.body.rule, totals: r1.body.totals });
   ok('② 거절된 쓰기 0', (r1.body.results || []).every((x) => !x.rejects.length), r1.body.results && r1.body.results.filter((x) => x.rejects.length));
 
   // ③ 2회차

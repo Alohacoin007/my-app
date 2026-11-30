@@ -10,7 +10,7 @@
 // 인증: JWT 대신 CRON_SECRET (?token=) · 미설정이면 503 (fail-closed) — config.toml verify_jwt=false.
 // ⚠️ 이 파일은 타입 표기 없이(순수 JS 문법) 쓴다 — 테스트가 Node 에서 가짜 Deno 로 통째로 돌려 본다.
 // ============================================================================
-import { INSTRUMENTS } from './rules.js';
+import { INSTRUMENTS, RULE_VERSION } from './rules.js';
 import { parseBinance, parseYahoo, plan } from './engine.js';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
@@ -63,5 +63,9 @@ Deno.serve(async (req) => {
     }
     out.push(row);
   }
-  return json({ ok: true, at: new Date(now).toISOString(), results: out });
+  // 요약: 크론 응답(net._http_response)만 봐도 이번 실행이 어땠는지 안다
+  const totals = { calls: out.filter((r) => r.call).length, graded: out.reduce((a, r) => a + r.graded, 0),
+    warming: out.filter((r) => r.warming).length, stale: out.filter((r) => r.stale).length,
+    errors: out.filter((r) => r.error).length, rejects: out.reduce((a, r) => a + r.rejects.length, 0) };
+  return json({ ok: true, at: new Date(now).toISOString(), rule: RULE_VERSION, totals, results: out });
 });
