@@ -16,7 +16,8 @@ export function parseBinance(rows) {
 }
 
 // Yahoo chart (interval=1d): timestamp[] = 봉 시작(초) · close[] (빈 값 null 가능).
-// 지난 봉의 마감 = 다음 봉 시작(보수적). 마지막 봉의 마감 = 오늘 정규장 끝(그 봉이 오늘 장이면), 모르면 아직 마감 전.
+// 지난 봉의 마감 = 다음 봉 시작(보수적). 마지막 봉의 마감 = 오늘 정규장 끝(그 봉이 오늘 장이면) ·
+// 오늘 장 밖이고 시작한 지 24시간이 지났으면 그 날은 끝났다(Yahoo 가 응답마다 다음 봉을 줬다 안 줬다 해도 같은 답) · 그 밖엔 마감 전.
 export function parseYahoo(json, nowMs) {
   const r = json && json.chart && Array.isArray(json.chart.result) ? json.chart.result[0] : null;
   const ts = r && Array.isArray(r.timestamp) ? r.timestamp : [];
@@ -30,6 +31,7 @@ export function parseYahoo(json, nowMs) {
     let close;
     if (i + 1 < ts.length) close = ts[i + 1] * 1000;
     else if (reg && isFinite(reg.start) && isFinite(reg.end) && ts[i] >= reg.start && ts[i] < reg.end) close = reg.end * 1000;
+    else if (nowMs - open >= 86400e3) close = open + 86400e3;   // 오늘 장 밖 + 시작 24시간+ = 이미 끝난 날 (2026-11-30 USDJPY 이중 신호)
     else close = Infinity;                       // 모른다 → 마감 전으로 본다 (서두르지 않는다)
     out.push({ open, close, c });
   }
@@ -51,7 +53,9 @@ export function plan(inst, bars, nowMs, state) {
     else if (!d.side) res.error = d.error || 'no decision';
     else {
       const barDate = utcDate(last.open);
-      if (!state.called.has(barDate)) {
+      // 신호는 시간 순으로만: 그 종목의 가장 최근 신호 날짜보다 새 봉일 때만 (같은 날 = 하루 하나 · 옛 봉 = 되돌아가기 금지)
+      const newest = [...state.called].sort().pop();
+      if (!newest || barDate > newest) {
         res.call = { symbol: inst.symbol, room: inst.room, bar_date: barDate, side: d.side, price: d.price,
           ma20: d.ma20, mom5: d.mom5, reason: d.reason, rule_version: RULE_VERSION };
       }

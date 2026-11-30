@@ -43,6 +43,16 @@ const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅'
   ok('Yahoo: 장 마감 후면 오늘 봉도 마감', R.completedBars(after, lastEnd + 10 * 60e3).length === 24);
   ok('Yahoo: 오류 응답은 빈 배열', E.parseYahoo({ chart: { result: null, error: { code: 'Not Found' } } }, 0).length === 0);
 
+  // ── 2026-11-30 첫 실전에서 잡힌 버그: Yahoo 가 응답마다 마지막 봉을 다르게 줘서(월요일 봉 있음/없음) USDJPY 신호가 14초 간격으로 2개
+  //    (11-26 → 11-27). 원인 = 오늘 장 밖의 마지막 봉을 '마감 전'으로 봤다. 금요일 봉(오늘 장 밖 · 시작 24시간+ 지남)은 마감이다.
+  const fri = Date.UTC(2026, 10, 27) / 1000, thu = fri - 86400, monStart = Date.UTC(2026, 10, 30) / 1000;
+  const fx = { chart: { result: [{ meta: { currentTradingPeriod: { regular: { start: monStart, end: monStart + 86340 } } }, timestamp: [thu, fri], indicators: { quote: [{ close: [159.2, 159.3] }] } }] } };
+  const mon = Date.UTC(2026, 10, 30, 4, 20);
+  ok('Yahoo: 오늘 장 밖의 마지막 봉이 시작한 지 24시간 넘었으면 마감 (응답에 월요일 봉이 없어도 금요일 봉 = 마감)',
+    R.completedBars(E.parseYahoo(fx, mon), mon).length === 2, E.parseYahoo(fx, mon));
+  const fresh24 = { chart: { result: [{ meta: { currentTradingPeriod: { regular: { start: monStart, end: monStart + 86340 } } }, timestamp: [thu, fri], indicators: { quote: [{ close: [1, 2] }] } }] } };
+  ok('Yahoo: 오늘 장 밖이라도 시작한 지 24시간 안 됐으면 아직 마감 전', R.completedBars(E.parseYahoo(fresh24, fri * 1000 + 20 * 3600e3), fri * 1000 + 20 * 3600e3).length === 1);
+
   // ── 계획 ──
   const inst = R.INSTRUMENTS.find((i) => i.symbol === 'BTC');
   const p1 = E.plan(inst, bb, bnow, { called: new Set(), ungraded: [] });
@@ -51,6 +61,8 @@ const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅'
   ok('계획: 규칙 버전·이유가 같이 기록된다', p1.call.rule_version === R.RULE_VERSION && p1.call.reason.length > 10);
   const p2 = E.plan(inst, bb, bnow, { called: new Set(['2026-11-17']), ungraded: [] });
   ok('계획: 그 날 신호가 이미 있으면 다시 안 쓴다 (한 시간마다 돌아도 하루 하나)', p2.call === null && !p2.warming, p2);
+  const back = E.plan(inst, bb, bnow, { called: new Set(['2026-11-18']), ungraded: [] });
+  ok('계획: 그 종목의 가장 최근 신호보다 오래된(또는 같은) 봉으로는 신호 안 냄 — 신호는 시간 순으로만 (USDJPY 11-26 뒤 11-27 / 그 반대 방지)', back.call === null, back.call);
   const p3 = E.plan(inst, bb.slice(0, 15), T0 + 15 * DAY, { called: new Set(), ungraded: [] });
   ok('계획: 마감봉 20개 미만 → 신호 없음 + warming', p3.call === null && p3.warming === true, p3);
   const p4 = E.plan(inst, bb, T0 + 40 * DAY, { called: new Set(), ungraded: [] });
