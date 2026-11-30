@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>ALPEXA WebTrade — Alpi panel preview</title>
+<style>body{background:#f3f3f3;color:#555;font:12px system-ui;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}</style>
+</head>
+<body>
+<div id="boot">Alpi panel preview loading…</div>
+<script>
+/* ══════════════════════════════════════════════════════════════════════════
+  ALPI PANEL PREVIEW (2026-11-30 사장님 "알피 실시간 거래 보조 진행해" → "A 진행해") — 시안 전용, 원본 무변경.
+  webtrade.html(진짜 터미널)을 그대로 불러와 왼쪽 Navigator 아래에 "Alpi" 칸 하나만 덧붙여 보여 준다.
+    · 지금 활성 차트의 종목(.charttabs .ctab.on)을 따라간다 — 차트 탭을 바꾸면 Alpi 도 바뀐다
+    · signals 테이블을 공개 키로 **읽기만** (GET) — 주문·체결·잔고 코드 0, 주문 버튼 0 ("Alpi never places orders")
+    · 받기 전 = 비움 · 못 받음 = 안내 · Alpi 가 안 보는 종목 = "아직 안 봐요" + 보는 종목 목록
+  webtrade.html 은 1바이트도 안 바뀐다. 정식 채택 시 = webtrade.html 안의 React 컴포넌트 + 테스트 (activeSym 사용).
+═══════════════════════════════════════════════════════════════════════════ */
+const ALPI_CSS = `
+<style id="alpi-pane-css">
+.alpi-pane{flex:none}
+.alpi-pane .ab{padding:8px 10px 10px;font-size:12px;line-height:1.45}
+.alpi-pane .ah{display:flex;align-items:center;gap:8px}
+.alpi-pane .bot{width:26px;height:26px;flex:none}
+.alpi-pane .sym{font-weight:700;font-size:13px}
+.alpi-pane .side{margin-left:auto;font-weight:700;font-size:13px;padding:1px 8px;border-radius:3px;border:1px solid currentColor}
+.alpi-pane .side.buy{color:#16a34a}.alpi-pane .side.sell{color:#e5484d}.alpi-pane .side.wait{color:#6d6d72}.alpi-pane .side.grow{color:#6b8e00}
+.alpi-pane .why{margin-top:6px}
+.alpi-pane .meta{margin-top:3px;opacity:.7;font-size:11px}
+.alpi-pane .rec{margin-top:6px;font-size:11px}
+.alpi-pane .ft{margin-top:8px;display:flex;justify-content:space-between;gap:8px;font-size:11px;opacity:.75;white-space:nowrap}
+.alpi-pane .ft a{color:inherit;text-decoration:underline}
+.alpi-pane .muted{opacity:.7}
+.alpi-badge{position:fixed;right:10px;bottom:10px;z-index:99999;background:#CDF138;color:#0a0a0b;font:600 11px/1 system-ui;padding:6px 9px;border-radius:3px;letter-spacing:.04em}
+</style>`;
+
+const ALPI_JS = `
+<script>
+(function(){
+  var SB='https://grxnbgtfnaayeluenvqh.supabase.co', KEY='sb_publishable_ow1DihBdAAvNtnb1H0Kojw_7vbeMKFu';
+  var MAP={BTCUSD:'BTC',ETHUSD:'ETH',SOLUSD:'SOL',SPACEX:'SPCX'};   // 터미널 기호 → Alpi 기호 (나머지는 같다)
+  var NAME={NVDA:'NVIDIA',SPCX:'SpaceX',BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',EURUSD:'EUR/USD',USDJPY:'USD/JPY',XAUUSD:'Gold',ANT:'Anthropic'};
+  var COVER=['NVDA','SPCX','BTC','ETH','SOL','EURUSD','USDJPY','XAUUSD'];
+  var SIG=null, pane=null, lastSym=null;
+  function el(t,c,x){var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;}
+  function day(ymd){return new Date(ymd+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});}
+  function px(v){return (+v).toLocaleString('en-US',{maximumFractionDigits:+v<10?5:2});}
+  function activeSym(){ var t=document.querySelector('.charttabs .ctab.on'); if(!t) return null; var s=(t.getAttribute('title')||'').split(',')[0].split('.')[0]; return s||null; }
+  function bot(color){ var ns='http://www.w3.org/2000/svg', s=document.createElementNS(ns,'svg'); s.setAttribute('viewBox','0 0 240 280'); s.setAttribute('class','bot');
+    [['rect',{x:40,y:50,width:160,height:118,rx:44,fill:'#d9d9d6'}],['rect',{x:60,y:72,width:120,height:76,rx:30,fill:'#0a0a0b'}],['ellipse',{cx:96,cy:108,rx:10,ry:13,fill:'#CDF138'}],['ellipse',{cx:144,cy:108,rx:10,ry:13,fill:'#CDF138'}],
+     ['rect',{x:56,y:176,width:128,height:92,rx:34,fill:'#d9d9d6'}],['circle',{cx:120,cy:222,r:27,fill:'#0a0a0b'}],['circle',{cx:120,cy:222,r:18,fill:color}],['circle',{cx:120,cy:18,r:13,fill:color}],['line',{x1:120,y1:30,x2:120,y2:52,stroke:'#6d6d72','stroke-width':5}]]
+     .forEach(function(d){ var n=document.createElementNS(ns,d[0]); for(var k in d[1]) n.setAttribute(k,d[1][k]); s.appendChild(n); }); return s; }
+  function render(){
+    if(!pane) return;
+    var raw=activeSym(), sym=raw?(MAP[raw]||raw):null, body=pane.querySelector('.ab'); body.textContent='';
+    var head=el('div','ah'), side=el('span','side');
+    if(!raw){ head.append(bot('#8b8b8f'), el('span','muted','Open a chart to see what Alpi says.')); body.append(head); return; }
+    head.append(bot('#8b8b8f'), el('span','sym',raw));
+    if(SIG===null){ body.append(head); return; }                                   // 받기 전 = 비움
+    if(SIG==='error'){ head.append(side); body.append(head, el('div','why muted','Couldn’t load Alpi’s calls right now.')); return; }
+    if(COVER.indexOf(sym)<0){ body.append(head, el('div','why muted','Alpi doesn’t watch '+raw+' yet. Alpi watches: '+COVER.map(function(s){return NAME[s];}).join(', ')+'.')); }
+    else {
+      var mine=SIG.filter(function(r){return r.symbol===sym;}), r=null;
+      mine.forEach(function(x){ if(!r||x.bar_date>r.bar_date||(x.bar_date===r.bar_date&&x.id>r.id)) r=x; });
+      if(!r){ side.className='side grow'; side.textContent='Warming up'; head.append(side); body.append(head, el('div','why muted','Alpi is still learning this market’s prices.')); }
+      else {
+        var S={BUY:['Buy','buy','#16a34a'],SELL:['Sell','sell','#e5484d'],WAIT:['Wait','wait','#8b8b8f']}[r.side];
+        head.replaceChild(bot(S[2]), head.firstChild); side.className='side '+S[1]; side.textContent=S[0]; head.append(side);
+        var right=mine.filter(function(x){return x.outcome==='RIGHT';}).length, wrong=mine.filter(function(x){return x.outcome==='WRONG';}).length;
+        body.append(head, el('div','why',r.reason),
+          el('div','meta','Daily call on '+day(r.bar_date)+' close · '+px(r.price)+' · recorded '+new Date(r.created_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})),
+          el('div','rec', (right+wrong) ? ('Alpi on '+NAME[sym]+': '+right+' right · '+wrong+' wrong') : ('Alpi on '+NAME[sym]+': no graded calls yet')));
+      }
+    }
+    var ft=el('div','ft'), a=el('a',null,'All calls →'); a.href='signals.html'; a.target='_blank'; a.rel='noopener';
+    ft.append(el('span',null,'Not advice · Alpi never trades'), a); body.append(ft);
+  }
+  function load(){
+    fetch(SB+'/rest/v1/signals?select=id,symbol,bar_date,side,price,reason,created_at,outcome&order=id.asc&limit=1000',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}})
+      .then(function(r){return r.ok?r.json():null;}).then(function(j){ if(Array.isArray(j)) SIG=j; else if(!Array.isArray(SIG)) SIG='error'; render(); })
+      .catch(function(){ if(!Array.isArray(SIG)) SIG='error'; render(); });
+  }
+  function mount(){
+    var nav=document.querySelector('.nav'); if(!nav||pane) return !!pane;
+    pane=el('div','nav alpi-pane'); var hd=el('div','navhd'); hd.append(el('span',null,'Alpi · AI signal')); pane.append(hd, el('div','ab'));
+    nav.parentNode.insertBefore(pane, nav.nextSibling); render(); load(); setInterval(function(){ if(!document.hidden) load(); }, 5*60e3);
+    return true;
+  }
+  var tries=0, t=setInterval(function(){ if(mount()||++tries>120) clearInterval(t); }, 250);
+  setInterval(function(){ var s=activeSym(); if(s!==lastSym){ lastSym=s; render(); } }, 400);   // 차트 탭을 바꾸면 따라간다
+  var b=document.createElement('div'); b.className='alpi-badge'; b.textContent='ALPI PANEL PREVIEW — 시안'; document.body.appendChild(b);
+})();
+<\/script>`;
+
+fetch('webtrade.html?alpi-preview=' + Date.now(), { cache: 'no-store' })
+  .then(function (r) { return r.text(); })
+  .then(function (html) {
+    html = html.replace('</head>', ALPI_CSS + '</head>').replace(/<\/body>(?![\s\S]*<\/body>)/, ALPI_JS + '</body>');
+    document.open(); document.write(html); document.close();
+  })
+  .catch(function (e) { document.getElementById('boot').textContent = 'preview failed: ' + e.message; });
+</script>
+</body>
+</html>
