@@ -37,6 +37,10 @@ const ESPN_INIT: RequestInit = { cache: "no-store", headers: { "User-Agent": ESP
 //     킥오프 날(+전날) 스코어보드를 200 으로 받았다는 커버리지 증명이 있을 때만(legVerdict).
 const VOID_AFTER_MS = 48 * 3600e3;
 const PROVABLE_MS = 6 * 86400000;   // fetchLeagueResults 의 캐치업 창과 반드시 동일
+// 영구 고아 차단 (2026-11-30): 캐치업 창(최근 7일 = k 6..0) 밖이지만 아직 열린 leg 의 킥오프 날(+전날)은 따로 조회한다.
+// 결과 증거만 더한다 — void 는 여전히 PROVABLE_MS(6일) 안에서만 (legVerdict). 30일 넘은 것은 C1 빨강으로 사람이 본다.
+const CATCHUP_DAYS = 7;
+const ORPHAN_MAX_DAYS = 30;
 // 2차 출처(The Odds API scores)의 이벤트를 "같은 경기"로 인정하는 킥오프 허용차 — 오즈 overlay 와 동일 6h.
 const ODDS_KICKOFF_MS = 6 * 3600e3;
 // lg → The Odds API 종목 키 (sports-games ODDS_SPORT/ODDS_EXTRA + 축구 4키와 락스텝). UFC·GOLF 는 2차 출처 없음.
@@ -59,7 +63,9 @@ const LEAGUES = [
   { lg: "NFL", path: "football/nfl" },
   { lg: "NBA", path: "basketball/nba" },
   // 🎓 NCAAB (2026-07-27) — sports-games와 같은 gid 체계 (NCAAB_<eventId>), NBA와 동일 채점.
-  { lg: "NCAAB", path: "basketball/mens-college-basketball" },
+  // 2026-11-30: ESPN 대학농구 기본 목록은 일부 경기만 준다 → 1부 전체(groups=50 · limit=400). 빠졌던 경기는 정산 불가였다
+  //   (synbet-1795126035161 · NC State @ Murray St · 10일 미정산 · tests/settle-orphan.test.js).
+  { lg: "NCAAB", path: "basketball/mens-college-basketball", qs: "&groups=50&limit=400" },
   { lg: "MLB", path: "baseball/mlb" },
   { lg: "NHL", path: "hockey/nhl" },
   // ⚽ Soccer — must mirror the app's LEAGUES (same lg:'SOC' + paths) so the
@@ -94,7 +100,7 @@ function espnStatusKind(st: any): "final" | "off" | null {
 // ESPN 경기 인덱스 (lg → 경기들): Odds 전용 `_o` leg 를 팀 이름 + 킥오프로 ESPN 경기에 잇기 위한 것 (legVerdict ④).
 type EspnEv = { gid: string; t: number; kind: "final" | "off"; r: Result };
 
-async function fetchLeagueResults(L: { lg: string; path: string }, out: Record<string, Result>, cov: Record<string, number>, off: Record<string, number>, idx: Record<string, EspnEv[]>) {
+async function fetchLeagueResults(L: { lg: string; path: string; qs?: string }, out: Record<string, Result>, cov: Record<string, number>, off: Record<string, number>, idx: Record<string, EspnEv[]>, extraDays: string[] = []) {
   // CATCH-UP WINDOW (#33): ESPN's default scoreboard returns ONLY the current day. A game that
   // finished but wasn't settled the same day (settle downtime / late finish) fell off the feed
   // → its still-open bet could never settle and was orphaned forever (the daily audit's C1
@@ -106,9 +112,11 @@ async function fetchLeagueResults(L: { lg: string; path: string }, out: Record<s
   //    `dates=YYYYMMDD` 는 200). 같은 7일 catch-up 을 **일자별 7회** 로 받는다. 하루라도 실패하면 그날은
   //    건너뛰고 나머지는 처리 — 부분 실패가 전체 정산을 막지 않게.
   const today = new Date();
-  for (let k = 6; k >= 0; k--) {
-    const dayStr = ymd(new Date(today.getTime() - k * 86400000));
-    const direct = `https://site.api.espn.com/apis/site/v2/sports/${L.path}/scoreboard?dates=${dayStr}`;
+  const days: string[] = [];
+  for (let k = CATCHUP_DAYS - 1; k >= 0; k--) days.push(ymd(new Date(today.getTime() - k * 86400000)));
+  for (const d of extraDays) if (!days.includes(d)) days.push(d);   // 캐치업 창 밖의 열린 leg 날짜 (extraEspnDays)
+  for (const dayStr of days) {
+    const direct = `https://site.api.espn.com/apis/site/v2/sports/${L.path}/scoreboard?dates=${dayStr}${L.qs || ""}`;
     const tries = [direct, "https://corsproxy.io/?url=" + encodeURIComponent(direct)];
     for (const u of tries) {
     try {
@@ -152,6 +160,27 @@ async function fetchLeagueResults(L: { lg: string; path: string }, out: Record<s
     } catch (_e) { /* try next mirror */ }
     }
   }
+}
+
+// 열린 베팅 중 캐치업 창 밖(7~30일)인 leg 의 킥오프 날 + 전날 (리그별, YYYYMMDD 정렬). 평상시(고아 없음) = {} → 추가 호출 0.
+function extraEspnDays(positions: any[], now: number): Record<string, string[]> {
+  const day = (t: number) => new Date(t).toISOString().slice(0, 10).replace(/-/g, "");
+  const want: Record<string, Set<string>> = {};
+  for (const p of positions || []) {
+    const legs = p && p.meta && Array.isArray(p.meta.legs) ? p.meta.legs : [];
+    for (const l of legs) {
+      if (!l || /outright/i.test(String(l.market || ""))) continue;
+      const kt = Date.parse(l.kt || "");
+      if (!Number.isFinite(kt)) continue;
+      const age = now - kt;
+      if (age <= CATCHUP_DAYS * 86400000 || age > ORPHAN_MAX_DAYS * 86400000) continue;
+      const lg = String(l.lg || String(l.gid || "").split("_")[0] || "");
+      if (!lg) continue;
+      const s = want[lg] || (want[lg] = new Set());
+      s.add(day(kt)); s.add(day(kt - 86400000));
+    }
+  }
+  return Object.fromEntries(Object.keys(want).map((lg) => [lg, [...want[lg]].sort()]));
 }
 
 // ── 2차 출처: The Odds API `scores` (2026-09-16 사장님 승인 "정산 스코어 이중 출처") ──
@@ -418,17 +447,19 @@ Deno.serve(async (req) => {
   const cov: Record<string, number> = {};   // `${lg}|${YYYYMMDD}` → 200 받은 경로 수 (void 커버리지 증명)
   const off: Record<string, number> = {};   // gid → ESPN 원일정(ms) : 연기·취소 확정 경기 (legVerdict ⓪)
   const idx: Record<string, EspnEv[]> = {}; // lg → ESPN 확정/연기 경기 (팀 이름·킥오프) : `_o` leg 연결 (legVerdict ④)
-  await Promise.all([...LEAGUES.map((L) => fetchLeagueResults(L, results, cov, off, idx)), fetchUFCResults(results), fetchGolfWinners(golfWin)]);
+  // 열린 베팅을 먼저 읽는다 — 캐치업 창 밖 leg 의 날짜를 ESPN 조회에 넘기기 위해 (영구 고아 차단 · extraEspnDays)
+  const posRes = await fetch(`${SB_URL}/rest/v1/positions?server=eq.sports&status=eq.open&select=id,cust_id,acct_no,local_id,stake,meta,symbol`, { headers: H });
+  if (!posRes.ok) return json({ ok: false, error: "positions read " + posRes.status }, 500);
+  const positions = await posRes.json();
+  const extra = extraEspnDays(positions, Date.now());
+  await Promise.all([...LEAGUES.map((L) => fetchLeagueResults(L, results, cov, off, idx, extra[L.lg] || [])), fetchUFCResults(results), fetchGolfWinners(golfWin)]);
   const pathsOf: Record<string, number> = {}; LEAGUES.forEach((L) => { pathsOf[L.lg] = (pathsOf[L.lg] || 0) + 1; });
   const covered = (lg: string, ymd: string) => (cov[lg + "|" + ymd] || 0) >= (pathsOf[lg] || Infinity);
   // Debug: ?debug=1 returns the final-game results map (gid -> score) so we can
   // craft a controlled test bet on a real finished game.
-  if (url.searchParams.get("debug")) return json({ ok: true, results, golfWin, cov });
+  if (url.searchParams.get("debug")) return json({ ok: true, results, golfWin, cov, extra });
 
-  // 2) Open sports bets.
-  const posRes = await fetch(`${SB_URL}/rest/v1/positions?server=eq.sports&status=eq.open&select=id,cust_id,acct_no,local_id,stake,meta,symbol`, { headers: H });
-  if (!posRes.ok) return json({ ok: false, error: "positions read " + posRes.status }, 500);
-  const positions = await posRes.json();
+  // 2) Open sports bets — 위에서 이미 읽었다 (ESPN 조회 전에).
 
   // 2b) 2차 출처 on-demand (2026-09-16): ESPN 에 결과가 없는 팀 종목 leg 중 oid 가 있는 것만 모아 리그별로
   //     The Odds API scores 를 조회한다. 평상시(ESPN 정상) 호출 0. 키 없으면 조용히 생략 = 종전 ESPN 전용과 동일.
