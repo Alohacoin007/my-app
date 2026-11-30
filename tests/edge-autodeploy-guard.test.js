@@ -87,5 +87,15 @@ if (/functions deploy\s+(--all|\$\{\{\s*env\.AUTO)/.test(wf))
   }
 }
 
+// ── P7 · 배포 명령은 확인 질문에 막히지 않는다 (2026-11-30) ──
+// 왜: 최신 Supabase CLI 가 배포 전에 "Confirmation required" 를 묻게 바뀌었다. 자동 실행은 대답할 수 없어
+// "Nothing was changed" 로 끝났고 signal-engine 첫 배포가 실패했다 — 이대로면 모든 피드 자동배포가 조용히 멈춘다.
+{
+  const deploys = wf.split('\n').filter((l) => /^\s*supabase functions deploy\b/.test(l));
+  if (!deploys.length) bad('배포 명령(supabase functions deploy)을 못 찾았다 — 이름을 바꿨다면 이 핀도 같이 고쳐라');
+  else if (!deploys.every((l) => /\s--yes\b/.test(l)))
+    bad('배포 명령에 --yes 가 없다 — 최신 CLI 는 확인을 물어서 자동 배포가 "Nothing was changed" 로 멈춘다');
+}
+
 if (fail) { console.error(`\n🔴 FAIL — ${fail}건.`); process.exit(1); }
 console.log(`🟢 PASS: Edge 자동 배포 = 허용목록 ${auto.length}종(${auto.join(', ')}) · 돈 함수 제외 · verify 선행 · verify_jwt 고정 · 일괄배포 없음.`);
