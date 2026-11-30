@@ -76,6 +76,7 @@ const alpiTxt = alpiSec.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, 
 ok('Alpi 홍보: 첫 화면 제목 위 New 링크 → signals.html', /<div class="hero-copy">\s*<a class="alpi-new" href="signals\.html">[\s\S]{0,80}?Meet Alpi/.test(html));
 ok('Alpi 홍보: Meet Alpi 구역이 시장 3면 바로 다음 · signals.html 링크', !!alpiSec && html.indexOf('id="alpi"') > html.indexOf('id="crypto"') && html.indexOf('id="alpi"') < html.indexOf('class="quote"') && /href="signals\.html"/.test(alpiSec));
 ok('Alpi 홍보: 주식·코인·포렉스 3방 · 엔진 전 정직 표시(Starting soon) · 신호/성적 숫자 0', ['Stocks', 'Crypto', 'Forex'].every((w) => alpiTxt.includes(w)) && /Starting soon/.test(alpiTxt) && !/\d/.test(alpiTxt), alpiTxt.match(/.{0,30}\d.{0,30}/)?.[0]);
+ok('Alpi 홍보: 사이트 컨셉 색 (라임 눈 · 주황/앱 파랑 없음 — 2026-11-30 "현재 웹사이트 컨셉을 따라가")', !/#FF9F0A|#0A6CFF/i.test(alpiSec) && /class="eye"[^>]*fill="#CDF138"/.test(alpiSec));
 const COPY = [
   'Majors, minors and exotics — deep ECN liquidity aggregated from 80 tier&#8209;1 banks, spreads from 0.0 pips.',
   'US blue chips and high&#8209;momentum names, priced live — trade the moves that make the headlines.',
