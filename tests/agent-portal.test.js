@@ -26,6 +26,16 @@ ok('agent.html: 출금 신청 = 버튼마다 새 키(p_ref) + busy 잠금', /p_r
 ok('agent.html: 서버 값을 글자로만 넣는다 (innerHTML 없음 — 이름 등 XSS 차단)', !/innerHTML/.test(js));
 ok('agent.html: 사이트 컨셉 (site.css · Inter) · 보안 문구 주석', /assets\/site\.css\?v=2/.test(agent) && /family=Inter/.test(agent) && /서버 RPC 만/.test(agent));
 
+// 2026-11-30 사장님 스크린샷: 저장된 이메일/PIN 을 브라우저가 자동완성하면 칸을 하늘색(흰 바탕)으로 칠한다 → 사이트 컨셉 깨짐.
+// login.html 과 같은 방법으로 덮는다: 로그인 칸 = 잉크 바탕·흰 글자 · 출금 칸(종이 구역) = 종이 바탕·잉크 글자.
+const css = (agent.match(/<style>[\s\S]*?<\/style>/g) || []).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const rule = (sel) => ((css.match(/[^{}]+\{[^}]*\}/g) || []).find((r) => r.slice(0, r.indexOf('{')).trim().startsWith(sel)) || '');
+const loginAF = rule('.fld input:-webkit-autofill'), payAF = rule('.wd .fld input:-webkit-autofill');
+ok('agent.html: 브라우저 자동완성 색(하늘색)을 덮는다 — 로그인 칸 잉크 바탕·흰 글자',
+  /-webkit-text-fill-color:#fff/.test(loginAF) && /0 0 0 1000px var\(--ink\) inset/.test(loginAF), loginAF.slice(0, 120));
+ok('agent.html: 출금 칸(종이 구역)은 종이 바탕·잉크 글자로 덮는다',
+  /-webkit-text-fill-color:var\(--ink\)/.test(payAF) && /0 0 0 1000px var\(--paper\) inset/.test(payAF), payAF.slice(0, 120));
+
 const signup = R('signup.html');
 const refBlock = (signup.match(/var rc=\(data\.refCode[\s\S]{0,1400}?record_referral/) || [''])[0];
 ok('signup.html: 추천 코드 확인 = agent_ref_valid RPC', /rpc\(\s*'agent_ref_valid'/.test(refBlock), refBlock.slice(0, 160));
