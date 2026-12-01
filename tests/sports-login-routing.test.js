@@ -21,7 +21,7 @@ if (!m) { bad('fxDest(server) not found in login.html'); console.error('\n🔴 F
 const src = m[0];
 
 // 2) Evaluate it under a controllable fake navigator + sessionStorage (per case).
-function makeFxDest(ua, token) {
+function makeFxDest(ua, token, acctType) {
   const store = { 'alpexa.dest2': token || '' };
   const sandbox = {
     navigator: { userAgent: ua },
@@ -32,8 +32,9 @@ function makeFxDest(ua, token) {
     }
   };
   // eslint-disable-next-line no-new-func
-  const factory = new Function('navigator', 'sessionStorage', src + '\nreturn fxDest;');
-  return factory(sandbox.navigator, sandbox.sessionStorage);
+  const localStorage = { getItem: (k) => (k === 'alpexa.acctType' && acctType ? acctType : null) };
+  const factory = new Function('navigator', 'sessionStorage', 'localStorage', src + '\nreturn fxDest;');
+  return factory(sandbox.navigator, sandbox.sessionStorage, localStorage);
 }
 const PC = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
 const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605 Mobile/15E148';
@@ -61,6 +62,15 @@ eq('모르는 토큰은 무시 → FX',                  makeFxDest(PC, 'https:/
   f(2);                                  // consume
   eq('토큰 1회용: 소비 후 FX 복귀', f(2), 'fx-app.html');
 }
+
+// 6) Alpha Fund 투자자 (2026-12-01 사장님 시안 승인): 가입 때 Alpha Fund 를 고른 손님 = 심플한 투자자 화면. Self Trading · 예전 손님(값 없음) = 종전대로 FX.
+eq('Alpha 투자자 PC → alpha.html',   makeFxDest(PC, '', 'fund')(0), 'alpha.html');
+eq('Alpha 투자자 폰 → alpha.html',   makeFxDest(PHONE, '', 'fund')(0), 'alpha.html');
+eq('Self Trading PC → webtrade',     makeFxDest(PC, '', 'self')(0), 'webtrade.html');
+eq('Self Trading 폰 → fx-app',       makeFxDest(PHONE, '', 'self')(0), 'fx-app.html');
+eq('모르는 값은 무시 → FX',          makeFxDest(PC, '', 'https://evil.example')(0), 'webtrade.html');
+eq('복귀 토큰 alpha → alpha.html',   makeFxDest(PC, 'alpha')(0), 'alpha.html');
+eq('Alpha 투자자가 앱 안에서 거래 화면으로 넘어온 복귀 토큰(fx-rh)은 존중', makeFxDest(PHONE, 'fx-rh', 'fund')(0), 'fx-app.html');
 
 if (fail) { console.error('\n🔴 FAIL — sports 로그인 라우팅 ' + fail + '건'); process.exit(1); }
 console.log('🟢 PASS: 로그인 라우팅 — 항상 FX (PC=webtrade / 폰=fx-app) + 앱 안 복귀 토큰만 예외 · 1회용.');

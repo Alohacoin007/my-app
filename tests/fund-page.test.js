@@ -66,9 +66,9 @@ else (async () => {
   const until = async (page, fn, ms) => { const t = Date.now(); for (;;) { const s = await S(page); if (fn(s) || Date.now() - t > (ms || 4000)) return s; await page.waitForTimeout(60); } };
   try {
     const A = {}, a = await open(1440, 900, false, A); const s1 = await until(a.page, (x) => x.nav === '5.0055');
-    ok('실제 값이 들어온다: NAV 5.0055 = marked to market · 보수 20% · 최소 $100 · 투자자 2 · 개설 4 Aug 2026', s1.nav === '5.0055' && /marked to market/.test(s1.navL) && /started at 1\.0000/.test(s1.navL) && s1.fee === '20%' && s1.min === '$100' && s1.inv === '2' && s1.opened.replace(/\s/g, '') === '4Aug2026', JSON.stringify(s1));
+    ok('실제 값이 들어온다: NAV 5.0055 = marked to market · 보수 20% · 최소 $10,000 (서버 $100 → 표시 하한) · 투자자 2 · 개설 4 Aug 2026', s1.nav === '5.0055' && /marked to market/.test(s1.navL) && /started at 1\.0000/.test(s1.navL) && s1.fee === '20%' && s1.min === '$10,000' && s1.inv === '2' && s1.opened.replace(/\s/g, '') === '4Aug2026', JSON.stringify(s1));
     ok('열린 포지션이 있으면: 가입·환매 닫힘 + 포지션 수 · 미실현 비중 · 실현 NAV 를 같이 적는다', /closed while positions are open/.test(s1.status) && /5 open/.test(s1.status) && /81% of the fund.s value is unrealised/.test(s1.detail) && /Realised NAV 0\.9349/.test(s1.detail), JSON.stringify({ st: s1.status, d: s1.detail }));
-    ok('약관 줄의 보수 · 최소 금액도 서버 값에서 온다', /^20% of profit above the high.water mark$/.test(s1.tFee) && s1.tMin === '$100', JSON.stringify({ f: s1.tFee, m: s1.tMin }));
+    ok('약관 줄의 보수 · 최소 금액도 서버 값에서 온다', /^20% of profit above the high.water mark$/.test(s1.tFee) && s1.tMin === '$10,000' && /Math\.max\(min,FUND_MIN_FLOOR\)/.test(html) && /var FUND_MIN_FLOOR=10000;/.test(html), JSON.stringify({ f: s1.tFee, m: s1.tMin }));
     ok('PC: 가로 스크롤 없음 · 페이지 에러 0', s1.overflow <= 0 && a.errs.length === 0, JSON.stringify({ overflow: s1.overflow, errs: a.errs }));
     A.health = { nav: 5.1234, float_pct: 82.01 }; const s2 = await until(a.page, (x) => x.nav === '5.1234');
     ok('숫자는 주기적으로 새로 읽는다 (NAV 5.0055 → 5.1234)', s2.nav === '5.1234' && /82% of/.test(s2.detail) && A.calls >= 2, JSON.stringify({ nav: s2.nav, calls: A.calls }));

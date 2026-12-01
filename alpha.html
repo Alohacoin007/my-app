@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alpha Fund — Alpexa-FX</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<script src="vendor/supabase.min.js?v=2"></script>
+<script>
+/* Alpha Fund 투자자 화면 (2026-12-01 사장님 "알파 펀드 가입자는 아주 심플하게 볼 수 있는 플랫폼" → 시안 승인 "이대로 실제 사이트에 적용해줘").
+   1단계 = **읽기 전용**: 내 지분의 지금 가치 하나. 숫자는 전부 서버 값(pamm_investor_report · accounts.balance) — 페이지에 박아 둔 숫자·난수 0,
+   돈을 localStorage 에 두지 않는다(#5). 이 파일은 돈을 옮기는 RPC 를 부르지 않는다 — Add / Withdraw 는 승인된 기존 경로(FX 앱)로 보낸다.
+   로그인 관문 = fx-app.html 과 같은 규칙. 복귀 토큰 "alpha"(폐쇄 허용목록 · login.html fxDest 가 1회 소비). 계약: tests/alpha-page.test.js */
+function alphaToLogin(q){ try{ sessionStorage.setItem("alpexa.dest2","alpha"); }catch(e){} location.replace("login.html"+(q||"")); }
+(function(){try{var m=JSON.parse(localStorage.getItem("alpexa.me")||"null");if(!(m&&m.accts&&(m.email||m.authId))){alphaToLogin("");}}catch(e){alphaToLogin("");}})();
+</script>
+<script src="alpexa-sync.js?v=16"></script>
+<script>
+(function(){
+  try {
+    if (!window.AlpexaSync || !AlpexaSync.db || !AlpexaSync.db.auth) return;
+    if (sessionStorage.getItem("alpexa.sessChecked")) return;
+    AlpexaSync.db.auth.getSession().then(function(r){
+      if (!(r && r.data && r.data.session)) { sessionStorage.setItem("alpexa.sessChecked","1"); alphaToLogin("?expired=1"); }
+    }).catch(function(){});
+  } catch(e) {}
+})();
+</script>
+<style>
+:root{--bg:#000;--text:#fff;--dim:#AEAEB2;--mute:#8E8E93;--line:#2C2C2E;--surface:#1C1C1E;--surface-up:#2C2C2E;--acc:#FF9F0A;--acc-hi:#FFB340;--up:#4D9BFF;--down:#FF6961}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,'SF Pro Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;display:flex;justify-content:center}
+#app{width:100%;max-width:480px;min-height:100dvh;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;margin:0 -12px 0 0}
+.fund{font-size:15px;color:var(--dim)}
+.icon{border:0;background:transparent;color:var(--dim);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.icon:hover,.icon:focus-visible{color:var(--text)}
+.hero{padding-top:clamp(56px,14vh,120px);display:flex;flex-direction:column;gap:12px;min-height:150px}
+.num{font-size:clamp(52px,16vw,76px);line-height:1;font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums;min-height:1em;margin:0}
+.num small{font-size:.5em;color:var(--dim);letter-spacing:-.02em}
+.chg{font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;min-height:1.3em;margin:0}
+.chg.up{color:var(--up)}.chg.down{color:var(--down)}.chg.flat{color:var(--dim)}
+.note{font-size:15px;line-height:1.5;color:var(--dim);margin:6px 0 0;max-width:36ch}
+.facts{margin:44px 0 0;padding:0;border-top:1px solid var(--line)}
+.facts div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:15px 0;border-bottom:1px solid var(--line);font-size:16px}
+.facts dt{color:var(--dim)}.facts dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+.bottom{margin-top:auto;padding-top:40px;display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:10px}
+.btn{flex:1;min-height:56px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.btn.a{background:var(--acc);color:#000}.btn.a:hover{background:var(--acc-hi)}
+.btn.b{background:var(--surface);color:var(--text)}.btn.b:hover{background:var(--surface-up)}
+.risk{font-size:12px;line-height:1.5;color:var(--dim);text-align:center;margin:0}
+.risk a{color:var(--dim)}
+#menu{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#menu.open{display:flex}
+.sheet{width:100%;max-width:480px;background:var(--surface);border-radius:22px 22px 0 0;padding:10px 24px max(22px,env(safe-area-inset-bottom))}
+.sheet a,.sheet button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:17px;text-decoration:none;cursor:pointer;padding:0;text-align:left}
+.sheet :last-child{border-bottom:0}
+.sheet .who{font-size:13px;color:var(--dim);padding:14px 0 6px}
+.sheet .out{color:var(--down)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media (min-width:821px){ #app{padding-top:40px} .sheet{border-radius:22px;margin-bottom:24px} #menu{align-items:center} }
+@media (prefers-reduced-motion:no-preference){ .num,.chg{transition:opacity .25s} }
+.wait .num,.wait .chg{opacity:0}
+</style>
+</head>
+<body>
+<main id="app" class="wait">
+  <header>
+    <span class="fund" id="fundName">Alpha Fund</span>
+    <button type="button" class="icon" id="menuBtn" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 16h14"/></svg>
+    </button>
+  </header>
+
+  <section class="hero" aria-live="polite">
+    <h1 class="num" id="num" aria-label="Your share"></h1>
+    <p class="chg" id="chg"></p>
+    <p class="note" id="note" hidden></p>
+  </section>
+
+  <dl class="facts" id="facts" hidden>
+    <div><dt>You put in</dt><dd id="fBasis"></dd></div>
+    <div><dt>Ready to add</dt><dd id="fCash"></dd></div>
+  </dl>
+
+  <div class="bottom">
+    <div class="row">
+      <a class="btn a" id="addBtn" href="fx-app.html">Add</a>
+      <a class="btn b" id="outBtn" href="fx-app.html">Withdraw</a>
+    </div>
+    <p class="risk">You can lose money in this fund. Past results do not predict future returns. <a href="fx-risk.html">Risk disclosure</a></p>
+  </div>
+</main>
+
+<div id="menu" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="sheet">
+    <div class="who" id="who"></div>
+    <a href="fund.html">About the fund</a>
+    <a href="fx-app.html" id="tradeLink">Trading platform</a>
+    <a href="support.html">Support</a>
+    <button type="button" class="out" id="logoutBtn">Log out</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var app=$('app'), num=$('num'), chg=$('chg'), note=$('note'), facts=$('facts'), menu=$('menu'), menuBtn=$('menuBtn');
+  var POLL=+window.__ALPHA_POLL_MS||30000, fails=0, seen=false;
+  function db(){ return (window.AlpexaSync&&AlpexaSync.db)?AlpexaSync.db:null; }
+  function me(){ try{ var m=JSON.parse(localStorage.getItem('alpexa.me')||'null'); return (m&&m.accts)?m:null; }catch(e){ return null; } }
+  function n(v){ return (v!=null&&isFinite(+v))?+v:null; }
+  function money(v,dp){ var s=Math.abs(v).toFixed(dp==null?2:dp).split('.'); return (v<0?'−':'')+'$'+(+s[0]).toLocaleString('en-US')+(s[1]?'.'+s[1]:''); }
+  function setNote(t){ note.textContent=t||''; note.hidden=!t; }
+  function bigMoney(v){ var s=Math.abs(v).toFixed(2).split('.'); num.textContent=''; num.appendChild(document.createTextNode((v<0?'−':'')+'$'+(+s[0]).toLocaleString('en-US')));
+    var sm=document.createElement('small'); sm.textContent='.'+s[1]; num.appendChild(sm); }
+  function timeout(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('timeout')); },ms); })]); }
+
+  function paint(fund,cash){
+    var mine=fund&&fund.mine, value=mine?n(mine.value):null, basis=mine?n(mine.basis):null, pnl=mine?n(mine.pnl):null;
+    $('fundName').textContent=(fund&&fund.name?fund.name:'Alpha')+' Fund';
+    chg.className='chg'; chg.textContent='';
+    if(!fund){ num.textContent='—'; setNote('The fund is not available right now.'); facts.hidden=true; }
+    else if(!mine){                                                       // 아직 참여 전: 지분 0 은 사실이다 (서버가 mine=null 을 준다)
+      bigMoney(0); var min=n(fund.min_join); if(min!=null) min=Math.max(min,10000);   // fund.html 과 같은 표시 하한 (FUND_MIN_FLOOR)
+      setNote('You have not joined the fund yet.'+(min!=null?' Minimum to join is '+money(min,0)+'.':''));
+      facts.hidden=(cash==null); $('fBasis').textContent=money(0);
+    } else if(value==null){                                               // 지분은 있는데 지금 값을 모른다(미가격): 0 으로 접지 않는다
+      num.textContent='—'; setNote('Your share cannot be priced right now. Your units are unchanged.'); facts.hidden=false; $('fBasis').textContent=basis!=null?money(basis):'—';
+    } else {
+      bigMoney(value); setNote(fund.status&&fund.status!=='active'?'The fund is '+fund.status+'.':'');
+      if(pnl!=null){ var pct=(basis!=null&&basis>0)?(pnl/basis*100):null, dir=pnl>0?'up':pnl<0?'down':'flat';
+        chg.className='chg '+dir; chg.textContent=(pnl>0?'+':'')+money(pnl)+(pct!=null?' · '+(pct>0?'+':pct<0?'−':'')+Math.abs(pct).toFixed(2)+'%':''); }
+      facts.hidden=false; $('fBasis').textContent=basis!=null?money(basis):'—';
+    }
+    $('fCash').textContent=cash!=null?money(cash):'—';
+    app.setAttribute('data-value',value!=null?value.toFixed(2):(mine?'unknown':'0')); app.classList.remove('wait'); seen=true;
+  }
+  function failed(){ if(++fails<2&&seen) return;                          // 한 번 놓친 것은 넘어간다 · 계속 못 받으면 지어내지 않고 — 로
+    num.textContent='—'; chg.className='chg'; chg.textContent=''; setNote('Could not reach the server. Trying again.'); facts.hidden=true; app.removeAttribute('data-value'); app.classList.remove('wait'); }
+
+  async function load(){
+    if(document.hidden) return; var d=db(), m=me(); if(!d||!m){ failed(); return; }
+    try{
+      var rep=await timeout(d.rpc('pamm_investor_report'),8000);          // 읽기 전용 스냅샷 (돈 이동 0)
+      if(!rep||rep.error||!rep.data||rep.data.ok!==true) throw new Error('report');
+      var funds=Array.isArray(rep.data.funds)?rep.data.funds:[];
+      var fund=funds.find(function(f){ return f.mine; })||funds.find(function(f){ return f.status==='active'; })||funds[0]||null;
+      var cash=null, acct=m.accts&&m.accts.fx;
+      if(acct){ try{ var a=await timeout(d.from('accounts').select('balance').eq('acct_no',acct).limit(1),8000); if(a&&a.data&&a.data.length) cash=n(a.data[0].balance); }catch(e){} }
+      fails=0; paint(fund,cash);
+    }catch(e){ failed(); }
+  }
+
+  function setMenu(open){ menu.classList.toggle('open',open); menuBtn.setAttribute('aria-expanded',open?'true':'false'); if(open){ var f=menu.querySelector('a'); if(f) f.focus(); } else menuBtn.focus(); }
+  menuBtn.addEventListener('click',function(){ setMenu(true); });
+  menu.addEventListener('click',function(e){ if(e.target===menu) setMenu(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&menu.classList.contains('open')) setMenu(false); });
+  $('tradeLink').setAttribute('href',/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent||'')?'fx-app.html':'webtrade.html');
+  $('logoutBtn').addEventListener('click',async function(){
+    try{ var d=db(); if(d&&d.auth) await d.auth.signOut(); }catch(e){}
+    try{ localStorage.removeItem('alpexa.me'); sessionStorage.removeItem('alpexa.sessChecked'); }catch(e){}
+    location.replace('login.html');
+  });
+  var m0=me(); $('who').textContent=m0?((m0.name||m0.email||'')+(m0.custId?' · '+m0.custId:'')):'';
+
+  load(); setInterval(load,POLL);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) load(); });
+})();
+</script>
+</body>
+</html>

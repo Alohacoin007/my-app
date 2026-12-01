@@ -226,10 +226,13 @@
     function get(url,opt){ var c=('AbortController' in window)?new AbortController():null, t=c&&setTimeout(function(){ c.abort(); },8000);
       return fetch(url,Object.assign({signal:c?c.signal:undefined,headers:H},opt||{})).then(function(r){ if(t) clearTimeout(t); return r.ok?r.json():null; },function(){ if(t) clearTimeout(t); return null; }); }
     function put(k,v,asHtml){ var e=document.querySelectorAll('[data-f="'+k+'"]'); for(var i=0;i<e.length;i++){ if(asHtml) e[i].innerHTML=v; else e[i].textContent=v; } }
+    var FUND_MIN_FLOOR=10000;
     function num(v){ return (v!=null&&isFinite(+v))?+v:null; }
     function money(v){ return '$'+(+v).toLocaleString('en-US',{maximumFractionDigits:2}); }
     function render(f,h){
-      var fee=f?num(f.perf_fee_pct):null, min=f?num(f.min_join):null;
+      // 최소 참여 표시 = 서버 값과 $10,000 중 큰 쪽 (2026-12-01 사장님 "글짜만 만불로"). 서버 pamm_funds.min_join 이 아직 $100 이라
+      // 화면이 실제 관문보다 **엄격하게** 적힌다(느슨하게는 절대 아님). pamm_min_join_10k.sql 을 실행하면 둘이 같아지고 이 하한은 아무 일도 하지 않는다.
+      var fee=f?num(f.perf_fee_pct):null, min=f?num(f.min_join):null; if(min!=null) min=Math.max(min,FUND_MIN_FLOOR);
       put('fee',fee!=null?fee+'<i>%</i>':'\u2014',true); put('termFee',fee!=null?fee+'% of profit above the high\u2011water mark':'\u2014');
       put('min',min!=null?money(min):'\u2014'); put('termMin',min!=null?money(min):'\u2014');
       var d=f&&f.created_at?new Date(f.created_at):null;

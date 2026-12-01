@@ -65,6 +65,18 @@ a{color:inherit;text-decoration:none}
 .body-sub b{color:var(--text);font-weight:500}
 .section-label{margin:26px 0 10px;font-size:13px;color:var(--dim)}
 .section-label + .body-sub{margin:0 0 10px!important;font-size:13.5px}
+/* 1단계: 계좌 고르기 두 줄 (2026-12-01) — 가는 선 목록 · 고른 줄 = 주황 점 */
+.acct-list{margin-top:22px;border-top:1px solid var(--line)}
+.acct-opt{display:flex;align-items:center;gap:18px;width:100%;padding:24px 0;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--text);font-family:inherit;text-align:left;cursor:pointer}
+.acct-dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--dim);flex:0 0 auto;transition:border .15s}
+.acct-opt.sel .acct-dot{border:7px solid var(--acc)}
+.acct-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.acct-n{font-size:21px;font-weight:600;letter-spacing:-.01em}
+.acct-opt:hover .acct-n{color:var(--acc)}
+.acct-d{font-size:15px;color:var(--dim)}
+.acct-min{font-size:21px;font-weight:200;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.acct-cap{font-size:13px;color:var(--dim);text-align:right;padding-top:8px}
+.acct-opt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* 1단계: 카드 → 알약. 고른 것의 설명 한 줄만 알약 줄 아래에 보인다 */
 .opt-grid,.opt-row{display:flex;flex-wrap:wrap;gap:8px;position:relative;padding-bottom:30px}
 .opt-card{height:40px;padding:0 18px;border-radius:20px;background:var(--surface);display:inline-flex;align-items:center;cursor:pointer;min-width:0!important;flex:0 0 auto!important;transition:background .15s,color .15s}
@@ -287,6 +299,7 @@ var _db=null; try{ var _ss=null; try{ if(window.sessionStorage){ window.sessionS
 let cur = 0;
 let data = {
   server: 'live',   // FX 고정 (2026-12-01 사장님 "전부 fx 플랫폼으로") — 서버 고르기 없음. 계좌 3개(sports·crypto·fx)는 종전대로 만든다
+  acctType: 'fund',   // 'fund' = Alpha Fund (우리가 운용) · 'self' = Self Trading (2026-12-01 사장님 시안 승인 "이대로 실제 사이트에 적용해줘")
   leverage: '1:100',
   currency: 'USD',
   firstName: '',
@@ -372,10 +385,19 @@ function showMissing(which){
 // ── Step 0: Account Type ──
 function step0(){
   const levLock=(data.server==='stocks'||data.server==='demo');
+  const self=(data.acctType==='self'), fmin=window.__fundMin||'';   // 펀드 최소 금액 = 서버 pamm_funds.min_join (받기 전에는 비움 — 페이지에 박아 두지 않는다)
   return `
     <div class="body-title">Choose your account</div>
-    <div class="body-sub">Your Alpexa-FX account. Choose leverage and base currency.</div>
-
+    <div class="acct-list" role="radiogroup" aria-label="Account type">
+      <button type="button" role="radio" aria-checked="${!self}" class="acct-opt ${self?'':'sel'}" onclick="setData('acctType','fund')">
+        <span class="acct-dot"></span><span class="acct-b"><span class="acct-n">Alpha Fund</span><span class="acct-d">We trade for you</span></span><span class="acct-min" id="acctFundMin">${fmin}</span>
+      </button>
+      <button type="button" role="radio" aria-checked="${self}" class="acct-opt ${self?'sel':''}" onclick="setData('acctType','self')">
+        <span class="acct-dot"></span><span class="acct-b"><span class="acct-n">Self Trading</span><span class="acct-d">You trade</span></span><span class="acct-min">$5,000</span>
+      </button>
+    </div>
+    <div class="acct-cap">Minimum to start</div>
+    ${self?`
     <div class="section-label">Leverage</div>
     ${levLock?'<div class="body-sub" style="margin:0 0 10px;color:#1565c0">Leverage is fixed at <b>1:1</b> for Crypto &amp; Sports accounts.</div>':''}
     <div class="opt-row" style="flex-wrap:wrap">
@@ -401,6 +423,7 @@ function step0(){
         ">${c}</button>`;
       }).join('')}
     </div>
+    `:''}
   `;
 }
 
@@ -777,7 +800,7 @@ async function createOnServer(){
   var fullName=(data.firstName+' '+data.lastName).trim();
   // The auth user was already created AND email-verified at the OTP step (step 3).
   // Now set the chosen password on it, then read its id.
-  var up=await window._db.auth.updateUser({ password:data.password });
+  var up=await window._db.auth.updateUser({ password:data.password, data:{ acct_type:(data.acctType==='self'?'self':'fund') } });   // 계좌 종류 = 로그인 때 어느 화면으로 갈지 (화면 선택일 뿐 — 돈·권한 아님)
   if(up && up.error) throw new Error(up.error.message||'Could not set your password');
   var who=await window._db.auth.getUser();
   var authId=(who && who.data && who.data.user) ? who.data.user.id : null;
@@ -838,6 +861,7 @@ async function createOnServer(){
   try{ localStorage.setItem('alpexa.me', JSON.stringify({
     custId:cust, name:fullName, email:data.email, authId:authId,
     accts:data.accts })); }catch(e){}
+  try{ localStorage.setItem('alpexa.acctType', data.acctType==='self'?'self':'fund'); }catch(e){}   // 화면 선택 (UI 설정 — 돈 아님)
   // Remember the chosen server so Login defaults back to it.
   try{ localStorage.setItem('alpexa.lastServer', data.server==='demo'?'sports':data.server==='stocks'?'crypto':'fx'); }catch(e){}
   // Carry the chosen FX leverage into the FX app (crypto/sports are spot 1:1).
@@ -877,7 +901,7 @@ function goBack(){
   cur = Math.max(0, cur - 1); renderStep();
 }
 function goToApp(){
-  var dest = data.server==='demo' ? 'sports-live.html' : data.server==='stocks' ? 'crypto-live.html' : 'fx-app.html';
+  var dest = data.server==='demo' ? 'sports-live.html' : data.server==='stocks' ? 'crypto-live.html' : (data.acctType==='self' ? 'fx-app.html' : 'alpha.html');
   // Carry the identity in the URL so that if the user "Adds to Home Screen" from
   // the app, the installed app (which has separate iOS storage) can restore the
   // same account automatically — no re-login needed.
@@ -955,6 +979,12 @@ renderStep();
   if(prog&&'MutationObserver' in window) new MutationObserver(sync).observe(prog,{childList:true});
   sync();
   if(fromFx&&typeof setData==='function'&&typeof data==='object'&&data.server==='demo'&&cur===0) setData('server','live');
+  // 펀드 최소 금액 = 서버 값 (fund.html 과 같은 출처 pamm_funds.min_join). 못 받으면 칸을 비워 둔다 — 지어내지 않는다.
+  if(window._db&&window._db.from) window._db.from('pamm_funds').select('name,min_join,status').eq('status','active').order('name').limit(1).then(function(r){
+    var f=r&&r.data&&r.data[0], v=f&&f.min_join!=null&&isFinite(+f.min_join)?+f.min_join:null; if(v==null) return; v=Math.max(v,10000);   // fund.html 과 같은 표시 하한 (FUND_MIN_FLOOR)
+    window.__fundMin='$'+v.toLocaleString('en-US',{maximumFractionDigits:0});
+    var el=document.getElementById('acctFundMin'); if(el) el.textContent=window.__fundMin;
+  },function(){});
 }catch(e){} })();
 </script>
 </body>

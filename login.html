@@ -268,6 +268,9 @@ function fxDest(server){
   // FX 로빈후드형 프리뷰 복귀 토큰(2026-09-17, 1단계) — 같은 폐쇄 허용목록 패턴. dev/trading-rh.html 이
   // 로그인으로 보낼 때 심고, 여기서 1회 소비. (안 심으면 종전대로 기기별 FX 앱으로 간다.)
   if(dest2==='fx-rh') return 'fx-app.html';
+  // Alpha Fund 투자자 (2026-12-01 사장님 시안 승인): 가입 때 Alpha Fund 를 고른 손님은 심플한 투자자 화면으로. 복귀 토큰 'alpha' 도 같은 폐쇄 허용목록.
+  if(dest2==='alpha') return 'alpha.html';
+  try{ if(localStorage.getItem('alpexa.acctType')==='fund') return 'alpha.html'; }catch(e){}
   return mobile?'fx-app.html':'webtrade.html';   // 2026-09-21 사장님 '교체해서 진행하자' — 모바일 FX = 새 앱(fx-app.html), 예전 앱은 trading.html 에 보존(입출금 화면)
 }
 function syncSrvUI(){try{document.querySelectorAll('.srv-opt').forEach(function(b){b.classList.toggle('on',+b.dataset.srv===selServer);});}catch(e){}}
@@ -306,6 +309,8 @@ async function doLogin(){
       fail(au.error.message||'Login failed.'); return;
     }
     const authId=(au&&au.data&&au.data.user)?au.data.user.id:null;
+    // 계좌 종류(가입 때 고른 것) → 어느 화면으로 갈지. 화면 선택일 뿐(돈·권한 아님) — 없으면 종전대로 FX 앱.
+    try{ var _at=(au.data.user.user_metadata||{}).acct_type; if(_at==='fund'||_at==='self') localStorage.setItem('alpexa.acctType',_at); else localStorage.removeItem('alpexa.acctType'); }catch(e){}
     // 3) Load the linked profile (by auth link first, then email).
     let player=null;
     if(authId){
