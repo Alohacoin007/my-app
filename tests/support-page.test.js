@@ -25,8 +25,8 @@ ok('주제 6묶음 · 18개가 그대로 (이름 · 순서 · 연결 키)', Obje
 const artSrc = (html.match(/var ART=\{([\s\S]*?)\n\s*\};/) || ['', ''])[1];
 const arts = [...artSrc.matchAll(/'([\w-]+)':\{t:'([^']*)',b:'((?:[^'\\]|\\.)*)'\}/g)].map((m) => ({ k: m[1], t: m[2], b: m[3] }));
 ok('답변 글 18편 — 모든 주제에 답변이 연결돼 있고(키 일치) 제목이 같고 본문이 비어 있지 않다', arts.length === 18 && ALL.every(([k, t]) => { const a = arts.find((x) => x.k === k); return a && a.t === t && a.b.length > 150 && /<p>/.test(a.b); }), arts.map((a) => a.k + ':' + a.b.length).join(' '));
-ok('답변 속 사실 유지 (표본): Standard $100 · Raw ECN $3.50 per lot per side · 500:1 on FX · 출금 OTP · IB $8 per lot',
-   ['Standard accounts start from <b>$100</b>', '<b>$3.50 per lot</b> per side', 'up to <b>500:1 on FX</b>', 'confirm it with an <b>email OTP</b>', 'pays up to <b>$8 per lot</b>'].every((x) => artSrc.includes(x)));
+ok('답변 속 사실 유지 (표본): Standard $5,000 · Raw ECN $3.50 per lot per side · 500:1 on FX · 출금 OTP · IB $8 per lot',
+   ['Standard accounts start from <b>$5,000</b>', '<b>$3.50 per lot</b> per side', 'up to <b>500:1 on FX</b>', 'confirm it with an <b>email OTP</b>', 'pays up to <b>$8 per lot</b>'].every((x) => artSrc.includes(x)));
 ok('답변 속 바로가기 유지: Open WebTrade · Go to the IB page · Open the IB portal', ['href="webtrade.html" target="_blank" rel="noopener">Open WebTrade</a>', 'href="ib.html">Go to the IB page</a>', 'href="agent.html">Open the IB portal</a>'].every((x) => artSrc.includes(x)));
 const TEXT = ['<h1>Hello!<br>How can we help?</h1>', 'id="hcQ" placeholder="Search"', 'No topics match your search — email us below and we&rsquo;ll help directly.', '&larr; All topics',
   'Didn&rsquo;t answer your question?', 'href="mailto:support@alpexa.com">Email us about this topic</a>', '<h2>Still need help?</h2>', 'Our team answers 24/5 — most replies within a few hours.',

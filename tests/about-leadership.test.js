@@ -6,7 +6,7 @@
 //     (머리: 이름 + 직함 → 인사말 → 서명 → 인물 소개).
 //   · 2026-11-27 새 디자인(v3): 사장님 "about 페이지 내용은 유지 하고" — **글은 전부 그대로**, 모양만 바꿨다.
 //     둥근 카드 → 가는 선으로 나눈 두 칸 · 이니셜 네모(CR/HK) 제거 · 원칙 4개는 그림+제목+설명 줄. 아래 TEXT 핀이 글을 지킨다.
-//   · CEO 인사말 4문단은 한 글자도 바뀌지 않는다 ("$100" 포함 — 치환 사고 방지 핀).
+//   · CEO 인사말 4문단은 한 글자도 바뀌지 않는다 (최소 입금 "$5,000" 포함 — 2026-12-01 사장님 "셀프 트레이딩 기본 오천불"로 $100→$5,000 · 치환 사고 방지 핀).
 //   · President 문구 = 사장님이 준 인사말(3번)·인물 소개(2번) + 승인된 추가 문장.
 //   · 서명: CEO = 필기체 글꼴, President = **실제 서명을 따라 그린 인라인 SVG** (2026-11-26 사장님 "진짜 싸인… 바꿔줄래" → 시안 승인 "진행해").
 //     외부 이미지 파일이 아니라 페이지 안에 든 벡터 — 어느 화면에서도 선명하고, 글꼴 CDN 이 막혀도 그대로 보인다.
@@ -33,9 +33,9 @@ const CEO_PS = [
   'When we started Alpexa, we had spent years on the other side of the screen — trading, and being let down by brokers who treated the spread as a place to hide. We decided to build the opposite.',
   'Our promise is simple. You see the same price our engine sees. Your orders are filled at the market, not at a number invented to work against you. And your funds are held separately from the company&rsquo;s — because your money is yours, full stop.',
   'We also believe a modern trader shouldn&rsquo;t need five apps. FX, stocks and crypto now live on one account, one platform, one clear view — so you can act on an idea the moment you have it.',
-  'Whether you are opening your first $100 account or managing serious size, you will be treated with the same honesty. Thank you for trusting us with your trading. We are only just getting started.',
+  'Whether you are opening your first $5,000 account or managing serious size, you will be treated with the same honesty. Thank you for trusting us with your trading. We are only just getting started.',
 ];
-ok('CEO 인사말 4문단은 그대로다 ("$100 account" 포함)', cards[0] && CEO_PS.every((p) => cards[0].includes('<p>' + p + '</p>')) && (cards[0].match(/<p>/g) || []).length === 5);
+ok('CEO 인사말 4문단은 그대로다 ("$5,000 account" 포함)', cards[0] && CEO_PS.every((p) => cards[0].includes('<p>' + p + '</p>')) && (cards[0].match(/<p>/g) || []).length === 5);
 const PRES_MSG = [
   'At Alpexa-FX, we believe that sustainable success is built on trust, transparency, and integrity.',
   'Our mission is to create a professional and accessible trading environment that empowers clients to navigate global financial markets with greater confidence.',
@@ -61,14 +61,14 @@ const TEXT = [
   '<h3>Transparency</h3><p>Real market prices and clear costs — no hidden markups, no games in the spread.</p>',
   '<h3>Fair execution</h3><p>ECN&#8209;style fills at the market with no dealing desk working against you.</p>',
   '<h3>Safety of funds</h3><p>Client money is segregated, with negative&#8209;balance protection on every account.</p>',
-  '<h3>Client&#8209;first</h3><p>From a first $100 deposit to serious size, everyone gets the same honest treatment.</p>',
+  '<h3>Client&#8209;first</h3><p>From a first $5,000 deposit to serious size, everyone gets the same honest treatment.</p>',
   'Trade with a broker<br>on your side.', 'Trading involves significant risk',
 ];
 ok('글 내용 유지: 첫 화면 소개 · 구역 설명 2개 · 원칙 4개 · 마지막 권유 · 위험 안내', TEXT.every(has), TEXT.filter((x) => !has(x)).join(' | ').slice(0, 200));
 ok('원칙 4개의 선 그림 유지 (지구본 · 저울 · 금고 · 겹친 원) — 색은 currentColor', ['Wireframe globe line art', 'Balanced beam line art', 'Vault cube line art', 'Overlapping circles line art'].every((a) => has('aria-label="' + a + '"')) && (html.match(/<div class="pillar">/g) || []).length === 4 && !/stroke="#16191F"/.test(html));
 ok('이니셜 네모(CR/HK) 없음 · 가입 링크는 새 창 1개', !/class="avatar"/.test(html) && (html.match(/href="signup\.html" target="_blank" rel="noopener">Open account<\/a>/g) || []).length >= 2);
 ok('나머지 구역은 그대로: 헤드라인 · What we stand for · 계좌 개설', has('<h1>The broker we always wished we had.</h1>') && has('<h2>What we stand for</h2>') && has('href="signup.html"'));
-ok('치환 사고 없음: 같은 문단이 두 번 들어가지 않았다', (html.match(/When we started Alpexa/g) || []).length === 1 && (html.match(/\$100 account/g) || []).length === 1);
+ok('치환 사고 없음: 같은 문단이 두 번 들어가지 않았다', (html.match(/When we started Alpexa/g) || []).length === 1 && (html.match(/\$5,000 account/g) || []).length === 1);
 
 // ── 실브라우저 ──
 function findChromium() {
@@ -101,7 +101,7 @@ else (async () => {
       const sg = document.querySelector('#president .sign svg'), sr = sg ? sg.getBoundingClientRect() : null;
       const pc = document.querySelector('#president').getBoundingClientRect();
       return { sig: sr ? { w: Math.round(sr.width), h: Math.round(sr.height), in: sr.left >= pc.left && sr.right <= pc.right, color: getComputedStyle(sg).color } : null,
-        n: c.length, rects: c.map((r) => ({ l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) })),
+        n: c.length, rects: c.map((r) => ({ l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height), top: r.top, bot: r.bottom })),   // top/bot = 반올림 전 값 (t+h 는 각각 반올림돼 1px 어긋날 수 있다)
         vw: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
     await page.close();
@@ -116,7 +116,7 @@ else (async () => {
     const sigOk = (g) => !!g && g.h >= 50 && g.h <= 70 && g.w >= 110 && g.w <= 190 && g.in && g.color === 'rgb(10, 10, 11)';   // 새 디자인의 먹색(--ink)
     ok('PC: President 서명이 보인다 (높이 50~70px · 가로 110~190px · 카드 안 · 남색)', sigOk(d.sig), JSON.stringify(d.sig));
     const mo = await measure(390, true), ma = mo.rects[0] || {}, mb = mo.rects[1] || {};
-    ok('모바일: 세로 배치 (CEO 아래 President) · 가로 스크롤 없음', mo.n === 2 && mb.t >= ma.t + ma.h && mo.overflow <= 0, JSON.stringify({ rects: mo.rects, overflow: mo.overflow }));
+    ok('모바일: 세로 배치 (CEO 아래 President) · 가로 스크롤 없음', mo.n === 2 && mb.top >= ma.bot - 0.5 && mo.overflow <= 0, JSON.stringify({ rects: mo.rects, overflow: mo.overflow }));
     ok('모바일: President 서명이 보인다 (같은 크기 · 카드 안)', sigOk(mo.sig), JSON.stringify(mo.sig));
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 200)); }
   await browser.close(); server.close(); done();

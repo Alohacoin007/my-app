@@ -27,8 +27,8 @@ ok('첫 화면 제목 = "Tight spreads. Nothing hidden."', /<h1[^>]*>Tight sprea
 ok('첫 화면 그림 = 실제 터미널 차트 캡처 (파일이 리포에 있다 · 설명글 있음)', /<img class="art"[^>]*data-src="assets\/img\/home-hero-chart\.jpg"[^>]*alt="[^"]{10,}"/.test(html) &&
    ['home-hero-chart.jpg', 'home-hero-chart-1000.jpg'].every((f) => fs.existsSync(path.join(REPO, 'assets/img', f))));
 ok('캡처 이미지를 "Live" 라고 표시하지 않는다', !/class="shot-label"[^>]*>[^<]*\bLive\b/i.test(html) && !/<figcaption[^>]*>[^<]*\blive\b/i.test(html) && /class="shot-label"/.test(html));
-const specs = [['0.0', 'Spreads from'], ['500:1', 'Leverage up to'], ['$10,000', 'Minimum deposit'], ['3', 'One account, one platform']];
-ok('제원 줄 4칸: 0.0 pips · 500:1 · $10,000 · 3 asset classes', specs.every(([n, l]) => new RegExp('<div class="spec"><b(?: id="[^"]*")?>' + n.replace(/[$.]/g, '\\$&') + '(<i>[^<]*</i>)?</b><span(?: id="[^"]*")?>' + l + '</span></div>').test(html)));
+const specs = [['0.0', 'Spreads from'], ['500:1', 'Leverage up to'], ['$5,000', 'Minimum deposit'], ['3', 'One account, one platform']];
+ok('제원 줄 4칸: 0.0 pips · 500:1 · $5,000 · 3 asset classes', specs.every(([n, l]) => new RegExp('<div class="spec"><b(?: id="[^"]*")?>' + n.replace(/[$.]/g, '\\$&') + '(<i>[^<]*</i>)?</b><span(?: id="[^"]*")?>' + l + '</span></div>').test(html)));
 ok('로고는 글자만 — 네모 "A" 표식 없음 (2026-11-27 사장님 "이거 빼자") · 헤더·모바일 메뉴·푸터 3곳', !/class="mark"/.test(html) && !/\.logo \.mark/.test(all) && count(/<a class="logo[^"]*" href="\/">Alpexa-FX<\/a>/g) === 3);
 const liveJs = (html.match(/<script>\s*\/\* 첫 화면 라이브 차트[\s\S]*?<\/script>/) || [''])[0];
 ok('라이브 차트: 가짜 움직임 없음 (Math.random 0) · 우리 피드만 읽는다 (fx-prices 봉 + prices 현재가) · 공개 키만', liveJs.length > 500 && !/Math\.random/.test(html) && /functions\/v1\/fx-prices\?candles=/.test(liveJs) && /rest\/v1\/prices\?symbol=eq\./.test(liveJs) && /sb_publishable_/.test(liveJs) && !/service_role|eyJ[A-Za-z0-9_-]{20,}/.test(html));
@@ -88,8 +88,8 @@ const COPY = [
 ];
 ok('기존 문구 그대로 (시장 3종 설명 · 손실 한도 · 자금 분리 · 제목들)', COPY.every(has), COPY.filter((c) => !has(c)).join(' | ').slice(0, 200));
 const acct = (html.match(/<section class="accounts" id="vip">[\s\S]*?<\/section>/) || [''])[0];
-ok('계좌 3종의 사실만: Standard $10,000 · 0.8 pips · 수수료 없음 / Raw ECN 0.0 pips · $3.50 per lot · 24/5 / Pro $100,000 · VPS & API',
-   ['Standard', 'Raw ECN', 'Pro', '$10,000', '0.8 pips', 'None', '0.0 pips', '$3.50 per lot', '24/5', '$100,000', 'Deepest tier', 'Custom', 'Dedicated', 'VPS &amp; API'].every((t) => acct.includes(t)), acct.slice(0, 120));
+ok('계좌 3종의 사실만: Standard $5,000 · 0.8 pips · 수수료 없음 / Raw ECN 0.0 pips · $3.50 per lot · 24/5 / Pro $100,000 · VPS & API',
+   ['Standard', 'Raw ECN', 'Pro', '$5,000', '0.8 pips', 'None', '0.0 pips', '$3.50 per lot', '24/5', '$100,000', 'Deepest tier', 'Custom', 'Dedicated', 'VPS &amp; API'].every((t) => acct.includes(t)), acct.slice(0, 120));
 ok('지어낸 항목 없음 (시안에 있던 "Support: Standard" 줄 · 강조 점 제거)', !/<dt>Support<\/dt><dd>Standard<\/dd>/.test(acct) && !/class="tag"/.test(acct));
 // 터미널 전체 캡처 구역 → CEO 의 한 문장 (2026-11-27 사장님 "이거 말고 다른 거" → 시안 중 "1번으로 진행해").
 // 문장은 About 의 CEO 인사말에 실제로 있는 것만 쓴다 — 인사말이 바뀌면 여기서 걸리게 락스텝.
