@@ -23,7 +23,8 @@ ok('③ 대시보드 안의 상대 경로가 루트 기준 (../ 0개)', !!cd && 
 const users = ['login.html', 'sports-dashboard.html', 'webtrade.html', 'terminal.html'];
 const stale = users.filter((f) => /dev\/crypto-dashboard\.html/.test(rd(f)));
 ok('③ 대시보드로 보내는 4곳(login · sports-dashboard · webtrade · terminal)이 새 주소를 쓴다', stale.length === 0, '옛 주소 남음: ' + stale.join(', '));
-ok('③ 로그인 라우팅: PC 크립토 = crypto-dashboard.html (2곳)', (rd('login.html').match(/'crypto-dashboard\.html'/g) || []).length === 2);
+// 2026-12-01 계약 변경 (사장님 "로그인도 무조건 fx 로 진입"): 서버 선택으로는 크립토 대시보드에 가지 않는다 — 앱 안 복귀 토큰 한 곳만 남는다.
+ok('③ 로그인 라우팅: crypto-dashboard.html 은 복귀 토큰 한 곳뿐 (서버 선택 착지 없음)', (rd('login.html').match(/'crypto-dashboard\.html'/g) || []).length === 1 && /if\(dest2==='crypto-dashboard'\) return 'crypto-dashboard\.html';/.test(rd('login.html')));
 ok('③ 공개 묶음에 새 주소가 있다', pub.has('crypto-dashboard.html'));
 const st = stubs['dev/crypto-dashboard.html'] || '';
 ok('③ 옛 주소엔 이동 쪽지 (→ ../crypto-dashboard.html · ?… #… 유지)',

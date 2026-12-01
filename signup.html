@@ -286,7 +286,7 @@ var _db=null; try{ var _ss=null; try{ if(window.sessionStorage){ window.sessionS
 // connected" bar at the top — not for customers. Signup still uses window._db.)
 let cur = 0;
 let data = {
-  server: 'demo',   // default = Alpexa-Sports (new users land in Sports; opening balance $0)
+  server: 'live',   // FX 고정 (2026-12-01 사장님 "전부 fx 플랫폼으로") — 서버 고르기 없음. 계좌 3개(sports·crypto·fx)는 종전대로 만든다
   leverage: '1:100',
   currency: 'USD',
   firstName: '',
@@ -374,23 +374,7 @@ function step0(){
   const levLock=(data.server==='stocks'||data.server==='demo');
   return `
     <div class="body-title">Choose your account</div>
-    <div class="body-sub">You can open additional accounts later from settings.</div>
-
-    <div class="section-label">Server</div>
-    <div class="opt-grid">
-      ${SERVERS.map(s => `
-        <div class="opt-card ${data.server===s.id?'sel':''}" onclick="setData('server','${s.id}')">
-          <div class="opt-ico" style="background:${s.color}">
-            <span class="msi" style="color:#fff;font-size:20px">dns</span>
-          </div>
-          <div class="opt-body">
-            <div class="opt-name">${s.name} ${(s.tags||[{t:s.tag,bg:s.tagBg,c:s.color}]).map(g=>`<span class="opt-tag" style="background:${g.bg};color:${g.c}">${g.t}</span>`).join(' ')}</div>
-            <div class="opt-desc">${s.desc}</div>
-          </div>
-          <div class="opt-check"><span class="msi">check</span></div>
-        </div>
-      `).join('')}
-    </div>
+    <div class="body-sub">Your Alpexa-FX account. Choose leverage and base currency.</div>
 
     <div class="section-label">Leverage</div>
     ${levLock?'<div class="body-sub" style="margin:0 0 10px;color:#1565c0">Leverage is fixed at <b>1:1</b> for Crypto &amp; Sports accounts.</div>':''}
@@ -645,7 +629,7 @@ function updateStrength(){
 }
 
 // ── Setters ──
-function setData(k,v){ data[k]=v; if(k==='server' && (v==='stocks'||v==='demo')){ data.leverage='1:1'; data.currency='USDT'; } renderStep(); }
+function setData(k,v){ if(k==='server') v='live';   /* FX 고정 */ data[k]=v; if(k==='server' && (v==='stocks'||v==='demo')){ data.leverage='1:1'; data.currency='USDT'; } renderStep(); }
 // Date of Birth: 3 typed number boxes → assemble YYYY-MM-DD into data.dob (same format
 // as before, so ageOk()/DB save are unchanged). No native calendar → consistent on Samsung.
 function dobInput(el){

@@ -13,7 +13,11 @@ const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅'
 const html = fs.readFileSync(path.join(REPO, 'login.html'), 'utf8');
 const engine = (h) => { const a = h.indexOf('<script>\nconst SERVERS=['), b = h.indexOf('</script>', a); return a < 0 ? '' : h.slice(a, b); };
 let before = ''; try { before = cp.execSync('git show d17c83b:login.html', { cwd: REPO, maxBuffer: 1 << 24, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (_) {}
-if (before) ok('인증 스크립트가 새 디자인 전과 글자 하나까지 같다 (로그인 · 재설정 · Face ID · 기기별 착지 — 0 변경)', engine(html).length > 15000 && engine(html) === engine(before), engine(html).length + ' vs ' + engine(before).length);
+// 승인된 변경 (2026-12-01 사장님 "전부 fx 플랫폼으로 · 로그인도 무조건 fx 로 진입"): 서버 = FX 고정 · 착지 = 항상 FX (앱 안 복귀 토큰만 예외).
+// 이 세 곳만 옛 글자로 되돌려 비교 → 그 밖의 인증 흐름은 여전히 글자 하나까지 같아야 한다.
+const FX_ONLY = [["let selServer=0,savePw", "let selServer=1,savePw"], ["function selectServer(i){i=0;selServer=0;   /* FX 고정 (2026-12-01) — 저장된 예전 선택(Crypto·Sports)도 FX 로 */ ", "function selectServer(i){selServer=i;"], ["  // FX 고정 (2026-12-01 사장님 \"전부 fx 플랫폼으로 · 로그인도 무조건 fx\"): 서버 선택으로는 더 이상 Crypto·Sports 로 가지 않는다.\n  // 앱 안에서 넘어온 복귀 토큰(폐쇄 허용목록 · 1회 소비)만 그 화면으로 돌려보낸다 — \"소프트웨어 안에서 변경은 가능\".\n  if(dest2==='sports-live') return 'sports-live.html';\n  if(dest2==='sports-dashboard') return 'sports-dashboard.html';\n", "  // Device routing (2026-07-17, 사장님 지시): PC + Crypto = the widget DASHBOARD,\n  // phone = the mobile app — mirrors the Sports/FX branches below exactly.\n  if(server===1) return mobile ? 'crypto-live.html' : 'crypto-dashboard.html';\n  if(server===2){\n    // Device routing, mirroring FX below: PC → the widget DASHBOARD (컴퓨터용),\n    // phone → the mobile app. An explicit return-token still wins either way\n    // (dashboard round-trip, or a path back to the app), and is consumed once above.\n    if(dest2==='sports-live') return 'sports-live.html';\n    if(dest2==='sports-dashboard') return 'sports-dashboard.html';\n    return mobile ? 'sports-live.html' : 'sports-dashboard.html';\n  }\n"]];
+const engL = engine(html), engLBack = FX_ONLY.reduce((s, p) => s.split(p[0]).join(p[1]), engL);
+if (before) ok('인증 스크립트가 새 디자인 전과 글자 하나까지 같다 (로그인 · 재설정 · Face ID — 승인된 FX 고정 세 곳 외 0 변경)', engL.length > 15000 && FX_ONLY.every((p) => engL.split(p[0]).length === 2) && engLBack === engine(before), engL.length + ' vs ' + engine(before).length);
 else console.log('  ⏭️  옛 파일 대조 생략 (얕은 복제)');
 ok('세션 저장 = sessionStorage · createClient 1개 (3곳 락스텝 유지)', (html.match(/createClient\(/g) || []).length === 1 && /auth:\{storage:_ss,persistSession:true/.test(html));
 ok('스크립트가 쓰는 요소가 전부 있다', ['wrap', 'errBar', 'errTxt', 'srvSeg', 'loginInput', 'pwInput', 'eyeIcon', 'signinBtn', 'signinTxt', 'spinner', 'bioBtn', 'bioTxt', 'serverVal', 'serverSheet', 'serverList', 'serverSearch', 'loginForm', 'qrForm', 'tab-login', 'tab-qr', 'saveBox', 'qrBox', 'qrTimer', 'successScreen', 'splashMark', 'resetScreen', 'resetSub', 'resetPw', 'toast']
@@ -63,18 +67,17 @@ else (async () => {
   try {
     // ── 기본 (바로 들어옴: 앱 · 스포츠 사이트 · 로그아웃 뒤) ──
     const A = { mk: 0 }, a = await open('login.html', 1440, 900, false, A);
-    const s1 = await until(a.page, (x) => x.faceOp > 0.98 && /61,983/.test(x.num));
-    ok('PC: 순검정 바탕 · 제목 Log in · 로그인 버튼 = 주황 알약 · 고른 서버 = 주황 알약', s1.bg === 'rgb(0, 0, 0)' && s1.h1 === 'Log in' && s1.btnBg === 'rgb(255, 159, 10)' && parseFloat(s1.btnR) >= 20 && s1.srvBg === 'rgb(255, 159, 10)', JSON.stringify({ bg: s1.bg, h1: s1.h1, btn: s1.btnBg, r: s1.btnR, srv: s1.srvBg }));
-    ok('PC: 바로 들어오면 종전대로 — 브랜드 Alpexa Suisse · 사이트 메뉴 없음 · 기본 서버 Crypto (동작 0 변경)', s1.brand === 'Alpexa Suisse' && !s1.menu && s1.srv === 'Crypto' && s1.selServer === 1, JSON.stringify({ brand: s1.brand, menu: s1.menu, srv: s1.srv }));
-    ok('PC: 큰 숫자 = 고른 서버의 실제 시세 (Crypto → BTC/USD · live) · 가는 굵기 · 칸을 넘지 않는다', s1.num === '$61,983.78' && s1.lbl === 'BTC/USD · live' && s1.live && s1.numW <= 300 && s1.numFit && /ETH\/USD ?\$1,739\.15/.test(s1.kv), JSON.stringify({ num: s1.num, lbl: s1.lbl, w: s1.numW, fit: s1.numFit, kv: s1.kv }));
-    await a.page.click('.srv-opt[data-srv="0"]'); const s2 = await until(a.page, (x) => x.num === '1.09750');
-    ok('서버를 FX 로 바꾸면 숫자도 EUR/USD 로 바뀐다 · 아래 줄 = 실제 스프레드 · GBP/USD · USD/JPY', s2.srv === 'FX' && s2.num === '1.09750' && s2.lbl === 'EUR/USD · live' && s2.kv.replace(/ /g, '') === 'Spread0.5pips|GBP/USD1.31229|USD/JPY159.322', JSON.stringify({ srv: s2.srv, num: s2.num, kv: s2.kv }));
+    const s1 = await until(a.page, (x) => x.faceOp > 0.98 && x.num === '1.09750');
+    ok('PC: 순검정 바탕 · 제목 Log in · 로그인 버튼 = 주황 알약 · 서버 고르기는 보이지 않는다 (FX 고정)', s1.bg === 'rgb(0, 0, 0)' && s1.h1 === 'Log in' && s1.btnBg === 'rgb(255, 159, 10)' && parseFloat(s1.btnR) >= 20 && !s1.srvVis, JSON.stringify({ bg: s1.bg, h1: s1.h1, btn: s1.btnBg, r: s1.btnR, srv: s1.srvBg }));
+    ok('PC: 바로 들어오면 — 브랜드 Alpexa Suisse · 사이트 메뉴 없음 · 서버 = FX 고정', s1.brand === 'Alpexa Suisse' && !s1.menu && s1.srv === 'FX' && s1.selServer === 0, JSON.stringify({ brand: s1.brand, menu: s1.menu, srv: s1.srv }));
+    const s2 = s1;
+    ok('PC: 큰 숫자 = FX 실제 시세 (EUR/USD · live) · 가는 굵기 · 칸을 넘지 않는다 · 아래 줄 = 실제 스프레드 · GBP/USD · USD/JPY', s2.num === '1.09750' && s2.lbl === 'EUR/USD · live' && s2.live && s2.numW <= 300 && s2.numFit && s2.kv.replace(/ /g, '') === 'Spread0.5pips|GBP/USD1.31229|USD/JPY159.322', JSON.stringify({ srv: s2.srv, num: s2.num, kv: s2.kv }));
     A.px = { EURUSD: 1.09771 }; A.spr = 0.2; const s3 = await until(a.page, (x) => x.num === '1.09771' && /t-up/.test(x.numCls));
     ok('실시간: 오르면 숫자가 바뀌고 잠깐 파랑(앱과 같은 규칙) · 스프레드도 따라 움직인다', s3.num === '1.09771' && /t-up/.test(s3.numCls) && /Spread ?0\.2 pips/.test(s3.kv), JSON.stringify({ num: s3.num, cls: s3.numCls, kv: s3.kv }));
     A.px = { EURUSD: 1.0974 }; const s4 = await until(a.page, (x) => /t-dn/.test(x.numCls)); const s4b = await until(a.page, (x) => !/t-(up|dn)/.test(x.numCls), 3000);
     ok('실시간: 내리면 잠깐 빨강 · 색은 곧 원래대로', /t-dn/.test(s4.numCls) && !/t-(up|dn)/.test(s4b.numCls), JSON.stringify({ a: s4.numCls, b: s4b.numCls }));
-    await a.page.click('.srv-opt[data-srv="2"]'); const s5 = await until(a.page, (x) => x.srv === 'Sports' && !/\d/.test(x.num));
-    ok('Sports 를 고르면 시세 숫자를 보이지 않는다 (관계없는 값을 띄우지 않는다)', s5.srv === 'Sports' && !/\d/.test(s5.num) && !s5.live && s5.kv === '', JSON.stringify({ num: s5.num, lbl: s5.lbl, kv: s5.kv }));
+    const s5 = await a.page.evaluate(() => { selectServer(2); const a = selServer; selectServer(1); return { a, b: selServer, d1: fxDest(1), d2: fxDest(2) }; }).then(async (r) => Object.assign(await S(a.page), r));
+    ok('예전 선택(Crypto·Sports)을 불러도 서버는 FX 그대로 · 착지도 FX (PC = webtrade)', s5.a === 0 && s5.b === 0 && s5.selServer === 0 && s5.d1 === 'webtrade.html' && s5.d2 === 'webtrade.html', JSON.stringify({ a: s5.a, b: s5.b, d1: s5.d1, d2: s5.d2 }));
     ok('비밀번호 보기: Show ↔ Hide', s5.eye === 'Show' && s5.pwType === 'password' && (await (async () => { await a.page.click('.eye'); const x = await S(a.page); return x.eye === 'Hide' && x.pwType === 'text'; })()));
     await a.page.click('#signinBtn'); const s6 = await until(a.page, (x) => x.err !== '');
     ok('빈칸으로 누르면 안내가 보인다 (종전 문구 그대로)', s6.err === 'Please enter your account number or email.', s6.err);
@@ -96,10 +99,10 @@ else (async () => {
 
     // ── FX 사이트에서 My Account 로 넘어왔을 때 ──
     const E = { mk: 0 }, e = await open('login.html?switch=1', 1440, 900, false, E, { from: 'fx.html' }); const e1 = await until(e.page, (x) => x.num === '1.09750');
-    ok('FX 사이트에서 오면: 브랜드 Alpexa-FX · 사이트 메뉴(Markets · IB · About · Support) · 저장된 것이 없으면 FX 서버가 기본', e1.brand === 'Alpexa-FX' && e1.menu && e1.menuLinks === 'markets.html ib.html about.html support.html' && e1.srv === 'FX' && e1.num === '1.09750', JSON.stringify({ brand: e1.brand, menu: e1.menu, links: e1.menuLinks, srv: e1.srv }));
+    ok('FX 사이트에서 오면: 브랜드 Alpexa-FX · 사이트 메뉴(Markets · IB · About · Support) · 서버 = FX', e1.brand === 'Alpexa-FX' && e1.menu && e1.menuLinks === 'markets.html ib.html about.html support.html' && e1.srv === 'FX' && e1.num === '1.09750', JSON.stringify({ brand: e1.brand, menu: e1.menu, links: e1.menuLinks, srv: e1.srv }));
     await e.ctx.close();
-    const F = { mk: 0 }, f = await open('login.html?switch=1', 1440, 900, false, F, { from: 'fx.html', ls: { 'alpexa.lastServer': 'sports' } }); const f1 = await until(f.page, (x) => x.srv !== '');
-    ok('FX 사이트에서 와도 지난번 고른 서버(Sports)가 있으면 그것을 존중한다', f1.srv === 'Sports' && f1.brand === 'Alpexa-FX', JSON.stringify({ srv: f1.srv }));
+    const F = { mk: 0 }, f = await open('login.html?switch=1', 1440, 900, false, F, { from: 'fx.html', ls: { 'alpexa.lastServer': 'sports' } }); const f1 = await until(f.page, (x) => x.num === '1.09750');
+    ok('지난번 고른 서버가 Sports 로 저장돼 있어도 FX 로 들어간다 (FX 고정)', f1.srv === 'FX' && f1.selServer === 0 && !f1.srvVis && f1.num === '1.09750' && f1.brand === 'Alpexa-FX', JSON.stringify({ srv: f1.srv }));
     await f.ctx.close();
 
     // ── 터미널 스킨 · 재설정 화면 ──

@@ -23,8 +23,11 @@ const REF_NEW = `      // IB 코드 확인은 서버 RPC (있다/없다만 — a
       if(vr && !vr.error) isAgent=(vr.data===true);
       else { var ar=await window._db.from('agents').select('code').eq('code',rc).limit(1); isAgent=!!(ar && ar.data && ar.data.length); }
       if(isAgent){`;
-const eng = engine(html), engBack = eng.split(REF_NEW).join(REF_OLD);
-if (before) ok('가입 스크립트가 새 디자인 전과 글자 하나까지 같다 (흐름 · 검증 · 계정 생성 — 승인된 추천코드 RPC 한 곳 외 0 변경)', eng.length > 20000 && eng.split(REF_NEW).length === 2 && engBack === engine(before), eng.length + ' vs ' + engine(before).length + ' · 승인 블록 ' + (eng.split(REF_NEW).length - 1) + '곳');
+// 승인된 변경 둘째 (2026-12-01 사장님 "오픈어카운트에 크립토와 스포츠 서버 선택을 없애 · 전부 fx 플랫폼으로"): 서버 고르기 없음 · FX 고정.
+// 계좌 3개(sports·crypto·fx) 생성은 그대로 — 이 세 곳만 옛 글자로 되돌려 비교한다.
+const FX_ONLY = [["  server: 'live',   // FX 고정 (2026-12-01 사장님 \"전부 fx 플랫폼으로\") — 서버 고르기 없음. 계좌 3개(sports·crypto·fx)는 종전대로 만든다", "  server: 'demo',   // default = Alpexa-Sports (new users land in Sports; opening balance $0)"], ["<div class=\"body-sub\">Your Alpexa-FX account. Choose leverage and base currency.</div>\n\n", "<div class=\"body-sub\">You can open additional accounts later from settings.</div>\n\n    <div class=\"section-label\">Server</div>\n    <div class=\"opt-grid\">\n      ${SERVERS.map(s => `\n        <div class=\"opt-card ${data.server===s.id?'sel':''}\" onclick=\"setData('server','${s.id}')\">\n          <div class=\"opt-ico\" style=\"background:${s.color}\">\n            <span class=\"msi\" style=\"color:#fff;font-size:20px\">dns</span>\n          </div>\n          <div class=\"opt-body\">\n            <div class=\"opt-name\">${s.name} ${(s.tags||[{t:s.tag,bg:s.tagBg,c:s.color}]).map(g=>`<span class=\"opt-tag\" style=\"background:${g.bg};color:${g.c}\">${g.t}</span>`).join(' ')}</div>\n            <div class=\"opt-desc\">${s.desc}</div>\n          </div>\n          <div class=\"opt-check\"><span class=\"msi\">check</span></div>\n        </div>\n      `).join('')}\n    </div>\n\n"], ["function setData(k,v){ if(k==='server') v='live';   /* FX 고정 */ data[k]=v;", "function setData(k,v){ data[k]=v;"]];
+const eng = engine(html), engBack = FX_ONLY.reduce((s, p) => s.split(p[0]).join(p[1]), eng.split(REF_NEW).join(REF_OLD));
+if (before) ok('가입 스크립트가 새 디자인 전과 글자 하나까지 같다 (흐름 · 검증 · 계정 생성 — 승인된 추천코드 RPC · FX 고정 외 0 변경)', eng.length > 20000 && eng.split(REF_NEW).length === 2 && FX_ONLY.every((p) => eng.split(p[0]).length === 2) && engBack === engine(before), eng.length + ' vs ' + engine(before).length + ' · 승인 블록 ' + (eng.split(REF_NEW).length - 1) + '곳');
 else console.log('  ⏭️  옛 파일 대조 생략 (얕은 복제)');
 ok('세션 저장 = sessionStorage (3곳 락스텝 유지) · 스크립트가 쓰는 요소가 전부 있다', /auth:\{storage:_ss,persistSession:true/.test(html.replace(/\s+/g, '')) || /storage:_ss/.test(html) && ['wrap', 'hdrTtl', 'progress', 'body', 'foot', 'csheetBg', 'csheetSearch', 'csheetList', 'toast'].every((id) => new RegExp('id="' + id + '"').test(html)));
 ok('디자인 토큰 = 로그인과 같다 (순검정 · 주황 #FF9F0A) · 옛 파랑 · 아이콘 글꼴 불러오기 없음', /--bg:#000/.test(html) && /--acc:#FF9F0A/.test(html) && !/Material\+Symbols/.test(html) && !/JetBrains\+Mono/.test(html));
@@ -64,12 +67,11 @@ else (async () => {
   const go = (page, i) => page.evaluate((i) => { cur = i; renderStep(); }, i);
   try {
     const a = await open(1440, 900, false); const s0 = await S(a.page);
-    ok('PC 1단계: 순검정 · "Choose your account" · 서버 3개 알약(고른 것 = 주황) · Continue = 주황 알약 · 아이콘 글자 노출 없음', s0.bg === 'rgb(0, 0, 0)' && s0.title === 'Choose your account' && /Alpexa-Sports\* \| Alpexa-FX \| Alpexa-Crypto/.test(s0.servers) && s0.selBg === 'rgb(255, 159, 10)' && s0.selR >= 18 && s0.btnBg === 'rgb(255, 159, 10)' && /Continue/.test(s0.btn) && s0.icons === '', JSON.stringify({ bg: s0.bg, servers: s0.servers, sel: s0.selBg, r: s0.selR, btn: s0.btnBg, icons: s0.icons }));
-    ok('PC: 바로 들어오면 종전대로 — 기본 서버 Sports · 브랜드 Alpexa Suisse · 고른 서버의 설명 한 줄만 보인다', s0.brand === 'Alpexa Suisse' && s0.desc === 'Live sports betting · USDT-based · 1:1.', JSON.stringify({ brand: s0.brand, desc: s0.desc }));
+    const d0 = await a.page.evaluate(() => { const was = data.server; setData('server', 'demo'); const a = data.server; setData('server', 'stocks'); return { was, a, b: data.server, lev: data.leverage, ccy: data.currency }; });
+    ok('PC 1단계: 순검정 · "Choose your account" · 서버 고르기 없음 (FX 고정) · 레버리지 4개를 고를 수 있다 · Continue = 주황 알약 · 아이콘 글자 노출 없음', s0.bg === 'rgb(0, 0, 0)' && s0.title === 'Choose your account' && s0.servers === '' && /1:1 1:50 1:100\* 1:500/.test(s0.lev.replace(/\s*★\s*/g, '').replace(/\s+/g, ' ')) && s0.btnBg === 'rgb(255, 159, 10)' && /Continue/.test(s0.btn) && s0.icons === '', JSON.stringify({ bg: s0.bg, servers: s0.servers, lev: s0.lev, btn: s0.btnBg, icons: s0.icons }));
+    ok('서버 = FX 고정: 처음부터 FX · Sports/Crypto 로 바꾸려 해도 FX 그대로 (레버리지 · 통화도 안 잠긴다) · 브랜드 Alpexa Suisse', d0.was === 'live' && d0.a === 'live' && d0.b === 'live' && d0.lev === '1:100' && d0.ccy === 'USD' && s0.brand === 'Alpexa Suisse', JSON.stringify(d0));
     ok('PC: 왼쪽 큰 숫자 = 지금 단계 (1 of 5 · Account Type)', s0.faceVis && s0.faceN === '1' && s0.faceOn === 'Account Type' && s0.step === 'Step 1 of 5', JSON.stringify({ n: s0.faceN, on: s0.faceOn, step: s0.step }));
     ok('어두운 바탕에 어두운 글씨가 없다 (읽을 수 없는 글 0)', s0.dark === '', s0.dark);
-    await a.page.click('.opt-grid .opt-card:nth-child(2)'); const s1 = await S(a.page);
-    ok('서버를 FX 로 고르면: 알약이 바뀌고 설명도 바뀐다 · 레버리지 4개를 고를 수 있다', /Alpexa-FX\*/.test(s1.servers) && s1.desc === 'FX, stocks, metals, indices.' && /1:1 1:50 1:100\* 1:500/.test(s1.lev.replace(/\s*★\s*/g, '').replace(/\s+/g, ' ')), JSON.stringify({ servers: s1.servers, desc: s1.desc, lev: s1.lev }));
     await a.page.click('.primary-btn'); const s2 = await S(a.page);
     ok('Continue → 2단계 "Tell us about you" · 왼쪽 숫자 2 · 빈칸이라 버튼은 회색', s2.title === 'Tell us about you' && s2.faceN === '2' && s2.faceOn === 'Personal Info' && s2.btnBg !== 'rgb(255, 159, 10)' && s2.dark === '', JSON.stringify({ t: s2.title, n: s2.faceN, btn: s2.btnBg, dark: s2.dark }));
     await a.page.click('.field-inner[onclick]'); await a.page.waitForTimeout(350);
@@ -87,7 +89,7 @@ else (async () => {
     ok('PC: 가로 스크롤 없음 · 페이지 에러 0', s5.overflow <= 0 && a.errs.length === 0, JSON.stringify({ overflow: s5.overflow, errs: a.errs }));
     await a.ctx.close();
     const f = await open(1440, 900, false, 'fx.html'); const f0 = await S(f.page);
-    ok('FX 사이트에서 Open account 로 오면: 브랜드 Alpexa-FX · FX 서버가 기본으로 골라져 있다', f0.brand === 'Alpexa-FX' && /Alpexa-FX\*/.test(f0.servers) && f0.desc === 'FX, stocks, metals, indices.', JSON.stringify({ brand: f0.brand, servers: f0.servers }));
+    ok('FX 사이트에서 Open account 로 오면: 브랜드 Alpexa-FX · 서버 고르기 없음 (FX 고정)', f0.brand === 'Alpexa-FX' && f0.servers === '' && (await f.page.evaluate(() => data.server)) === 'live', JSON.stringify({ brand: f0.brand, servers: f0.servers }));
     await f.ctx.close();
     const m = await open(390, 844, true); const m0 = await S(m.page);
     ok('모바일 1단계: 가로 스크롤 없음 · 큰 숫자 칸 숨김 · 단계 표시 보임 · 읽히는 글 · 페이지 에러 0', m0.overflow <= 0 && !m0.faceVis && m0.step === 'Step 1 of 5' && m0.dark === '' && m.errs.length === 0, JSON.stringify({ overflow: m0.overflow, face: m0.faceVis, dark: m0.dark, errs: m.errs }));
