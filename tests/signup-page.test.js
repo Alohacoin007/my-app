@@ -69,7 +69,7 @@ else (async () => {
     const a = await open(1440, 900, false); const s0 = await S(a.page);
     const d0 = await a.page.evaluate(() => { const was = data.server; setData('server', 'demo'); const a = data.server; setData('server', 'stocks'); return { was, a, b: data.server, lev: data.leverage, ccy: data.currency }; });
     ok('PC 1단계: 순검정 · "Choose your account" · 서버 고르기 없음 (FX 고정) · 레버리지 4개를 고를 수 있다 · Continue = 주황 알약 · 아이콘 글자 노출 없음', s0.bg === 'rgb(0, 0, 0)' && s0.title === 'Choose your account' && s0.servers === '' && /1:1 1:50 1:100\* 1:500/.test(s0.lev.replace(/\s*★\s*/g, '').replace(/\s+/g, ' ')) && s0.btnBg === 'rgb(255, 159, 10)' && /Continue/.test(s0.btn) && s0.icons === '', JSON.stringify({ bg: s0.bg, servers: s0.servers, lev: s0.lev, btn: s0.btnBg, icons: s0.icons }));
-    ok('서버 = FX 고정: 처음부터 FX · Sports/Crypto 로 바꾸려 해도 FX 그대로 (레버리지 · 통화도 안 잠긴다) · 브랜드 Alpexa Suisse', d0.was === 'live' && d0.a === 'live' && d0.b === 'live' && d0.lev === '1:100' && d0.ccy === 'USD' && s0.brand === 'Alpexa Suisse', JSON.stringify(d0));
+    ok('서버 = FX 고정: 처음부터 FX · Sports/Crypto 로 바꾸려 해도 FX 그대로 (레버리지 · 통화도 안 잠긴다) · 브랜드 Alpexa-FX', d0.was === 'live' && d0.a === 'live' && d0.b === 'live' && d0.lev === '1:100' && d0.ccy === 'USD' && s0.brand === 'Alpexa-FX', JSON.stringify(d0));
     ok('PC: 왼쪽 큰 숫자 = 지금 단계 (1 of 5 · Account Type)', s0.faceVis && s0.faceN === '1' && s0.faceOn === 'Account Type' && s0.step === 'Step 1 of 5', JSON.stringify({ n: s0.faceN, on: s0.faceOn, step: s0.step }));
     ok('어두운 바탕에 어두운 글씨가 없다 (읽을 수 없는 글 0)', s0.dark === '', s0.dark);
     await a.page.click('.primary-btn'); const s2 = await S(a.page);
