@@ -114,7 +114,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
 (function(){
   var $=function(id){ return document.getElementById(id); };
   var app=$('app'), num=$('num'), chg=$('chg'), note=$('note'), facts=$('facts'), menu=$('menu'), menuBtn=$('menuBtn');
-  var POLL=+window.__ALPHA_POLL_MS||30000, fails=0, seen=false;
+  var POLL=+window.__ALPHA_POLL_MS||30000, fails=0, seen=false, last={fund:null,cash:null};
   function db(){ return (window.AlpexaSync&&AlpexaSync.db)?AlpexaSync.db:null; }
   function me(){ try{ var m=JSON.parse(localStorage.getItem('alpexa.me')||'null'); return (m&&m.accts)?m:null; }catch(e){ return null; } }
   function n(v){ return (v!=null&&isFinite(+v))?+v:null; }
@@ -124,7 +124,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
     var sm=document.createElement('small'); sm.textContent='.'+s[1]; num.appendChild(sm); }
   function timeout(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('timeout')); },ms); })]); }
 
-  function paint(fund,cash){
+  function paint(fund,cash){ last={fund:fund,cash:cash};
     var mine=fund&&fund.mine, value=mine?n(mine.value):null, basis=mine?n(mine.basis):null, pnl=mine?n(mine.pnl):null;
     $('fundName').textContent=(fund&&fund.name?fund.name:'Alpha')+' Fund';
     chg.className='chg'; chg.textContent='';
@@ -159,6 +159,16 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
       fails=0; paint(fund,cash);
     }catch(e){ failed(); }
   }
+
+  // Add / Withdraw: 승인된 기존 화면(FX 앱 Account)의 해당 시트로 바로 보낸다 — 이 파일은 여전히 돈을 옮기지 않는다.
+  //   Add      = 계좌에 펀드 최소 금액만큼 있으면 펀드 참여 화면(pamm), 모자라면 입금 화면(deposit)
+  //   Withdraw = 펀드 지분이 있으면 펀드 화면(pamm · Redeem), 없으면 출금 화면(withdraw)
+  // 값은 폐쇄 허용목록 3개뿐이고 fx-app.html 이 1회 소비한다.
+  function go(which){ try{ sessionStorage.setItem('alpexa.go',which); }catch(e){} }
+  $('addBtn').addEventListener('click',function(){ var f=last.fund, min=f?n(f.min_join):null, c=last.cash; if(min!=null) min=Math.max(min,10000);   // 화면에 적은 최소 금액과 같은 기준
+    var enough=!!f&&f.status==='active'&&min!=null&&c!=null&&c>=min;
+    go(enough ? 'pamm' : 'deposit'); });
+  $('outBtn').addEventListener('click',function(){ go(last.fund&&last.fund.mine ? 'pamm' : 'withdraw'); });
 
   function setMenu(open){ menu.classList.toggle('open',open); menuBtn.setAttribute('aria-expanded',open?'true':'false'); if(open){ var f=menu.querySelector('a'); if(f) f.focus(); } else menuBtn.focus(); }
   menuBtn.addEventListener('click',function(){ setMenu(true); });

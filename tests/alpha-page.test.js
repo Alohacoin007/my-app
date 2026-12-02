@@ -21,6 +21,10 @@ ok('돈을 localStorage 에 두지 않는다 (쓰는 것 0 · 지우는 것은 �
 ok('미가격이면 0 으로 접지 않는다 (value==null 분기) · 서버 실패는 — 로', /else if\(value==null\)\{/.test(code) && /function failed\(\)/.test(code));
 ok('위험 고지: 손실 가능 · 과거 실적 문구 · 수익 약속 문구 없음', /You can lose money in this fund\./.test(html) && /Past results do not predict future returns\./.test(html) && !/guarante|risk.?free|assured|fixed return/i.test(html));
 ok('로그인 관문 = 복귀 토큰 "alpha" · login.html 이 그 토큰을 alpha.html 로만 돌려보낸다', /sessionStorage\.setItem\("alpexa\.dest2","alpha"\)/.test(html) && /if\(dest2==='alpha'\) return 'alpha\.html';/.test(login));
+const fxApp = fs.readFileSync(path.join(REPO, 'fx-app.html'), 'utf8');
+ok('FX 앱은 진입 의도를 폐쇄 허용목록(deposit · withdraw · pamm)으로만 받고 1회 소비한다 · 주소(hash/query)로는 못 넣는다 · 손님이 누른 것과 같은 act() 만 부른다',
+  /var go=sessionStorage\.getItem\('alpexa\.go'\)\|\|''; sessionStorage\.removeItem\('alpexa\.go'\);\s*if\(go==='deposit'\|\|go==='withdraw'\|\|go==='pamm'\)\{ act\('tab:account'\); act\('sheet:'\+go\); \}/.test(fxApp) && !/location\.(hash|search)[^;\n]*alpexa\.go/.test(fxApp)
+  && /go\(enough \? 'pamm' : 'deposit'\)/.test(code) && /go\(last\.fund&&last\.fund\.mine \? 'pamm' : 'withdraw'\)/.test(code) && (code.match(/\bgo\(/g) || []).length === 3);
 ok('세션 클라이언트는 alpexa-sync.js 것을 쓴다 (createClient 새로 만들지 않음 — 3곳 락스텝 유지)', /<script src="alpexa-sync\.js\?v=\d+"><\/script>/.test(html) && !/createClient\(/.test(html));
 
 function findChromium() { const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
@@ -71,12 +75,20 @@ else (async () => {
     const a2 = await until(a.page, (x) => /9,788/.test(x.num));
     ok('주기적으로 새로 읽는다 · 손실이면 − 기호와 내림 표시 (−$212.00 · −2.12%)', a2.num === '$9,788.00' && a2.chg === '−$212.00 · −2.12%' && /\bdown\b/.test(a2.chgCls) && A.calls >= 2, JSON.stringify({ num: a2.num, chg: a2.chg, calls: A.calls }));
     ok('모바일: 가로 스크롤 없음 · Add 버튼이 스크롤 없이 보인다 · 페이지 에러 0', a2.overflow <= 0 && a2.btnIn && a.errs.length === 0, JSON.stringify({ o: a2.overflow, btn: a2.btnIn, errs: a.errs }));
+    const goOf = (page, id) => page.evaluate((id) => { const el = document.getElementById(id); el.addEventListener('click', (e) => e.preventDefault()); el.click(); const v = sessionStorage.getItem('alpexa.go'); sessionStorage.removeItem('alpexa.go'); return v; }, id);
+    const g1 = { add: await goOf(a.page, 'addBtn'), out: await goOf(a.page, 'outBtn') };
+    ok('Add / Withdraw 는 FX 앱의 해당 화면으로 바로 보낸다: 지분 있고 계좌 $2,500(최소 미만) → Add = 입금 · Withdraw = 펀드(환매)', g1.add === 'deposit' && g1.out === 'pamm', JSON.stringify(g1));
     ok('이 화면은 서버에 아무것도 쓰지 않는다 (쓰기 요청 0) · 돈을 localStorage 에 남기지 않는다', a.writes.length === 0 && a2.money === '', JSON.stringify({ writes: a.writes, money: a2.money }));
     await a.ctx.close();
 
     const b = await open({ funds: [FUND(null)], cash: 0 }); const b1 = await until(b.page, (x) => !x.wait);
     ok('아직 참여 전: $0.00 · "You have not joined the fund yet" · 최소 금액 안내 = 펀드 페이지와 같은 표시($10,000)', b1.num === '$0.00' && /You have not joined the fund yet\. Minimum to join is \$10,000\./.test(b1.note) && b1.chg === '', JSON.stringify({ num: b1.num, note: b1.note }));
+    const g2 = { add: await goOf(b.page, 'addBtn'), out: await goOf(b.page, 'outBtn') };
+    ok('참여 전 · 계좌 $0: Add = 입금 화면 · Withdraw = 출금 화면', g2.add === 'deposit' && g2.out === 'withdraw', JSON.stringify(g2));
     await b.ctx.close();
+    const b2 = await open({ funds: [FUND(null)], cash: 12000 }); await until(b2.page, (x) => !x.wait); const g3 = await goOf(b2.page, 'addBtn');
+    ok('참여 전 · 계좌에 최소 금액 이상($12,000): Add = 펀드 참여 화면', g3 === 'pamm', g3);
+    await b2.ctx.close();
 
     const c = await open({ funds: [FUND({ units: 9596.0081, basis: 10000, value: null, pnl: null, hwm: 1.0421 }, { nav: null })] }); const c1 = await until(c.page, (x) => !x.wait);
     ok('값을 모를 때(미가격): — 와 안내 · $0 으로 보이지 않는다 · 원금은 그대로 보인다', c1.num === '—' && /cannot be priced/.test(c1.note) && !/\$0/.test(c1.seen) && c1.basis === '$10,000.00', JSON.stringify({ num: c1.num, seen: c1.seen, note: c1.note }));

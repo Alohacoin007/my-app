@@ -1464,6 +1464,11 @@ document.addEventListener('touchend', function(){ if(S.scrub!=null){ S.scrub=nul
 /* ══ boot ══ */
 (async function boot(){
   render();
+  // 진입 의도 (2026-12-02 사장님 "디파짓 누르면 이게 떠" — 투자자 화면 alpha.html 의 Add/Withdraw 가 거래 첫 화면에 떨어졌다):
+  // alpha.html 이 남긴 값이 폐쇄 허용목록(deposit · withdraw · pamm) 안에 있을 때만, **이미 있는** Account 화면의 그 시트를 연다.
+  // 시세·잔고를 기다리지 않고 바로 연다(느린 망에서도 거래 첫 화면이 먼저 보이지 않게). 새 돈 경로 0 — 손님이 직접 누른 것과 같은 act() 호출. 값은 이 탭의 sessionStorage 에서 1회 소비(주소로는 못 넣는다).
+  try{ var go=sessionStorage.getItem('alpexa.go')||''; sessionStorage.removeItem('alpexa.go');
+    if(go==='deposit'||go==='withdraw'||go==='pamm'){ act('tab:account'); act('sheet:'+go); } }catch(e){}
   await Promise.all([pullSpecs(), pullMarks(), pullFeed(), pullCash(), pullPositions()]);
   S.ready=true; render();
   pullPending(); pullHistory();
