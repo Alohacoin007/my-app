@@ -104,7 +104,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
   <div class="sheet">
     <div class="who" id="who"></div>
     <a href="fund.html">About the fund</a>
-    <a href="fx-app.html" id="tradeLink">Trading platform</a>
+    <a href="fx-app.html" id="tradeLink">Switch to trading account</a>
     <a href="support.html">Support</a>
     <button type="button" class="out" id="logoutBtn">Log out</button>
   </div>
@@ -175,6 +175,14 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
   menu.addEventListener('click',function(e){ if(e.target===menu) setMenu(false); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&menu.classList.contains('open')) setMenu(false); });
   $('tradeLink').setAttribute('href',/Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent||'')?'fx-app.html':'webtrade.html');
+  // 거래 계좌로 바꾸기 (2026-12-02 사장님 "트레이딩 계좌로 가야 하는데" — 가입 때 Alpha Fund 로 표시된 계정이 매번 여기로 들어왔다).
+  // 계좌 종류는 화면 선택일 뿐이다(돈·권한 아님): 내 auth user_metadata.acct_type 과 이 기기의 alpexa.acctType 을 'self' 로 바꾸고 거래 화면으로 간다.
+  // 다음 로그인부터 거래 화면으로 들어간다. 서버 저장이 안 돼도(망 문제) 이 기기에서는 바로 바뀐다.
+  var switching=false;
+  $('tradeLink').addEventListener('click',async function(e){ e.preventDefault(); if(switching) return; switching=true; var to=this.getAttribute('href');
+    try{ localStorage.setItem('alpexa.acctType','self'); }catch(x){}
+    try{ var d=db(); if(d&&d.auth) await timeout(d.auth.updateUser({ data:{ acct_type:'self' } }),5000); }catch(x){}
+    location.href=to; });
   $('logoutBtn').addEventListener('click',async function(){
     try{ var d=db(); if(d&&d.auth) await d.auth.signOut(); }catch(e){}
     try{ localStorage.removeItem('alpexa.me'); sessionStorage.removeItem('alpexa.sessChecked'); }catch(e){}

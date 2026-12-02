@@ -17,7 +17,7 @@ const rpcs = [...code.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)].map((m) => m[1]);
 ok('부르는 RPC 는 읽기 전용 리포트 하나뿐 (pamm_investor_report)', rpcs.length === 1 && rpcs[0] === 'pamm_investor_report', rpcs.join(','));
 ok('돈을 옮기는 호출 0: pamm_join · pamm_leave · app_transfer · fx_open/close · pushRequest', !/pamm_join|pamm_leave|app_transfer|fx_open|fx_close|pushRequest/.test(code));
 ok('직접 쓰기 0: insert · update · upsert · delete 없음', !/\.(insert|update|upsert|delete)\s*\(/.test(code));
-ok('돈을 localStorage 에 두지 않는다 (쓰는 것 0 · 지우는 것은 로그아웃의 신원뿐) · 난수 없음', !/localStorage\.setItem/.test(code) && !/Math\.random/.test(code));
+ok('돈을 localStorage 에 두지 않는다 (쓰는 것은 화면 선택 alpexa.acctType 하나뿐 · 지우는 것은 로그아웃의 신원뿐) · 난수 없음', (code.match(/localStorage\.setItem\(([^,]+),/g) || []).join('|') === "localStorage.setItem('alpexa.acctType'," && !/Math\.random/.test(code));
 ok('미가격이면 0 으로 접지 않는다 (value==null 분기) · 서버 실패는 — 로', /else if\(value==null\)\{/.test(code) && /function failed\(\)/.test(code));
 ok('위험 고지: 손실 가능 · 과거 실적 문구 · 수익 약속 문구 없음', /You can lose money in this fund\./.test(html) && /Past results do not predict future returns\./.test(html) && !/guarante|risk.?free|assured|fixed return/i.test(html));
 ok('로그인 관문 = 복귀 토큰 "alpha" · login.html 이 그 토큰을 alpha.html 로만 돌려보낸다', /sessionStorage\.setItem\("alpexa\.dest2","alpha"\)/.test(html) && /if\(dest2==='alpha'\) return 'alpha\.html';/.test(login));
@@ -44,19 +44,20 @@ else (async () => {
   const FUND = (mine, extra) => Object.assign({ fund_acct: 'FX-900001', name: 'Alpha', perf_fee_pct: 20, min_join: 100, status: 'active', nav: 1.086, nav_trade: 1.086, mine }, extra || {});
   const open = async (st, opt) => {
     const o = opt || {}, ctx = await browser.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, isMobile: !o.w, hasTouch: !o.w });
-    const page = await ctx.newPage(), errs = [], writes = [];
+    const page = await ctx.newPage(), errs = [], writes = [], authPuts = [];
     page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 140)));
     await page.addInitScript((me) => { window.__ALPHA_POLL_MS = 200; try { if (me) localStorage.setItem('alpexa.me', JSON.stringify(me)); sessionStorage.setItem('alpexa.sessChecked', '1'); } catch (e) {}
       window.__seen = []; const tick = () => { const a = document.getElementById('app'), n = document.getElementById('num'); if (a && n && !a.classList.contains('wait')) { const v = n.textContent; if (!window.__seen.includes(v)) window.__seen.push(v); } requestAnimationFrame(tick); }; requestAnimationFrame(tick); },
       o.noMe ? null : { custId: 'P-1234', name: 'Test Investor', email: 't@example.com', authId: 'u-1', accts: { fx: 'FX-123456', sports: 'SP-1', crypto: 'CR-1' } });
-    page.on('request', (q) => { const u = q.url(); if (!/^http:\/\/localhost/.test(u) && q.method() !== 'GET' && !/\/rest\/v1\/rpc\/pamm_investor_report/.test(u)) writes.push(q.method() + ' ' + u.replace(/^https?:\/\/[^/]+/, '')); });
+    page.on('request', (q) => { const u = q.url(); if (/\/auth\/v1\/user/.test(u) && q.method() === 'PUT') { authPuts.push(q.postData() || ''); return; }
+      if (!/^http:\/\/localhost/.test(u) && q.method() !== 'GET' && !/\/rest\/v1\/rpc\/pamm_investor_report/.test(u)) writes.push(q.method() + ' ' + u.replace(/^https?:\/\/[^/]+/, '')); });
     await page.route(u => !/^(http:\/\/localhost|data:|blob:)/.test(String(u)), r => r.abort());   // 네트워크 0
     await page.route(/rest\/v1\/rpc\/pamm_investor_report/, (r) => { st.calls = (st.calls || 0) + 1; if (st.fail) return r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' });
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cust: 'P-1234', funds: st.funds }) }); });
     await page.route(/rest\/v1\/accounts/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify([{ balance: st.cash == null ? 2500 : st.cash }]) }));
     await page.routeWebSocket(/.*/, (ws) => ws.close());
     await page.goto(ORIGIN + '/alpha.html', { waitUntil: 'load' }).catch(() => {});
-    return { page, errs, writes, ctx };
+    return { page, errs, writes, authPuts, ctx };
   };
   const S = (page) => page.evaluate(() => { const g = (id) => { const e = document.getElementById(id); return e ? e.textContent.trim().replace(/\s+/g, ' ') : ''; }, vis = (id) => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; };
     const b = document.getElementById('addBtn').getBoundingClientRect();
@@ -106,6 +107,9 @@ else (async () => {
     const p = await open({ funds: [FUND({ units: 9596.0081, basis: 10000, value: 10421.26, pnl: 421.26, hwm: 1.0421 })] }, { w: 1440, h: 900 }); const p1 = await until(p.page, (x) => !x.wait && /10,421/.test(x.num));
     await p.page.click('#menuBtn'); const m1 = await p.page.evaluate(() => ({ open: document.getElementById('menu').classList.contains('open'), trade: document.getElementById('tradeLink').getAttribute('href'), who: document.getElementById('who').textContent }));
     ok('PC: 가로 스크롤 없음 · 메뉴가 열린다 · 거래 화면 전환은 메뉴 안에만 (PC = webtrade) · 페이지 에러 0', p1.overflow <= 0 && m1.open && m1.trade === 'webtrade.html' && /Test Investor/.test(m1.who) && p.errs.length === 0, JSON.stringify({ m1, errs: p.errs }));
+    await p.page.click('#tradeLink'); await p.page.waitForURL(/webtrade\.html/, { timeout: 9000 }).catch(() => {});
+    const sw = await p.page.evaluate(() => ({ path: location.pathname, type: localStorage.getItem('alpexa.acctType') })).catch(() => ({}));
+    ok('"Switch to trading account": 이 기기의 계좌 종류가 self 로 바뀌고 거래 화면으로 간다 · 서버에는 내 계정의 acct_type 만 바꾸려 한다(돈 쓰기 0)', /webtrade\.html$/.test(sw.path || '') && sw.type === 'self' && p.writes.length === 0 && p.authPuts.every((b) => /"acct_type":"self"/.test(b) && !/password|email/.test(b)), JSON.stringify({ sw, puts: p.authPuts, writes: p.writes }));
     await p.ctx.close();
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 260)); }
   await browser.close(); server.close(); done();
