@@ -26,7 +26,8 @@ const ALLOW = ['pamm_investor_report', 'fx_open', 'fx_modify', 'fx_close', 'fx_p
   ok('M1 소스: RPC_ALLOW = 승인된 11개와 정확히 일치', keys.length === ALLOW.length && ALLOW.every(k => keys.includes(k)), keys.join(','));
   // 입출금 = 기존 앱과 같은 단일 경로(AlpexaSync.pushRequest → requests insert). 앱 소스에 직접 insert 0, 잔고를 만지는 코드 0.
   ok('M7 소스: 입금·출금 = AlpexaSync.pushRequest 만 (직접 .insert( 0) · 이체 = rpc(app_transfer) p_ref xfer- 멱등', (src.match(/AlpexaSync\.pushRequest\(/g) || []).length >= 1 && !/\.insert\(/.test(src) && /rpc\('app_transfer',\{ p_ref:ref, p_from:fxAcct\(\), p_to:to, p_amount:amt \}\)/.test(src) && /var ref='xfer-'/.test(src));
-  ok('M7 소스: Account 버튼 = 앱 내 시트 (sheet:deposit · sheet:withdraw · sheet:transfer) · 옛 앱 링크 0', /data-act="sheet:deposit"/.test(src) && /data-act="sheet:withdraw"/.test(src) && /data-act="sheet:transfer"/.test(src) && !/go:trading\.html/.test(src));
+  // 2026-12-05 화면 정리: Sports/Crypto 이체 버튼은 뺐다(가입·로그인 = FX 전용). 이체 시트 코드는 남아 있어 아래에서 직접 열어 계약을 계속 지킨다.
+  ok('M7 소스: Account 버튼 = 앱 내 시트 (sheet:deposit · sheet:withdraw) · 이체 버튼 없음 · 옛 앱 링크 0', /data-act="sheet:deposit"/.test(src) && /data-act="sheet:withdraw"/.test(src) && !/data-act="sheet:transfer"/.test(src) && /S\.sheet==='transfer'/.test(src) && !/go:trading\.html/.test(src));
   ok('M7 소스: 출금 은행 정보가 서버 address 필드에 실린다 (옛 앱은 입력만 받고 안 보냈음)', /address:\s*\(?\s*method==='wallet'/.test(src) || /address:addr/.test(src));
   const dyn = (src.match(/\.rpc\(/g) || []).length, lit = (src.match(/\.rpc\('pamm_investor_report'\)/g) || []).length;
   ok('M1 소스: supabase .rpc( 호출 지점 = 헬퍼 1 + 읽기 전용 리포트 1 (그 외 직접 호출 0)', dyn === 2 && lit === 1, 'dyn=' + dyn + ' lit=' + lit);
@@ -523,7 +524,7 @@ const fmt = (v) => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2).replace(/
   const pl = await page.evaluate(() => (window.__rpcLog || []).filter(x => x.name === 'pamm_leave'));
   ok('Redeem all → pamm_leave(ref pamm-FX-850261-out-…, units null=전량) 1회', pl.length === 1 && /^pamm-FX-850261-out-\d+$/.test(pl[0].args.p_ref) && pl[0].args.p_units === null, JSON.stringify(pl.map(c => c.args)));
   // ── M7 입금·출금·이체 (2026-09-21 승인 "1 2 3 진행해") ──
-  ok('M7 Account: Deposit/Withdraw/Transfer = 앱 내 시트 3 · 옛 앱 링크 0', (await page.locator('.acc .acts div[data-act^="sheet:"]').count()) === 3 && (await page.locator('[data-act="go:trading.html"]').count()) === 0);
+  ok('M7 Account: Deposit/Withdraw = 앱 내 시트 2 (이체 버튼은 2026-12-05 화면 정리로 제거) · 옛 앱 링크 0', (await page.locator('.acc .acts div[data-act^="sheet:"]').count()) === 2 && (await page.locator('[data-act="go:trading.html"]').count()) === 0);
   const writesBefore = await page.evaluate(() => (window.__writeLog || []).length);
   // Deposit
   await page.locator('.acc .acts div[data-act="sheet:deposit"]').click(); await page.waitForTimeout(200);
@@ -555,13 +556,13 @@ const fmt = (v) => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2).replace(/
   ok('M7 출금(bank) 은행 4항목이 address 로 서버에 실림 · 초과 금액 = 서버 guard 거절 문구 그대로 · 시트 유지', wl3 && wl3.row.type === 'withdraw' && wl3.row.network === 'bank' && /Test User/.test(wl3.row.address) && /Nevada State Bank/.test(wl3.row.address) && /ZFNBUS55/.test(wl3.row.address) && /984869966/.test(wl3.row.address) && /exceeds your withdrawable/.test(await page.locator('.toast').innerText().catch(() => '')) && (await page.locator('.sheet').count()) === 1, JSON.stringify(wl3));
   await page.locator('.sheet .sttl .x').click(); await page.waitForTimeout(100);
   // Transfer — app_transfer RPC (immediate, idempotent by ref)
-  await page.locator('.acc .acts div[data-act="sheet:transfer"]').click(); await page.waitForTimeout(200);
+  await page.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-act', 'sheet:transfer'); document.body.appendChild(d); d.click(); d.remove(); }); await page.waitForTimeout(200);   // 버튼 없음 — 시트 직접 열기
   const tf = await page.locator('.sheet').innerText().catch(() => '');
   ok('M7 이체 시트: From FX · To 칩(Crypto · Sports) · 금액 입력', /Transfer/.test(tf) && /Crypto/.test(tf) && /Sports/.test(tf) && (await page.locator('#amtIn').count()) === 1, tf.replace(/\n/g, ' ').slice(0, 200));
   await page.locator('#amtIn').fill('99999'); await page.locator('.sheet .cta').click(); await page.waitForTimeout(400);
   ok('M7 이체 초과 → 서버 거절 (Insufficient balance) 문구 · 시트 유지', /Insufficient balance/.test(await page.locator('.toast').innerText().catch(() => '')) && (await page.locator('.sheet').count()) === 1);
   await page.locator('.sheet .sttl .x').click(); await page.waitForTimeout(100);
-  await page.locator('.acc .acts div[data-act="sheet:transfer"]').click(); await page.waitForTimeout(200);
+  await page.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-act', 'sheet:transfer'); document.body.appendChild(d); d.click(); d.remove(); }); await page.waitForTimeout(200);   // 버튼 없음 — 시트 직접 열기
   await page.locator('#amtIn').fill('300'); await page.waitForTimeout(80);
   await page.evaluate(() => { const c = document.querySelector('.sheet .cta'); c.click(); c.click(); }); await page.waitForTimeout(400);   // double-tap
   const xf = await page.evaluate(() => (window.__rpcLog || []).filter(x => x.name === 'app_transfer' && x.args.p_amount === 300));

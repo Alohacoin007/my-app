@@ -178,6 +178,8 @@
   .menu .conn{margin-left:auto;color:#9aa2b0;display:flex;align-items:center;gap:6px;padding-right:6px;font-family:Tahoma,'Segoe UI','Malgun Gothic',Arial,sans-serif}
   .menu .conn-out{cursor:pointer;color:#8a93a3;font-size:12px;font-weight:700;line-height:1;padding:1px 6px;border-radius:3px;transition:color .12s,background .12s}   /* X = log out → website */
   .menu .conn-out:hover{color:#fff;background:#c0392b}
+  .menu .conn-fund{cursor:pointer;color:#c9d1dc;font-size:12px;line-height:1;padding:3px 8px;border:1px solid #3a4250;border-radius:3px;white-space:nowrap;transition:color .12s,background .12s}   /* 입금·출금 → FX 앱 Account 시트 (2026-12-05) */
+  .menu .conn-fund:hover{color:#fff;background:#2a3140}
   .menu .conn-down{background:#b45309;color:#fff;font-size:11px;font-weight:700;line-height:1;padding:3px 8px;border-radius:3px;white-space:nowrap}   /* 시세 끊김 경고 — 끊겼을 때만 보인다 (어두운·밝은 테마 공용) */
   .dot{width:8px;height:8px;border-radius:50%;background:var(--up)}
   /* ── icon toolbar (New Order · Algo · chart tools · timeframes) — compact, 2–4px gaps ── */
@@ -724,7 +726,9 @@
   .terminal.light .menu .mi:hover{background:#cfe1f7;color:#0d2c4d}
   .terminal.light .menu .mi.on{background:#cfe1f7;color:#0d2c4d}
   .terminal.light .menu .conn{color:#5a6472}
-  .terminal.light .menu .conn-out{color:#1e1e1e;font-size:11px;font-weight:400}   /* X = 메뉴 색·크기와 동일 (검정 11px, 2026-08-13 사장님) */
+  .terminal.light .menu .conn-out{color:#1e1e1e;font-size:11px;font-weight:400}
+  .terminal.light .menu .conn-fund{color:#1e1e1e;font-size:11px;border-color:#b9c0ca}
+  .terminal.light .menu .conn-fund:hover{background:#e6e9ee;color:#000}   /* X = 메뉴 색·크기와 동일 (검정 11px, 2026-08-13 사장님) */
   .terminal.light .tools{background:#e4e6ea;border-bottom:1px solid #bcbfc6}   /* 메뉴바와 동일 회색 바탕 — 상단 스트립 하나로 통일, 흰색 아닌 MT5 회색 (2026-08-13 사장님) */
   /* (툴바 버튼·아이콘·타임프레임·구분선 색은 아래 "TOP TOOLBAR" 블록에서 !important로 통일 — MT5 라이트) */
   .terminal.light .tbrand{color:#5a6472}.terminal.light .tbrand span{color:#2f6fb0}
@@ -1983,9 +1987,7 @@ function OrderBox({ symbol }){
     busyRef.current=side; setBusy(side);
     const q=priceStore.get(symbol)||m; const price=side==='buy'?q.ask:q.bid;   // the quote the trader is looking at = requested price
     const maxSlip=SLIP_PIPS*pip(symbol);   // adverse-deviation tolerance passed to the server slippage guard
-    // ── ECN 오더 샌드박스: LP 왕복 지연(250~550ms)을 RPC 발사 '앞단'에만 시뮬레이션 ──
-    const lat=250+Math.floor(Math.random()*301);      // 250..550 ms
-    await new Promise(res=>setTimeout(res,lat));
+    // 2026-12-05 화면 정리: 일부러 넣던 250~550ms 무작위 지연 제거 — 체결가는 어차피 서버 mid + 슬리피지 관문이 정한다.
     let r; try{ r=await eng.placeOrder({ symbol, side, volume:vol, leverage:eng.leverage, requestedPrice:price, maxSlippage:maxSlip }); }  // one-click B-Book (+slippage)
     catch(e){ r={ok:false,reason:'error'}; }
     if(!r||!r.ok){
@@ -3685,6 +3687,8 @@ function MenuBar({ indicators, view, tool }){
       <div className="conn">{/* 정상일 땐 상태 표시 없음 — 로그아웃 X만 (2026-08-13 사장님 "Live feed 표시 제거" 유지).
                                  시세가 끊겼을 때만 경고를 띄운다: 화면 값이 마지막으로 받은 값에서 멈춰 있다는 뜻 (2026-11-15). */}
         {down && <span className="conn-down" title={t('Prices are frozen at the last received value')}>● {t('Price feed disconnected')}</span>}
+        <span className="conn-fund" onClick={()=>wtFund('deposit')}>{t('Deposit')}</span>
+        <span className="conn-fund" onClick={()=>wtFund('withdraw')}>{t('Withdraw')}</span>
         <span className="conn-out" title={t('Log out')} onClick={wtLogout}>✕</span>
       </div>
     </div>
@@ -4197,6 +4201,14 @@ function floatGeo(i){
 /* Sign out + leave to the marketing site. Mirrors the idle-logout in alpexa-sync.js (same keys):
    kill the Supabase session, drop the persistent identity tag (else the load gate shows a phantom
    session), then land on the FX website. Money stays server-only — this only touches the session. */
+/* 입금·출금 (2026-12-05 화면 정리 — PC 로 로그인한 손님이 돈을 넣을 곳이 없었다). 새 돈 경로 0:
+   이미 있는 FX 앱 Account 시트(입금·출금 = requests 행, 승인 전 잔고 불변)로 같은 탭에서 보낸다.
+   fx-app.html 이 sessionStorage 'alpexa.go' 를 폐쇄 허용목록(deposit · withdraw · pamm)으로 1회 소비 — alpha.html 과 같은 길. */
+function wtFund(which){
+  if(which!=='deposit'&&which!=='withdraw') return;
+  try{ sessionStorage.setItem('alpexa.go',which); }catch(e){}
+  location.href='fx-app.html';
+}
 function wtLogout(){
   try{ if(!window.confirm('Log out of WebTrade?')) return; }catch(e){}
   try{ var db=window.AlpexaSync&&AlpexaSync.db; if(db&&db.auth) db.auth.signOut(); }catch(e){}

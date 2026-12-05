@@ -25,8 +25,8 @@ ok('주제 6묶음 · 18개가 그대로 (이름 · 순서 · 연결 키)', Obje
 const artSrc = (html.match(/var ART=\{([\s\S]*?)\n\s*\};/) || ['', ''])[1];
 const arts = [...artSrc.matchAll(/'([\w-]+)':\{t:'([^']*)',b:'((?:[^'\\]|\\.)*)'\}/g)].map((m) => ({ k: m[1], t: m[2], b: m[3] }));
 ok('답변 글 18편 — 모든 주제에 답변이 연결돼 있고(키 일치) 제목이 같고 본문이 비어 있지 않다', arts.length === 18 && ALL.every(([k, t]) => { const a = arts.find((x) => x.k === k); return a && a.t === t && a.b.length > 150 && /<p>/.test(a.b); }), arts.map((a) => a.k + ':' + a.b.length).join(' '));
-ok('답변 속 사실 유지 (표본): Standard $5,000 · Raw ECN $3.50 per lot per side · 500:1 on FX · 출금 OTP · IB $8 per lot',
-   ['Standard accounts start from <b>$5,000</b>', '<b>$3.50 per lot</b> per side', 'up to <b>500:1 on FX</b>', 'confirm it with an <b>email OTP</b>', 'pays up to <b>$8 per lot</b>'].every((x) => artSrc.includes(x)));
+ok('답변 속 사실 (표본, 2026-12-05 실제 동작 기준): 최소 $5,000 · 커미션 없음 · 500:1 on FX · 출금 1–3영업일 · IB $5 per lot',
+   ['Accounts start from <b>$5,000</b>', '<b>no commission</b>', 'up to <b>500:1 on FX</b>', '<b>1&ndash;3 business days</b>', 'pays <b>$5 per lot</b>'].every((x) => artSrc.includes(x)));
 ok('답변 속 바로가기 유지: Open WebTrade · Go to the IB page · Open the IB portal', ['href="webtrade.html" target="_blank" rel="noopener">Open WebTrade</a>', 'href="ib.html">Go to the IB page</a>', 'href="agent.html">Open the IB portal</a>'].every((x) => artSrc.includes(x)));
 const TEXT = ['<h1>Hello!<br>How can we help?</h1>', 'id="hcQ" placeholder="Search"', 'No topics match your search — email us below and we&rsquo;ll help directly.', '&larr; All topics',
   'Didn&rsquo;t answer your question?', 'href="mailto:support@alpexa.com">Email us about this topic</a>', '<h2>Still need help?</h2>', 'Our team answers 24/5 — most replies within a few hours.',
@@ -80,7 +80,7 @@ else (async () => {
     await a.page.fill('#hcQ', 'withdraw'); v = await view(a.page);
     ok('검색 "withdraw": 제목·묶음 이름·본문에서 찾는다 (출금 관련 주제가 남고 무관한 묶음은 숨는다)', v.topics.includes('withdrawals') && v.topics.includes('verify-identity') && !v.topics.includes('charts') && v.topics.length < 18 && !v.none, JSON.stringify(v.topics));
     await a.page.fill('#hcQ', 'OTP'); v = await view(a.page);
-    ok('검색은 답변 본문까지 본다 ("OTP" → 계정 보안 · 출금)', v.topics.includes('account-security') && v.topics.includes('withdrawals') && v.topics.length <= 4, JSON.stringify(v.topics));
+    ok('검색은 답변 본문까지 본다 ("OTP" → 계정 보안)', v.topics.includes('account-security') && v.topics.length <= 4, JSON.stringify(v.topics));
     await a.page.fill('#hcQ', 'zzzqqq'); v = await view(a.page);
     ok('없는 말이면 "No topics match your search" 안내가 뜬다 · 묶음은 다 숨는다', v.none && v.cats.length === 0, JSON.stringify({ none: v.none, cats: v.cats }));
     await a.page.fill('#hcQ', ''); v = await view(a.page);

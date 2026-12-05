@@ -59,8 +59,8 @@ const TEXT = [
   'Alpexa-FX is a multi&#8209;asset broker built on three convictions: prices should be real, execution should be fair, and your money should be kept separate and safe.',
   'Our CEO sets the vision. Our President leads the strategy and growth that deliver it.', 'The principles behind every quote we publish.',
   '<h3>Transparency</h3><p>Real market prices and clear costs — no hidden markups, no games in the spread.</p>',
-  '<h3>Fair execution</h3><p>ECN&#8209;style fills at the market with no dealing desk working against you.</p>',
-  '<h3>Safety of funds</h3><p>Client money is segregated, with negative&#8209;balance protection on every account.</p>',
+  '<h3>Fair execution</h3><p>Every fill is priced by the server from live market data &mdash; the same rule for every client.</p>',
+  '<h3>Safety of funds</h3><p>Balances live on our servers, never in your browser, and every withdrawal is reviewed by our team.</p>',
   '<h3>Client&#8209;first</h3><p>From a first $5,000 deposit to serious size, everyone gets the same honest treatment.</p>',
   'Trade with a broker<br>on your side.', 'Trading involves significant risk',
 ];

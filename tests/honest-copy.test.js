@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// 사이트 문구 = 사실만 (2026-12-05 사장님 "화면 정리 진행해" — 월가 펀드매니저 시점 감사 결과).
+// 근거가 저장소에 없는 주장, 실제와 다른 숫자, 없는 기능을 가리키는 버튼은 손님 화면에 나오면 안 된다.
+//   · 상패(수여 기관 없음) · 은행 분리 보관 · 독립 감사 · 마이너스 잔고 보호(위험고지와 모순) · No dealing desk(B-Book)
+//   · IB $8 / 매주 자동 지급(실제 $5 · 요청 후 승인) · 출금 24시간(실제 1~3영업일) · 60초 가입(실제 5단계)
+//   · 없는 계좌 등급(Raw ECN · Pro · $3.50 커미션 — 서버에 등급·커미션 로직 없음) · 데모(없음)
+//   · 자동 입금(실제 운영자 확인) · FX 출금 이메일 OTP(크립토 출금에만 있음) · 서류 업로드 페이지(없음)
+// 다시 넣으려면 근거(코드·계약·인증서)를 먼저 만들고 이 목록에서 뺀다.
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const PAGES = ['fx.html', 'markets.html', 'about.html', 'support.html', 'ib.html', 'fund.html', 'signals.html'];
+const BANNED = [
+  [/class="award"/, '상패 배지'],
+  [/Best Forex Broker/i, '상패 문구'],
+  [/segregated/i, '은행 분리 보관'],
+  [/independently audited/i, '독립 감사'],
+  [/negative(&#8209;|-|\s)balance protection/i, '마이너스 잔고 보호'],
+  [/never lose more than you deposit/i, '입금액 이상 손실 없음'],
+  [/no dealing desk/i, 'No dealing desk'],
+  [/\$8\b|\$8<i>/, 'IB $8'],
+  [/paid weekly|paid <b>weekly|settle automatically every week|>Weekly</i, '매주 자동 지급'],
+  [/within 24 hours/i, '출금 24시간'],
+  [/60 seconds|takes about a minute/i, '60초 가입'],
+  [/Raw ECN|Open Pro\b|\$3\.50 per lot/, '없는 계좌 등급·커미션'],
+  [/Try demo|risk&#8209;free with a demo/i, '데모'],
+  [/credit automatically/i, '자동 입금'],
+  [/sets your account tier/i, '입금액으로 등급'],
+  [/Upload the documents from your account page/i, '없는 업로드 화면'],
+  [/you&rsquo;ll confirm it with an <b>email OTP/i, 'FX 출금 이메일 OTP'],
+];
+let pass = 0, fail = 0;
+const ok = (name, cond, info) => { if (cond) { pass++; console.log('  ✅ ' + name); } else { fail++; console.log('  ❌ ' + name + (info ? '  ↳ ' + info : '')); } };
+for (const f of PAGES) {
+  const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const hits = BANNED.filter(([re]) => re.test(s)).map(([, n]) => n);
+  ok(f + ': 근거 없는·틀린 문구 없음', hits.length === 0, hits.join(' · '));
+}
+const sup = fs.readFileSync(path.join(ROOT, 'support.html'), 'utf8'), ib = fs.readFileSync(path.join(ROOT, 'ib.html'), 'utf8');
+ok('support: 출금 1–3영업일 (앱과 같은 숫자)', /1&ndash;3 business days|1–3 business days/.test(sup));
+ok('support·ib: IB $5 per lot (실제 설정값)', /\$5 per lot/.test(sup) && /\$5<i>per lot/.test(ib));
+ok('fx-app: 출금 안내도 1–3영업일 (같은 숫자 유지)', /1–3 business days|1&ndash;3 business days/.test(fs.readFileSync(path.join(ROOT, 'fx-app.html'), 'utf8')));
+console.log(`\n${fail ? '🔴' : '🟢'} honest-copy: ${pass} pass / ${fail} fail`);
+process.exit(fail ? 1 : 0);

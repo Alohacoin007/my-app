@@ -16,14 +16,15 @@ const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅'
 const has = (s) => html.includes(s);
 
 // ── ① 글 ──
-const TEXT = ['Partner Program', 'Earn up to $8 per lot, paid weekly',
+const TEXT = ['Partner Program', 'Earn $5 per lot on every referred trade',
   'Join the Alpexa introducing&#8209;broker program. Refer traders to one multi&#8209;asset', 'account — FX, stocks and crypto — and watch commission accrue in real time on your dashboard.',
-  'Commission rates vary by product and referred volume.', 'See full terms in the <a href="agent.html">IB Portal</a>.',
+  'Already a partner? Sign in to the <a href="agent.html">IB Portal</a>.',
   'Become a partner', 'Tell us who you are — our partnership team will reply by email.', 'Full name', 'Email', 'Notes (optional)',
   'placeholder="Your audience, clients or expected volume"', 'Submit application', 'Application received', 'Thanks — our partnership team will contact you<br>at your email within one business day.'];
 ok('글 내용 그대로 (제목 · 소개 · 수수료 안내 · 양식 · 완료 문구)', TEXT.every(has), TEXT.filter((x) => !has(x)).join(' | ').slice(0, 200));
-ok('제목은 h1 하나 · 머리말 태그(title · description · canonical) 유지', /<h1>Earn up to \$8 per lot, paid weekly<\/h1>/.test(html) && has('<title>Introducing Broker · Alpexa-FX</title>') && has('href="https://alpexa-sports.com/ib.html"') && /<meta name="description" content="Partner with Alpexa-FX/.test(html));
-ok('제원 줄 3칸은 소개 문구에서 나온 사실만: $8 per lot(up to) · Weekly · Real time', ['<b>$8<i>per lot</i></b><span>Commission, up to</span>', '<b>Weekly</b><span>Payouts</span>', '<b>Real time</b><span>Commission on your dashboard</span>'].every(has));
+ok('제목은 h1 하나 · 머리말 태그(title · description · canonical) 유지', /<h1>Earn \$5 per lot on every referred trade<\/h1>/.test(html) && has('<title>Introducing Broker · Alpexa-FX</title>') && has('href="https://alpexa-sports.com/ib.html"') && /<meta name="description" content="Partner with Alpexa-FX/.test(html));
+// 2026-12-05 화면 정리: 실제 설정값 $5 · 지급은 요청 후 승인(최소 $50) — 예전 '$8 · Weekly'는 실제와 달랐다.
+ok('제원 줄 3칸은 실제 운영 사실만: $5 per lot · On request(from $50) · Real time', ['<b>$5<i>per lot</i></b><span>Commission</span>', '<b>On request</b><span>Payouts, from $50</span>', '<b>Real time</b><span>Commission on your dashboard</span>'].every(has));
 ok('궤도 선 그림 유지 (색은 currentColor)', has('aria-label="Orbital line illustration"') && (html.match(/<ellipse /g) || []).length === 6 && !/class="art"[\s\S]{0,200}stroke="#fff"/.test(html));
 // ── ② 양식 (정적) ──
 ok('신청 주소 = broker-apply (그대로) · 보내는 항목 = name · email · notes · company', has("var EP='https://grxnbgtfnaayeluenvqh.supabase.co/functions/v1/broker-apply';") && /JSON\.stringify\(\{ name:name, email:mail,\s*notes:document\.getElementById\('apNotes'\)\.value\.trim\(\),\s*company:document\.getElementById\('apHp'\)\.value \}\)/.test(html));

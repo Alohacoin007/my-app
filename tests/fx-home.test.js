@@ -62,12 +62,10 @@ ok('가입 링크는 전부 새 창 (target=_blank rel=noopener) · 6개 이상'
 ok('My Account → login.html?switch=1 · 같은 창에서 이동 (새 창 아님) · 메뉴와 모바일 메뉴 2곳', count(/href="login\.html\?switch=1"[^>]*>My Account</g) === 2 && !/href="login\.html\?switch=1"[^>]*target=/.test(html));
 // 2026-11-27 사장님: What We Offer 3번째 = Account Tiers → Managed Fund(fund.html). 홈의 #vip 구역은 그대로.
 ok('메뉴: What We Offer(Markets · WebTrade Terminal · Managed Fund) · Markets · IB · About · Support', ['href="markets.html"', 'href="webtrade.html"', 'href="fund.html"', 'href="ib.html"', 'href="about.html"', 'href="support.html"'].every(has) && has('What We Offer'));
-ok('푸터 유지: Log in(레전드 터미널) · IB Portal · PAMM · Risk Disclosure · 수상 배지 5개(2026~2022) · 저작권', has('<a href="webtrade.html?theme=legend" target="_blank" rel="noopener">Log in</a>') && has('href="agent.html"') && has('href="pamm-desk.html"') && has('href="fx-risk.html"') &&
-   ['2026', '2025', '2024', '2023', '2022'].every((y) => has('Best Forex Broker ' + y)) && has('© 2026, Alpexa-FX') && !/Alpexa Suisse/.test(html));
-const awardsHtml = (html.match(/<div class="award"[\s\S]*?<\/svg>\s*<\/div>/g) || []).join('');
-ok('수상 배지 = 흑백 (2026-11-27 사장님 "흰색을 블랙으로 블랙을 흰색으로"): 흰 바탕 상자 없음 · 파란색 없음 · 선과 글자는 currentColor', (html.match(/<div class="award"/g) || []).length === 5 &&   // 2026-11-27 사장님 "상패 … 만들어서 넣어줘" → 연도 확인 2024·2023·2022 (총 5개)
-   !/awBlue|#1e40d8|#4a6bf0|#1631a8|#0e1726/i.test(all) && !/\.award\{[^}]*background/.test(all) && /currentColor/.test(awardsHtml) && !/#[0-9a-f]{3,6}/i.test(awardsHtml) &&
-   JSON.stringify(awardsHtml.match(/>(20\d\d)<\/text>/g)) === JSON.stringify(['>2026</text>', '>2025</text>', '>2024</text>', '>2023</text>', '>2022</text>']) && (awardsHtml.match(/>BEST FOREX<\/text>/g) || []).length === 5 && (awardsHtml.match(/>ECN\/STP BROKER<\/text>/g) || []).length === 5, awardsHtml.slice(0, 160));
+ok('푸터 유지: Log in(레전드 터미널) · IB Portal · PAMM · Risk Disclosure · 저작권', has('<a href="webtrade.html?theme=legend" target="_blank" rel="noopener">Log in</a>') && has('href="agent.html"') && has('href="pamm-desk.html"') && has('href="fx-risk.html"') &&
+   has('© 2026, Alpexa-FX') && !/Alpexa Suisse/.test(html));
+// 2026-12-05 사장님 "화면 정리 진행해": 수여 기관 없는 상패 = 근거 없는 주장 → 제거 (tests/honest-copy.test.js 가 전 페이지 감시).
+ok('상패 없음 (근거 없는 주장 — 2026-12-05 화면 정리)', !/class="award"/.test(html) && !/Best Forex Broker/i.test(html));
 ok('위험 고지 문구 그대로', has('Trading forex and CFDs on margin carries a high level of risk and may not be suitable for all investors. Leverage can work against you — only trade with capital you can afford to lose.'));
 // 2026-11-30 사장님 "메인페이지 알피 홍보 기능 넣어줘": 첫 화면 제목 위 New 링크 + 시장 3면 다음 Meet Alpi 구역.
 // 엔진 연결 전이라 신호·성적 숫자 0 (로봇은 방별 옷만 바뀌는 데모) · 목적지는 signals.html.
@@ -81,15 +79,16 @@ const COPY = [
   'Majors, minors and exotics — deep ECN liquidity aggregated from 80 tier&#8209;1 banks, spreads from 0.0 pips.',
   'US blue chips and high&#8209;momentum names, priced live — trade the moves that make the headlines.',
   'Bitcoin, Ethereum and the majors — 24/7, on the same account and the same platform as FX.',
-  'You can never lose more than you deposit.',
-  'Negative balance protection resets any negative equity to zero — automatically, on every account.',
-  'Client funds are segregated at tier&#8209;1 banks, every session uses 256&#8209;bit encryption,',
-  'An account for every trader', 'Trade the world&rsquo;s markets', 'Start trading in minutes',
+  'Prices and balances live on our servers.',
+  'Every fill is priced by the server from live market data. Your balance is never stored in your browser.',
+  'losses can exceed your deposit',
+  'One account. Real terms.', 'Trade the world&rsquo;s markets', 'Start trading',
 ];
-ok('기존 문구 그대로 (시장 3종 설명 · 손실 한도 · 자금 분리 · 제목들)', COPY.every(has), COPY.filter((c) => !has(c)).join(' | ').slice(0, 200));
+ok('문구 (시장 3종 설명 · 서버 가격·잔고 · 손실이 입금액을 넘을 수 있음 · 제목들 — 2026-12-05 사실만)', COPY.every(has), COPY.filter((c) => !has(c)).join(' | ').slice(0, 200));
 const acct = (html.match(/<section class="accounts" id="vip">[\s\S]*?<\/section>/) || [''])[0];
-ok('계좌 3종의 사실만: Standard $5,000 · 0.8 pips · 수수료 없음 / Raw ECN 0.0 pips · $3.50 per lot · 24/5 / Pro $100,000 · VPS & API',
-   ['Standard', 'Raw ECN', 'Pro', '$5,000', '0.8 pips', 'None', '0.0 pips', '$3.50 per lot', '24/5', '$100,000', 'Deepest tier', 'Custom', 'Dedicated', 'VPS &amp; API'].every((t) => acct.includes(t)), acct.slice(0, 120));
+// 2026-12-05: 서버에 등급·커미션 로직이 없다 → 실제 계좌 하나의 조건만 (최소 입금 $5,000 · 커미션 0 · 레버리지 FX 500:1).
+ok('계좌 = 실제 하나: 최소 입금 $5,000 · 커미션 $0 · 스프레드 실시간 · FX 500:1 · 없는 등급(Raw ECN · Pro · $3.50) 없음',
+   ['$5,000', 'Minimum deposit', '$0', 'Commission', 'Live, on every quote', '500:1', 'Up to, on FX'].every((t) => acct.includes(t)) && !/Raw ECN|>Pro<|\$3\.50|0\.8 pips/.test(acct), acct.slice(0, 160));
 ok('지어낸 항목 없음 (시안에 있던 "Support: Standard" 줄 · 강조 점 제거)', !/<dt>Support<\/dt><dd>Standard<\/dd>/.test(acct) && !/class="tag"/.test(acct));
 // 터미널 전체 캡처 구역 → CEO 의 한 문장 (2026-11-27 사장님 "이거 말고 다른 거" → 시안 중 "1번으로 진행해").
 // 문장은 About 의 CEO 인사말에 실제로 있는 것만 쓴다 — 인사말이 바뀌면 여기서 걸리게 락스텝.
@@ -157,10 +156,10 @@ else (async () => {
     ok('PC: 제원 4칸이 한 줄', m.specs.length === 4 && m.specs.every((s) => s.t === m.specs[0].t), JSON.stringify(m.specs));
     ok('PC: 시장 3면이 한 줄 · 화면 좌우 끝까지', m.panels.length === 3 && m.panels.every((p) => p.t === m.panels[0].t) && m.panels[0].l === 0 && m.panels[2].r === m.vw, JSON.stringify(m.panels));
     ok('PC: 인용문이 크고 가늘게 보인다 (≥ 60px · 굵기 300 · 구역이 좌우 끝까지)', !!m.quote && m.quote.px >= 60 && m.quote.w === 300 && m.quote.box.l === 0 && m.quote.box.r === m.vw, JSON.stringify(m.quote));
-    ok('PC: 수상 배지가 검정 바탕 위 흰 선으로 보인다 (바탕 투명 · 흰색 · 폭 72px 이상 — 5개를 한 줄에)', !!m.award && /rgba\(0, 0, 0, 0\)|transparent/.test(m.award.bg) && m.award.color === 'rgb(255, 255, 255)' && m.award.w >= 72, JSON.stringify(m.award));
+    ok('PC: 상패 없음 (2026-12-05 화면 정리 — 근거 없는 주장)', m.award === null, JSON.stringify(m.award));
     const centered = (g, vw) => !!g && Math.abs(g.l - (vw - g.r)) <= 6 && g.l >= 0 && g.r <= vw && g.w >= 600;
     ok('PC: 푸터의 큰 ALPEXA 글자가 가운데 · 굵게 (좌우 여백 차 ≤ 6px · 굵기 ≥ 600 · 화면 안)', centered(m.word, m.vw), JSON.stringify({ word: m.word, vw: m.vw }));
-    ok('PC: 계좌 3종이 한 줄', m.cols.length === 3 && m.cols.every((c) => c.t === m.cols[0].t), JSON.stringify(m.cols));
+    ok('PC: 계좌 조건 3칸이 한 줄', m.cols.length === 3 && m.cols.every((c) => c.t === m.cols[0].t), JSON.stringify(m.cols));
     // 실제로 올려 본다: 메뉴 줄의 모든 항목과 첫 화면 버튼들의 자리가 1px 도 안 움직여야 한다
     const spots = () => d.page.evaluate(() => [...document.querySelectorAll('header.nav .logo, header.nav .menu > *, header.nav .nav-r > a, .hero-cta a')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left * 10) / 10, Math.round(b.width * 10) / 10]; }));
     const before = await spots();
@@ -169,7 +168,7 @@ else (async () => {
     await d.page.mouse.move(5, 500); await d.page.waitForTimeout(250);
     const same = (x) => JSON.stringify(x) === JSON.stringify(before);
     ok('PC: 메뉴의 Open account 에 올려도 메뉴 줄이 움직이지 않는다', before.length >= 9 && same(navHover), JSON.stringify({ before, navHover }));
-    ok('PC: 첫 화면 Open account 에 올려도 옆 Try demo 가 밀리지 않는다', same(ctaHover), JSON.stringify({ before, ctaHover }));
+    ok('PC: 첫 화면 Open account 에 올려도 첫 화면 줄이 움직이지 않는다', same(ctaHover), JSON.stringify({ before, ctaHover }));
     const arrow = await d.page.evaluate(async () => { const a = document.querySelector('.hero-cta a.link'); return getComputedStyle(a, '::after').transitionProperty; });
     ok('PC: 화살표는 transform 으로만 움직인다', /transform/.test(arrow), arrow);
     await d.page.hover('header.nav .menu .has-dd'); const dd = await d.page.evaluate(() => { const e = document.querySelector('header.nav .dd'); return getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; });
@@ -186,7 +185,7 @@ else (async () => {
 
     const p = await open(390, 844, true), mm = await measure(p.page);
     ok('모바일: 가로 스크롤 없음 · 페이지 에러 0', mm.overflow <= 0 && p.errs.length === 0, JSON.stringify({ overflow: mm.overflow, errs: p.errs }));
-    ok('모바일: 시장 3면 · 계좌 3종이 세로로 쌓인다', mm.panels.length === 3 && mm.panels[1].t > mm.panels[0].t && mm.cols.length === 3 && mm.cols[1].t > mm.cols[0].t, JSON.stringify({ p: mm.panels.map((x) => x.t), c: mm.cols.map((x) => x.t) }));
+    ok('모바일: 시장 3면 · 계좌 조건 3칸이 세로로 쌓인다', mm.panels.length === 3 && mm.panels[1].t > mm.panels[0].t && mm.cols.length === 3 && mm.cols[1].t > mm.cols[0].t, JSON.stringify({ p: mm.panels.map((x) => x.t), c: mm.cols.map((x) => x.t) }));
     ok('모바일: 인용문이 화면 안에 들어온다 (≥ 30px)', !!mm.quote && mm.quote.px >= 30 && mm.quote.box.r <= mm.vw, JSON.stringify(mm.quote));
     ok('모바일: 큰 ALPEXA 글자가 가운데 · 화면 안', !!mm.word && Math.abs(mm.word.l - (mm.vw - mm.word.r)) <= 6 && mm.word.l >= 0 && mm.word.r <= mm.vw, JSON.stringify({ word: mm.word, vw: mm.vw }));
     ok('모바일: 제원은 2칸씩 2줄', mm.specs.length === 4 && mm.specs[0].t === mm.specs[1].t && mm.specs[2].t > mm.specs[0].t, JSON.stringify(mm.specs.map((x) => x.t)));
@@ -275,7 +274,7 @@ else (async () => {
         const a = [...document.querySelectorAll('.fb-top .award')].map((e) => { const b = e.getBoundingClientRect(); return { y: Math.round(b.top), l: Math.round(b.left), r: Math.round(b.right), w: Math.round(b.width), yr: e.querySelector('text').textContent }; });
         return { n: a.length, rows: new Set(a.map((x) => x.y)).size, years: a.map((x) => x.yr).join(' '), inBox: a.every((x) => x.l >= Math.floor(top.left) && x.r <= Math.ceil(top.right) + 1), minW: Math.min(...a.map((x) => x.w)), below: a.every((x) => x.y >= Math.round(logo.bottom)), noOverlap: a.every((x, i) => !i || x.l >= a[i - 1].r),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
-      ok(`상패 @${vw}: 5개가 한 줄 · 2026→2022 순서 · 서로 안 겹침 · 로고 아래 · 가로 스크롤 없음`, aw.n === 5 && aw.rows === 1 && aw.years === '2026 2025 2024 2023 2022' && aw.inBox && aw.noOverlap && aw.below && aw.minW >= (mob ? 54 : 72) && aw.overflow <= 0, JSON.stringify(aw));
+      ok(`푸터 @${vw}: 상패 없음 · 가로 스크롤 없음 (2026-12-05 화면 정리)`, aw.n === 0 && aw.overflow <= 0, JSON.stringify(aw));
       await pa.page.close();
     }
     // ── ⑤ 실시간 스프레드 (스텁 피드) ──
