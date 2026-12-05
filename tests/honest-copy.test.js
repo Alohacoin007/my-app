@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 // 사이트 문구 = 사실만 (2026-12-05 사장님 "화면 정리 진행해" — 월가 펀드매니저 시점 감사 결과).
 // 근거가 저장소에 없는 주장, 실제와 다른 숫자, 없는 기능을 가리키는 버튼은 손님 화면에 나오면 안 된다.
-//   · 상패(수여 기관 없음) · 은행 분리 보관 · 독립 감사 · 마이너스 잔고 보호(위험고지와 모순) · No dealing desk(B-Book)
+//   (상패 · 랜딩 계좌 등급 Standard/Raw ECN/Pro 는 사장님 결정으로 유지 — 2026-12-05 "상패 빼지마 · 프로 십만불 그대로 둬". 여기서 감시하지 않는다.)
+//   · 은행 분리 보관 · 독립 감사 · 마이너스 잔고 보호(위험고지와 모순) · No dealing desk(B-Book)
 //   · IB $8 / 매주 자동 지급(실제 $5 · 요청 후 승인) · 출금 24시간(실제 1~3영업일) · 60초 가입(실제 5단계)
-//   · 없는 계좌 등급(Raw ECN · Pro · $3.50 커미션 — 서버에 등급·커미션 로직 없음) · 데모(없음)
+//   · 데모(없음)
 //   · 자동 입금(실제 운영자 확인) · FX 출금 이메일 OTP(크립토 출금에만 있음) · 서류 업로드 페이지(없음)
 // 다시 넣으려면 근거(코드·계약·인증서)를 먼저 만들고 이 목록에서 뺀다.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const PAGES = ['fx.html', 'markets.html', 'about.html', 'support.html', 'ib.html', 'fund.html', 'signals.html'];
 const BANNED = [
-  [/class="award"/, '상패 배지'],
-  [/Best Forex Broker/i, '상패 문구'],
   [/segregated/i, '은행 분리 보관'],
   [/independently audited/i, '독립 감사'],
   [/negative(&#8209;|-|\s)balance protection/i, '마이너스 잔고 보호'],
@@ -21,7 +20,6 @@ const BANNED = [
   [/paid weekly|paid <b>weekly|settle automatically every week|>Weekly</i, '매주 자동 지급'],
   [/within 24 hours/i, '출금 24시간'],
   [/60 seconds|takes about a minute/i, '60초 가입'],
-  [/Raw ECN|Open Pro\b|\$3\.50 per lot/, '없는 계좌 등급·커미션'],
   [/Try demo|risk&#8209;free with a demo/i, '데모'],
   [/credit automatically/i, '자동 입금'],
   [/sets your account tier/i, '입금액으로 등급'],
