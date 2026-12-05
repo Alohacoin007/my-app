@@ -81,12 +81,12 @@ const COPY = [
   'Majors, minors and exotics — deep ECN liquidity aggregated from 80 tier&#8209;1 banks, spreads from 0.0 pips.',
   'US blue chips and high&#8209;momentum names, priced live — trade the moves that make the headlines.',
   'Bitcoin, Ethereum and the majors — 24/7, on the same account and the same platform as FX.',
-  'Prices and balances live on our servers.',
-  'Every fill is priced by the server from live market data. Your balance is never stored in your browser.',
-  'losses can exceed your deposit',
+  'You can never lose more than you deposit.',
+  'Negative balance protection resets any negative equity to zero — automatically, on every account.',
+  'Client funds are segregated at tier&#8209;1 banks, every session uses 256&#8209;bit encryption,',
   'An account for every trader', 'Trade the world&rsquo;s markets', 'Start trading',
 ];
-ok('문구 (시장 3종 설명 · 서버 가격·잔고 · 손실이 입금액을 넘을 수 있음 · 제목들 — 2026-12-05 근거 없는 안전 문구 정리)', COPY.every(has), COPY.filter((c) => !has(c)).join(' | ').slice(0, 200));
+ok('기존 문구 그대로 (시장 3종 설명 · 손실 한도 · 자금 분리 · 제목들 — 2026-12-05 사장님 "전에 있던걸로 돌려놔")', COPY.every(has), COPY.filter((c) => !has(c)).join(' | ').slice(0, 200));
 const acct = (html.match(/<section class="accounts" id="vip">[\s\S]*?<\/section>/) || [''])[0];
 ok('계좌 3종의 사실만: Standard $5,000 · 0.8 pips · 수수료 없음 / Raw ECN 0.0 pips · $3.50 per lot · 24/5 / Pro $100,000 · VPS & API',
    ['Standard', 'Raw ECN', 'Pro', '$5,000', '0.8 pips', 'None', '0.0 pips', '$3.50 per lot', '24/5', '$100,000', 'Deepest tier', 'Custom', 'Dedicated', 'VPS &amp; API'].every((t) => acct.includes(t)), acct.slice(0, 120));

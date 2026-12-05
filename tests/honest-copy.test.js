@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 사이트 문구 = 사실만 (2026-12-05 사장님 "화면 정리 진행해" — 월가 펀드매니저 시점 감사 결과).
 // 근거가 저장소에 없는 주장, 실제와 다른 숫자, 없는 기능을 가리키는 버튼은 손님 화면에 나오면 안 된다.
-//   (상패 · 랜딩 계좌 등급 Standard/Raw ECN/Pro 는 사장님 결정으로 유지 — 2026-12-05 "상패 빼지마 · 프로 십만불 그대로 둬". 여기서 감시하지 않는다.)
+//   (상패 · 랜딩 계좌 등급 Standard/Raw ECN/Pro · 홈 #trust 구역 문구는 사장님 결정으로 유지 — 2026-12-05 "상패 빼지마 · 프로 십만불 그대로 둬 · 전에 있던걸로 돌려놔". 여기서 감시하지 않는다.)
 //   · 은행 분리 보관 · 독립 감사 · 마이너스 잔고 보호(위험고지와 모순) · No dealing desk(B-Book)
 //   · IB $8 / 매주 자동 지급(실제 $5 · 요청 후 승인) · 출금 24시간(실제 1~3영업일) · 60초 가입(실제 5단계)
 //   · 데모(없음)
@@ -29,7 +29,8 @@ const BANNED = [
 let pass = 0, fail = 0;
 const ok = (name, cond, info) => { if (cond) { pass++; console.log('  ✅ ' + name); } else { fail++; console.log('  ❌ ' + name + (info ? '  ↳ ' + info : '')); } };
 for (const f of PAGES) {
-  const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  let s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (f === 'fx.html') s = s.replace(/<section class="state" id="trust">[\s\S]*?<\/section>/, '');   // 사장님 결정으로 유지된 구역
   const hits = BANNED.filter(([re]) => re.test(s)).map(([, n]) => n);
   ok(f + ': 근거 없는·틀린 문구 없음', hits.length === 0, hits.join(' · '));
 }
