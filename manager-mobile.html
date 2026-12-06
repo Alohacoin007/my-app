@@ -1825,6 +1825,17 @@
       toast('Signed in ✓ — checking admin'); pullAdminAuth(); setTimeout(pullAdminAuth,900);
     },function(){ toast('Login error',true); });
   }
+  // 관리자 비밀번호 재설정 (2026-12-06 사장님 "여기 로그인이 안되니 잘 고쳐줘"): 메일의 링크 → login.html 의 새 비밀번호 화면.
+  // 새 비밀번호를 정한 뒤 여기서 그 비밀번호로 Sign in. 비밀번호는 어디에도 저장하지 않는다. 계약: tests/manager-forgot.test.js
+  function adminForgot(){
+    var email=(val('adminEmail')||'').trim();
+    if(!email){ toast('Enter the admin email first',true); return; }
+    toast('Sending reset email…');
+    AlpexaSync.db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname.replace(/[^\/]*$/,'login.html')}).then(function(r){
+      if(r&&r.error){ toast('Could not send: '+r.error.message,true); return; }
+      toast('Reset email sent — open the link in your inbox, set a new password, then sign in here');
+    },function(){ toast('Could not send the reset email',true); });
+  }
   function adminSignOut(){
     if(!confirm('Sign the back office out of the admin account?')) return;
     AlpexaSync.db.auth.signOut().then(function(){ ADMIN_AUTH={loaded:true,email:null,uid:null,isAdmin:false}; toast('Signed out'); render(); },function(){});
@@ -1843,6 +1854,7 @@
           '<input class="in" id="adminEmail" placeholder="admin email" autocomplete="off" spellcheck="false">'+
           '<input class="in" id="adminPw" type="password" placeholder="password" style="margin-top:6px">'+
           '<button class="save" id="adminIn" style="margin-top:6px;width:100%">Sign in</button>'+
+          '<button class="save ghost" id="adminForgot" style="margin-top:6px;width:100%">Forgot password?</button>'+
           '<div class="hint">Establishes the Supabase admin session this back office uses. PIN still gates local access; RLS is still open so nothing changes yet.</div>'
       )+'</div>';
     var halted=(CONTROLS&&CONTROLS.trading_halt==='1');
@@ -2014,6 +2026,7 @@
     if(g=document.getElementById('kycToggle'))g.onclick=function(){var k=(CONTROLS&&CONTROLS.kyc)||'pending';setControl('kyc',k==='verified'?'pending':'verified');render();};
     if(g=document.getElementById('rgSave'))g.onclick=function(){var st=getJSON('alpexaSettings',{});st.depositLimit=parseFloat(val('rgDep'))||0;st.lossLimit=parseFloat(val('rgLoss'))||0;var d=parseFloat(val('rgSE'))||0;st.selfExcludeUntil=d>0?Date.now()+d*86400000:0;setJSON('alpexaSettings',st);flash(g,'Saved ✓');render();};
     if(g=document.getElementById('adminIn'))g.onclick=function(){adminSignIn();};
+    if(g=document.getElementById('adminForgot'))g.onclick=function(){adminForgot();};
     if(g=document.getElementById('adminOut'))g.onclick=function(){adminSignOut();};
     if(g=document.getElementById('saveLimits'))g.onclick=function(){setControl('maxBet',val('cfgMaxBet'));setControl('maxDeposit',val('cfgMaxDep'));setControl('maxWithdraw',val('cfgMaxWd'));flash(g);};
     if(g=document.getElementById('saveMargin'))g.onclick=function(){setControl('margin',val('cfgMargin'));flash(g);};
