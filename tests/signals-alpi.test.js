@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 알피 페이지의 흑백 알피 (2026-12-06 사장님 시안 승인 "알피 푸터 진행해" → "여기 옆에 붙이면 안돼?" = "Alpi can be wrong" 경고 구역 오른쪽).
-// 계약: 상패와 같은 흰 선(currentColor)만 · 색 없음 · 경고 구역 오른쪽(글과 안 겹침) · 고개 좌↔우 7초 반복(머리 기울기 + 얼굴 이동 + 깜빡임)
+// 계약: 상패와 같은 흰 선(currentColor)만 · 색 없음 · PC = 제목 오른쪽 빈 칸의 한가운데(좌우 간격 같음 · 위아래 글 덩어리 가운데 — 2026-12-06 "너무 오른쪽 — 균형") · 좁은 화면 = 글 아래 왼쪽 · 고개 좌↔우 7초 반복(머리 기울기 + 얼굴 이동 + 깜빡임)
 //       · 움직임 줄이기 설정이면 정지 · 장식(aria-hidden · 클릭 통과) · 가로 스크롤 없음 · 푸터는 다른 페이지와 같다(site-shell).
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'signals.html'), 'utf8');
@@ -29,15 +29,15 @@ else (async () => {
   await new Promise((z) => server.listen(0, z));
   const b = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   try {
-    for (const [vw, vh, mob] of [[1280, 800, false], [390, 844, true]]) {
+    for (const [vw, vh, mob] of [[1920, 1000, false], [1440, 900, false], [1280, 800, false], [390, 844, true]]) {
       const p = await b.newPage({ viewport: { width: vw, height: vh }, isMobile: mob }); const errs = []; p.on('pageerror', (e) => errs.push(String(e.message).slice(0, 100)));
       await p.route((u) => !/^http:\/\/localhost/.test(String(u)), (r) => r.abort());
       await p.goto(`http://localhost:${server.address().port}/signals.html`, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(400);
       const m = await p.evaluate(() => { const f = document.querySelector('section.risk').getBoundingClientRect(), s = document.querySelector('.risk-alpi svg'), r = s.getBoundingClientRect(), txt = (sel) => { const rg = document.createRange(); rg.selectNodeContents(document.querySelector(sel)); return rg.getBoundingClientRect(); }, tx = txt('section.risk p'), h2 = txt('section.risk h2');   // 글자가 실제로 차지하는 폭 (블록 상자 말고)
         const face = document.querySelector('.risk-alpi .face'), at = (t) => { document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; }); const e = face.getBoundingClientRect(); return Math.round(e.left + e.width / 2); };
         const L = at(2000), C = at(0), R = at(5000);
-        return { w: Math.round(r.width), right: Math.round(f.right - r.right), inSec: r.top >= f.top && r.bottom <= f.bottom, clear: r.left >= Math.max(tx.right, h2.right) || r.top >= tx.bottom, color: getComputedStyle(s).color, L, C, R, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
-      ok(`@${vw}: 경고 구역 오른쪽 · 흰색 · 폭 ${mob ? 110 : 210}px · 글과 안 겹침 · 가로 스크롤 없음 · 에러 0`, m.w === (mob ? 110 : 210) && m.right <= 70 && m.inSec && m.clear && m.color === 'rgb(255, 255, 255)' && m.overflow <= 0 && errs.length === 0, JSON.stringify({ m, errs }));
+        return { w: Math.round(r.width), right: Math.round(f.right - r.right), inSec: r.top >= f.top && r.bottom <= f.bottom, clear: r.left >= Math.max(tx.right, h2.right) || r.top >= tx.bottom, gapL: r.left - Math.max(tx.right, h2.right), gapR: (f.right - parseFloat(getComputedStyle(document.querySelector('section.risk')).paddingRight)) - r.right, dy: Math.abs((r.top + r.bottom) / 2 - (h2.top + tx.bottom) / 2), below: r.top >= tx.bottom, leftAl: Math.abs(r.left - h2.left) <= 30, color: getComputedStyle(s).color, L, C, R, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+      ok(`@${vw}: ${mob ? '글 아래 왼쪽 · 폭 110px' : '빈 칸 한가운데(좌우 간격 ±24px · 위아래 ±24px) · 폭 220px'} · 흰색 · 글과 안 겹침 · 가로 스크롤 없음 · 에러 0`, m.w === (mob ? 110 : 220) && m.inSec && m.clear && (mob ? (m.below && m.leftAl) : (Math.abs(m.gapL - m.gapR) <= 24 && m.dy <= 24 && m.gapL >= 80)) && m.color === 'rgb(255, 255, 255)' && m.overflow <= 0 && errs.length === 0, JSON.stringify({ m, errs }));
       ok(`@${vw}: 고개 — 왼쪽(2초) < 정면(0초) < 오른쪽(5초)`, m.L < m.C - 3 && m.R > m.C + 3, JSON.stringify({ L: m.L, C: m.C, R: m.R }));
       await p.close();
     }
