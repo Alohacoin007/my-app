@@ -513,9 +513,17 @@ const fmt = (v) => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2).replace(/
   const js = await page.locator('.sheet').innerText().catch(() => '');
   ok('PAMM Join(Beta) → 금액 시트: 기본 = 최소 $250.00 · FX balance 표시 · CTA Invest $250.00', /Join Beta/.test(js) && /\$250\.00/.test(js) && /FX balance/.test(js) && /Invest \$250\.00/.test(js), js.replace(/\n/g, ' ').slice(0, 200));
   await page.locator('.sheet .chips span').nth(1).click(); await page.waitForTimeout(80);   // $500 chip (칩 = 250 · 500 · 1000)
+  ok('PAMM 금액: 칩 $500 → 입력칸도 500 (2026-12-06 직접 입력)', (await page.locator('#pamtIn').inputValue()) === '500');
+  // 2026-12-06 사장님 "+ 누르고 있어야 해 · 타입도 가능하게": 금액 직접 입력 — 키보드 유지(포커스) · 큰 금액 · 버튼이 제자리에서 바뀐다
+  await page.locator('#pamtIn').fill('100'); await page.waitForTimeout(60);
+  const lo = await page.evaluate(() => ({ foc: document.activeElement && document.activeElement.id, na: document.querySelector('.sheet .cta').classList.contains('na'), big: document.querySelector('.sheet .amt').firstChild.nodeValue, cta: document.querySelector('.sheet .cta').textContent }));
+  ok('PAMM 금액 타이핑 $100 (최소 $250 미만) → 버튼 비활성 · 큰 금액 $100.00 · 입력칸 포커스 유지', lo.foc === 'pamtIn' && lo.na && lo.big === '$100.00' && lo.cta === 'Invest $100.00', JSON.stringify(lo));
+  await page.locator('#pamtIn').fill('1234.5'); await page.waitForTimeout(60);
+  const hi = await page.evaluate(() => ({ foc: document.activeElement && document.activeElement.id, na: document.querySelector('.sheet .cta').classList.contains('na'), cta: document.querySelector('.sheet .cta').textContent, on: document.querySelectorAll('.sheet .chips span.on').length }));
+  ok('PAMM 금액 타이핑 $1,234.50 → 버튼 활성 "Invest $1,234.50" · 칩 선택 해제 · 포커스 유지', hi.foc === 'pamtIn' && !hi.na && hi.cta === 'Invest $1,234.50' && hi.on === 0, JSON.stringify(hi));
   await page.locator('.sheet .cta').click(); await page.waitForTimeout(350);
   const pj = await page.evaluate(() => (window.__rpcLog || []).filter(x => x.name === 'pamm_join'));
-  ok('Invest → pamm_join(ref pamm-FX-900001-…, fund FX-900001, usd 500) 1회', pj.length === 1 && /^pamm-FX-900001-\d+$/.test(pj[0].args.p_ref) && pj[0].args.p_fund === 'FX-900001' && pj[0].args.p_usd === 500, JSON.stringify(pj.map(c => c.args)));
+  ok('Invest → pamm_join(ref pamm-FX-900001-…, fund FX-900001, usd 1234.5 = 입력한 금액) 1회', pj.length === 1 && /^pamm-FX-900001-\d+$/.test(pj[0].args.p_ref) && pj[0].args.p_fund === 'FX-900001' && pj[0].args.p_usd === 1234.5, JSON.stringify(pj.map(c => c.args)));
   await page.locator('.srow[data-act="sheet:pamm"]').click(); await page.waitForTimeout(250);
   await page.locator('.pf .r3 div.out').first().click(); await page.waitForTimeout(150);
   const rs = await page.locator('.sheet').innerText().catch(() => '');

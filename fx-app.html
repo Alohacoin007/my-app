@@ -136,6 +136,8 @@ function rhToLogin(q){ try{ sessionStorage.setItem("alpexa.dest2","fx-rh"); }cat
   .lots b { padding: 8px 14px; font-size: 17px; line-height: 1; font-weight: 600; color: var(--dim); background: var(--surface); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .lots b:active { background: var(--line); color: var(--text); }
   .lots span { padding: 7px 12px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .lots input.pamt { width: 9ch; padding: 7px 6px; font-size: 16px; font-weight: 700; text-align: center; border: 0; background: transparent; color: var(--text); outline: none; font-variant-numeric: tabular-nums; }   /* 16px = iOS 확대 방지 */
+  .lots input.pamt:focus { background: var(--surface); }
   .hd .lots { justify-self: start; }
   .lots small { font-size: 11px; color: var(--mute); font-weight: 600; margin-left: 6px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -766,6 +768,12 @@ var DEP_USDT='0x6B1c8941698Affc56757eF9Be1723Ec43F720966';                      
 function depRef(){ var m=me(); return m&&m.custId?'ALPX-'+String(m.custId).toUpperCase():'ALPX-PENDING'; }
 function withdrawable(){ var c=S.cash; if(c==null) return null; return Math.max(0, Math.min(c, c+floating()-usedMargin())); }   // 표시용 상한(자유증거금 ≤ 현금). 진짜 관문은 서버 트리거.
 function xToLabel(k){ return k==='sports'?'Sports':'Crypto'; }
+// 펀드 참여·회수 버튼 상태 (그리기 · 타이핑 제자리 갱신 공용 — 규칙은 예전 그대로: 잔고 초과 · 지분 초과 · 0 이하 · 최소 미만 · 비활성 → 비활성)
+function pammCta(isJoin, fa, fnd){ var mine=fnd.mine, minJ=+fnd.min_join||0, maxR=mine&&mine.value!=null?+mine.value:0;
+  var over = isJoin ? (S.cash!=null&&S.amt>S.cash) : (S.amt>maxR+0.005), all=Math.abs(S.amt-maxR)<0.005;
+  return { na: over||S.amt<=0||(isJoin&&(S.amt<minJ||fnd.status!=='active')),
+    act: isJoin?'pjoin:'+fa:'pleave:'+fa+':'+(all?'all':'amt'),
+    label: S.busy?'Working…':(isJoin?'Invest '+fmtMoney(S.amt):(all?'Redeem all':'Redeem '+fmtMoney(S.amt))) }; }
 function fundCta(){ if(S.busy) return 'Working…'; var a=S.amt>0?fmtMoney(S.amt):'';
   if(S.sheet==='deposit') return a?'I’ve sent '+a:'I’ve sent the money';
   if(S.sheet==='withdraw') return a?'Request '+a+' withdrawal':'Request withdrawal';
@@ -1294,14 +1302,14 @@ function sheetHtml(){
     var isJoin=S.sheet.indexOf('pjoin:')===0, fa=S.sheet.slice(isJoin?6:7), fnd=pammFund(fa); if(!fnd) return '';
     var mine=fnd.mine, minJ=+fnd.min_join||0, maxR=mine&&mine.value!=null?+mine.value:0;
     var chips = isJoin ? [minJ||100, 250, 500, 1000].filter(function(x,i,a){return a.indexOf(x)===i;}) : [Math.round(maxR*0.25), Math.round(maxR*0.5), Math.round(maxR)].filter(function(x){return x>0;});
-    var over = isJoin ? (S.cash!=null&&S.amt>S.cash) : (S.amt>maxR+0.005);
+    var pc=pammCta(isJoin, fa, fnd);
     inner='<div class="sttl">'+(isJoin?(mine?'Add to ':'Join ')+esc(fnd.name):'Redeem from '+esc(fnd.name))+'<span class="x" data-act="sheet:">✕</span></div>'+
       '<div class="amt">'+fmtMoney(S.amt)+'<small>'+(isJoin?('min '+fmtMoney(minJ)+(S.cash!=null?' · FX balance '+fmtMoney(S.cash):'')):'your stake '+fmtMoney(maxR)+(fnd.nav_trade!=null?' · NAV '+(+fnd.nav_trade).toFixed(4):''))+'</small></div>'+
-      '<div class="lotrow" style="justify-content:center"><div class="lots"><b data-act="amt:-">−</b><span>'+fmtMoney(S.amt)+'</span><b data-act="amt:+">+</b></div></div>'+
+      '<div class="lotrow" style="justify-content:center"><div class="lots"><b data-act="amt:-">−</b><input class="pamt mono" id="pamtIn" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount (USD)" placeholder="0" value="'+(S.amt>0?String(S.amt):'')+'"><b data-act="amt:+">+</b></div></div>'+   /* 2026-12-06 사장님 "타입도 가능하게" — 금액 직접 입력 (± · 칩은 그대로) */
       '<div class="chips">'+chips.map(function(c){ return '<span class="'+(Math.abs(S.amt-c)<0.005?'on':'')+'" data-act="amt:'+c+'">'+(isJoin?fmtMoney(c):(c===Math.round(maxR)?'All':fmtMoney(c)))+'</span>'; }).join('')+'</div>'+
       (fnd.status!=='active'&&isJoin ? '<div class="body">This fund is not accepting new money.</div>' : '')+
       '<div class="body" style="padding-top:0">'+(isJoin?'Perf. fee '+(+fnd.perf_fee_pct||0)+'% on gains above your high-water mark. Joins and redemptions settle when the fund has no open positions.':'Redeems at the fund NAV. If the fund has open positions, it settles after rollover.')+'</div>'+
-      '<div class="cta'+(over||S.amt<=0||(isJoin&&(S.amt<minJ||fnd.status!=='active'))?' na':'')+'" style="margin-top:4px;'+((over||S.amt<=0||(isJoin&&(S.amt<minJ||fnd.status!=='active')))?'opacity:.45;pointer-events:none':'')+'" data-act="'+(isJoin?'pjoin:'+fa:'pleave:'+fa+':'+(Math.abs(S.amt-maxR)<0.005?'all':'amt'))+'">'+(S.busy?'Working…':(isJoin?'Invest '+fmtMoney(S.amt):(Math.abs(S.amt-maxR)<0.005?'Redeem all':'Redeem '+fmtMoney(S.amt))))+'</div>'+
+      '<div class="cta'+(pc.na?' na':'')+'" style="margin-top:4px;'+(pc.na?'opacity:.45;pointer-events:none':'')+'" data-act="'+pc.act+'">'+pc.label+'</div>'+
       '<div class="acts" style="margin-top:0;grid-template-columns:1fr"><div data-act="sheet:">Cancel</div></div>';
   }
   return '<div class="dim" data-act="sheet:"></div><div class="sheet'+(S.sheet==='pair'?' tall':'')+'">'+'<div class="grip"></div>'+inner+'</div>';
@@ -1384,7 +1392,8 @@ function act(a){
   else if(k==='clearsltp'){ doModify(parts[1], parts[2], 0, 0); return; }
   else if(k==='msl'||k==='mtp'){ var ms=stepOf(S.mSym); var cv=(k==='msl'?S.mSl:S.mTp)||(k==='msl'?defSL(S.mSym,S.mRef,S.mSide):defTP(S.mSym,S.mRef,S.mSide));
     cv=+Math.max(tickOf(S.mSym), cv+(v==='+'?ms:-ms)).toFixed(digitsOf(S.mSym)); if(k==='msl') S.mSl=cv; else S.mTp=cv; }
-  else if(k==='amt'){ if(v==='+'||v==='-'){ S.amt=Math.max(0, Math.round((S.amt+(v==='+'?50:-50))*100)/100); } else S.amt=+v||0; }
+  else if(k==='amt'){ if(v==='+'||v==='-'){ S.amt=Math.max(0, Math.round((S.amt+(v==='+'?50:-50))*100)/100); } else S.amt=+v||0;
+    render(true); var pi=document.getElementById('pamtIn'); if(pi&&document.activeElement!==pi) pi.value=S.amt>0?String(S.amt):''; return; }
   else if(k==='pjoin'){ doPamm('join', v, S.amt, null); return; }
   else if(k==='pleave'){ var fd=pammFund(parts[1]); if(!fd||!fd.mine) return; var u = parts[2]==='all' ? null : Math.min(+fd.mine.units, S.amt/(+fd.nav_trade||+fd.nav||1)); doPamm('leave', parts[1], S.amt, u); return; }
   else if(k==='toast'){ toast(v); return; }
@@ -1452,7 +1461,14 @@ document.addEventListener('click', function(e){ var el=e.target.closest('[data-a
 })();
 // search input (pair sheet): patch the list only — a full render would drop focus mid-typing
 document.addEventListener('input', function(e){ if(e.target&&e.target.id==='pq'){ S.q=e.target.value; var pl=document.querySelector('.sheet .plist'); if(pl) pl.innerHTML=pairList(); }
-  if(e.target&&e.target.id==='amtIn'){ S.amt=Math.max(0, Math.round((parseFloat(String(e.target.value).replace(/[^0-9.]/g,''))||0)*100)/100); var c=document.querySelector('.sheet .cta[data-act^="fund:"]'); if(c) c.textContent=fundCta(); } });   // 금액 입력: 포커스 유지 위해 CTA 글자만 제자리 갱신
+  if(e.target&&e.target.id==='amtIn'){ S.amt=Math.max(0, Math.round((parseFloat(String(e.target.value).replace(/[^0-9.]/g,''))||0)*100)/100); var c=document.querySelector('.sheet .cta[data-act^="fund:"]'); if(c) c.textContent=fundCta(); }
+  if(e.target&&e.target.id==='pamtIn'){ S.amt=Math.max(0, Math.round((parseFloat(String(e.target.value).replace(/[^0-9.]/g,''))||0)*100)/100); pammPatch(); } });
+// 펀드 금액 타이핑 중 제자리 갱신 (전체 다시 그리면 키보드가 내려간다)
+function pammPatch(){ var sh=String(S.sheet||''), isJoin=sh.indexOf('pjoin:')===0; if(!isJoin&&sh.indexOf('pleave:')!==0) return;
+  var fa=sh.slice(isJoin?6:7), fnd=pammFund(fa); if(!fnd) return; var pc=pammCta(isJoin, fa, fnd);
+  var big=document.querySelector('.sheet .amt'); if(big&&big.firstChild&&big.firstChild.nodeType===3) big.firstChild.nodeValue=fmtMoney(S.amt);
+  document.querySelectorAll('.sheet .chips span[data-act^="amt:"]').forEach(function(x){ x.classList.toggle('on', Math.abs(S.amt-(+x.getAttribute('data-act').slice(4)))<0.005); });
+  var c=document.querySelector('.sheet .cta[data-act^="pjoin:"], .sheet .cta[data-act^="pleave:"]'); if(c){ c.classList.toggle('na', pc.na); c.style.opacity=pc.na?'.45':''; c.style.pointerEvents=pc.na?'none':''; c.setAttribute('data-act', pc.act); c.textContent=pc.label; } }   // 금액 입력: 포커스 유지 위해 CTA 글자만 제자리 갱신
 // chart scrub (touch / mouse)
 function scrubAt(x){ var ch=document.getElementById('chart'); var svg=ch&&ch.querySelector('svg'); if(!svg) return; var n=+svg.getAttribute('data-n')||0; var r=svg.getBoundingClientRect(); var f=(x-r.left)/(r.width*(+svg.getAttribute('data-pw')||1)); var i=svg.getAttribute('data-mode')==='candle'?Math.floor(f*n):Math.round(f*(n-1)); S.scrub=Math.max(0,Math.min(n-1,i)); render(); }
 document.addEventListener('pointerdown', function(e){ if(e.target.closest('#chart')) scrubAt(e.clientX); });
