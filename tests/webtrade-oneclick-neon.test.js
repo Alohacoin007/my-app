@@ -12,7 +12,7 @@
 //
 // 2026-12-07 (사장님 시안 승인 "B안 + 색 2로 진행해"): 방향 스킨을 없애고 **SELL 항상 빨강 · BUY 항상 파랑**으로 바꿨다
 // ("색깔도 좀 이상해" — 내리면 BUY 까지 빨갛게 보였다). 한 장의 카드 · 테두리 없음 · 반투명 구분선 · 흰 볼륨 칸은 그대로.
-// 크기(256×88)·화살표 버튼의 계약은 tests/webtrade-oneclick-size.test.js.
+// 크기(228×78)·화살표 버튼의 계약은 tests/webtrade-oneclick-size.test.js.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -59,8 +59,8 @@ if (/border-radius:9px/.test(src))
   bad('the old rounded-pill radius exception must be gone (rectangle — .obox * zeroes radii)');
 if (!/\.obox \.oc-spr\{[^}]*left:50%;[^}]*transform:translate\(-50%,-50%\)[^}]*\}/.test(src))
   bad('spread tag must sit dead-centre on the seam between the two prices');
-if (!/\.obox \.oc-spr\{[^}]*top:58px;[^}]*\}/.test(src))
-  bad('spread tag must be vertically centred in the price row (top 58px of the 88px box)');
+if (!/\.obox \.oc-spr\{[^}]*top:51px;[^}]*\}/.test(src))
+  bad('spread tag must be vertically centred in the price row (top 51px of the 78px box)');
 if (!/className="oc-spr"/.test(src)) bad('the spread tag element must render inside .obox');
 if (!/parseFloat\(fmtPx\(symbol,m\.ask\)\)-parseFloat\(fmtPx\(symbol,m\.bid\)\)/.test(src))
   bad('spread tag must derive from the DISPLAYED bid/ask exactly like the MW row');

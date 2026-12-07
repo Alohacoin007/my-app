@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// 웹트레이더 원클릭 패널 = B안 크기 + 색 2 (2026-12-07 사장님 시안 승인 "B안 + 색 2로 진행해").
+// 웹트레이더 원클릭 패널 = **A안 크기** + 색 2 (2026-12-07 사장님 시안 승인 "B안 + 색 2로 진행해" → 실제 화면을 보고 "원클릭이 너무 커 · A안으로 사이즈 줄여줘봐").
 //
 // 사장님 말: "볼륨을 올리는 화살표 사용이 불편하고 숫자들이 잘 안 보여" · "색깔도 좀 이상해".
-//   · 크기: 190×64 → **256×88** (+35%). 큰 숫자 22 → 31px · 랏 12 → 16px · SELL/BUY 13 → 17px.
-//   · 볼륨 화살표: 흰 칸 안의 9px 삼각형(누르는 폭 14px) → **칸 전체 높이의 회색 버튼**(26×28px 이상 · 14px 삼각형).
+//   · 크기: 190×64 → **228×78** (+20%). 큰 숫자 22 → 27px · 랏 12 → 14px · SELL/BUY 13 → 15px. (B안 256×88 은 차트를 너무 가려 되돌렸다.)
+//   · 볼륨 화살표: 흰 칸 안의 9px 삼각형(누르는 폭 14px) → **칸 전체 높이의 회색 버튼**(22×24px · 12px 삼각형).
 //   · 색: 패널 전체가 틱을 따라 빨강/파랑으로 바뀌던 것(내리면 BUY 도 빨강) → **SELL 은 항상 빨강 · BUY 는 항상 파랑**.
 //     틱 방향 표시(.obox.tick-up/down)는 없앤다 — 한 화면에 색 규칙은 하나.
 // 그대로인 것: 주문 흐름(send · 슬리피지 · busy 잠금) · 세션/증거금 잠금(oc-closed) · 스프레드 표식 식 · 길게 누르면 빨라지는 랏 조절.
@@ -16,7 +16,7 @@ let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅' : '❌'} ${n}${!c && x !== undefined ? '  ↳ ' + (typeof x === 'string' ? x : JSON.stringify(x)) : ''}`); };
 
 // ── 1) 정적 ──
-ok('패널 256×88 · 바깥 테두리 없음 · 중립 카본 바탕', /\.obox\{[^}]*width:256px;height:88px[^}]*border:none;box-shadow[^}]*background:linear-gradient\(to bottom,#15171c 0%,#0b0d11 100%\)/.test(src));
+ok('패널 228×78 · 바깥 테두리 없음 · 중립 카본 바탕', /\.obox\{[^}]*width:228px;height:78px[^}]*border:none;box-shadow[^}]*background:linear-gradient\(to bottom,#15171c 0%,#0b0d11 100%\)/.test(src));
 ok('SELL 빨강 · BUY 파랑 고정 스킨', /\.oc-sell\{background:linear-gradient\(to bottom,#d0342c 0%,#8a1a16 100%\)\}/.test(src) && /\.oc-buy\{background:linear-gradient\(to bottom,#1a5fd8 0%,#0a3690 100%\)\}/.test(src));
 ok('틱 방향 스킨은 없다 (.obox.tick-up/down CSS · paint 호출 0)', !/\.obox\.tick-(up|down)/.test(src) && !/paint\(oboxEl/.test(src));
 ok('Market Watch 표의 틱 색은 그대로 (다른 기능)', /\.mwt td\.tick-up,\.mwt td\.text-up\{color:#00ff00 !important/.test(src));
@@ -58,10 +58,10 @@ else (async () => {
           pe: cs(cells[0]).pointerEvents, op: cs(cells[0]).opacity };
       }; return { p1: one('p1'), p2: one('p2'), p3: one('p3') }; });
     const p = M.p1;
-    ok('그려진 크기 256×88 · 윗줄 28px · 가격 줄 60px', p.w === 256 && p.h === 88 && p.topH === 28 && Math.round(p.priceH) === 60, [p.w, p.h, p.topH, p.priceH]);
-    ok('큰 숫자 31px · 앞자리/위첨자 14px · SELL/BUY 17px', p.bg === 31 && p.sm === 14 && p.fr === 14 && p.lbl === 17, [p.bg, p.sm, p.fr, p.lbl]);
-    ok('볼륨 화살표 = 칸 전체 높이 버튼 (폭 26px 이상 · 높이 27px 이상 · 삼각형 14px) · 칸 밖으로 안 나감', p.dn[0] >= 26 && p.up[0] >= 26 && p.dn[1] >= 27 && p.up[1] >= 27 && p.dn[2] === 14 && p.up[2] === 14 && p.upIn, [p.dn, p.up]);
-    ok('랏 숫자 16px · 화살표와 겹치지 않음 · "0.10" 안 잘림', p.inp[0] === 16 && p.inp[3] && p.inp[2] <= p.inp[1], p.inp);
+    ok('그려진 크기 228×78 · 윗줄 24px · 가격 줄 54px', p.w === 228 && p.h === 78 && p.topH === 24 && Math.round(p.priceH) === 54, [p.w, p.h, p.topH, p.priceH]);
+    ok('큰 숫자 27px · 앞자리/위첨자 12.5px · SELL/BUY 15px', p.bg === 27 && p.sm === 12.5 && p.fr === 12.5 && p.lbl === 15, [p.bg, p.sm, p.fr, p.lbl]);
+    ok('볼륨 화살표 = 칸 전체 높이 버튼 (폭 22px 이상 · 높이 23px 이상 · 삼각형 12px) · 칸 밖으로 안 나감', p.dn[0] >= 22 && p.up[0] >= 22 && p.dn[1] >= 23 && p.up[1] >= 23 && p.dn[2] === 12 && p.up[2] === 12 && p.upIn, [p.dn, p.up]);
+    ok('랏 숫자 14px · 화살표와 겹치지 않음 · "0.10" 안 잘림', p.inp[0] === 14 && p.inp[3] && p.inp[2] <= p.inp[1], p.inp);
     ok('랏 "100.00" 도 안 잘린다', M.p2.inp[2] <= M.p2.inp[1], M.p2.inp);
     ok('SELL·BUY 칸 폭이 같다 (대칭)', Math.abs(p.cellW[0] - p.cellW[1]) <= 1, p.cellW);
     ok('가격이 칸 안에 들어간다 — FX(1.08290) 좌우 여백 8px 이상', p.fit.every((f) => f[0] >= 8 && f[1] >= 8), p.fit);
@@ -69,7 +69,7 @@ else (async () => {
     const red = /rgb\(208, 52, 44\)/, blue = /rgb\(26, 95, 216\)/;
     ok('색: SELL 쪽(라벨·가격) 빨강 · BUY 쪽 파랑', red.test(p.sellBg) && red.test(p.sellLbl) && blue.test(p.buyBg) && blue.test(p.buyLbl), [p.sellBg.slice(0, 60), p.buyBg.slice(0, 60)]);
     ok('색은 틱과 무관: tick-up / tick-down 클래스가 붙어도 같은 색 · 바탕도 그대로', red.test(M.p2.sellBg) && blue.test(M.p2.buyBg) && red.test(M.p3.sellBg) && blue.test(M.p3.buyBg) && M.p2.shell === p.shell && M.p3.shell === p.shell, [M.p2.shell.slice(0, 50)]);
-    ok('스프레드 표식: 두 가격 사이 정중앙 (가로 128 · 세로 = 가격 줄 가운데 58)', Math.abs(p.spr[0] - 128) <= 1 && Math.abs(p.spr[1] - 58) <= 1 && p.spr[2] === 11.5, p.spr);
+    ok('스프레드 표식: 두 가격 사이 정중앙 (가로 114 · 세로 = 가격 줄 가운데 51)', Math.abs(p.spr[0] - 114) <= 1 && Math.abs(p.spr[1] - 51) <= 1 && p.spr[2] === 10.5, p.spr);
     ok('장 마감·증거금 잠금(oc-closed)은 그대로: 눌리지 않고 흐리게', M.p3.pe === 'none' && M.p3.op === '0.4', [M.p3.pe, M.p3.op]);
   } catch (e) { fail++; console.log('  ❌ 실브라우저 실행 오류  ↳ ' + String(e && e.message || e).slice(0, 300)); }
   if (browser) await browser.close();
