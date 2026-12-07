@@ -5,7 +5,7 @@
 //   "디자인이 맘에 안 들어 · 우리 웹사이트 컨셉 느낌으로 다시" → 밑줄 링크 시안은 "버튼 형식으로 다시" → 버튼 A.
 // 계약:
 //   · 디자인: 검정(#0a0a0b) 바탕 · 가는 선 테두리 · Inter 가는 큰 글씨 · 라임 점 하나 · 각진 모서리
-//             · 버튼은 채운 색 없이 **테두리만**: 실행 = 흰 테두리 · 취소 = 옅은 테두리 (같은 크기 · 왼쪽이 실행).
+//             · 버튼은 채운 색 없이 **흰 테두리만** — 실행·취소 둘 다 같은 흰 선 (사장님 "버튼 테두리에 색깔 넣지 말고 그냥 흰색으로") · 같은 크기 · 왼쪽이 실행.
 //   · 범위: 터미널의 브라우저 기본 확인 창 2곳(전체 청산 · 로그아웃)과 알림 창 전부.
 //           펀드 투자/회수(PammTab — 돈을 입력하는 곳)와 차트 글자 입력은 이번 범위 밖 → 기본 창 그대로.
 //   · 동작은 기본 창과 같다: 실행 버튼에 초점 · Enter = 실행 · Esc/바깥 누르기/Cancel = 취소 · 한 번에 하나(나머지는 줄 선다).
@@ -67,7 +67,7 @@ else (async () => {
     ok('창: 대화 상자 역할 · 제목과 연결 · 화면 가운데 · 뒤를 어둡게 덮는다', m.role === 'dialog' && m.modal === 'true' && m.labelled && m.ov[0] === 'fixed' && m.ov[2] === 1280 && m.ov[3] === 800 && Math.abs(m.centre[0] - 640) <= 1 && Math.abs(m.centre[1] - 400) <= 1, m);
     ok('디자인: 검정 바탕 · 가는 선 테두리 · 각진 모서리 · Inter · 폭 460', m.bg === 'rgb(10, 10, 11)' && /^1px rgba\(255, 255, 255, 0\.16\)$/.test(m.border) && m.radius === '0px' && m.font === 'Inter' && m.w === 460, [m.bg, m.border, m.radius, m.font, m.w]);
     ok('글씨: 제목 34px 가는 굵기(300) 흰색 · 설명 회색 · 라임 점', m.h[0] === CONF.title && m.h[1] === '300' && m.h[2] === 34 && m.h[3] === 'rgb(255, 255, 255)' && m.p[1] === 'rgb(139, 139, 143)' && m.eb[0] === 'Close All' && m.eb[1] === 'rgb(205, 241, 56)', [m.h, m.p, m.eb]);
-    ok('버튼: 채운 색 없음 — 실행 = 흰 테두리 · 흰 글씨 / 취소 = 옅은 테두리 · 흰 글씨 — 같은 크기 · 각진 모서리 · 왼쪽이 실행', m.btn.length === 2 && m.btn[0][0] === 'Close 2 positions' && m.btn[0][1] === 'rgba(0, 0, 0, 0)' && m.btn[0][2] === 'rgb(255, 255, 255)' && m.btn[0][3] === 'rgb(255, 255, 255)' && m.btn[1][0] === 'Cancel' && m.btn[1][1] === 'rgba(0, 0, 0, 0)' && m.btn[1][2] === 'rgb(255, 255, 255)' && /rgba\(255, 255, 255, 0\.34\)/.test(m.btn[1][3]) && m.btn[0][4] === '0px' && m.btn[1][4] === '0px' && Math.abs(m.btn[0][5] - m.btn[1][5]) <= 1 && m.btn[0][6] === 48 && m.btn[0][7] < m.btn[1][7], m.btn);
+    ok('버튼: 채운 색 없음 · 실행·취소 둘 다 흰 테두리 · 흰 글씨 — 같은 크기 · 각진 모서리 · 왼쪽이 실행', m.btn.length === 2 && m.btn[0][0] === 'Close 2 positions' && m.btn[0][1] === 'rgba(0, 0, 0, 0)' && m.btn[0][2] === 'rgb(255, 255, 255)' && m.btn[0][3] === 'rgb(255, 255, 255)' && m.btn[1][0] === 'Cancel' && m.btn[1][1] === 'rgba(0, 0, 0, 0)' && m.btn[1][2] === 'rgb(255, 255, 255)' && m.btn[1][3] === 'rgb(255, 255, 255)' && m.btn[0][4] === '0px' && m.btn[1][4] === '0px' && Math.abs(m.btn[0][5] - m.btn[1][5]) <= 1 && m.btn[0][6] === 48 && m.btn[0][7] < m.btn[1][7], m.btn);
     ok('열리면 실행 버튼에 초점 · 가로 넘침 없음', m.focus && m.scrollW <= 1280, [m.focus, m.scrollW]);
     await page.keyboard.press('Enter'); await page.waitForTimeout(60);
     ok('Enter = 실행(true) · 창이 닫히고 초점이 원래 자리로', (await R()) === true && await page.evaluate(() => !document.querySelector('.wtd-ov') && document.activeElement === document.getElementById('opener')));
