@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Alpexa — IB 포털 화면 계약 (2026-11-30 사장님 "보안부터 진행해")
 // 서버 쪽 증명은 tests/agent-auth.test.js (PGlite). 이 파일은 화면이 그 서버 길**만** 쓰는지 본다.
-//   · agent.html: 테이블 직접 읽기/쓰기 0 · RPC 4개만(agent_login · agent_dashboard · agent_request_payout · agent_logout)
+//   · agent.html: 테이블 직접 읽기/쓰기 0 · RPC 6개만(agent_login · agent_dashboard · agent_request_payout · agent_logout · agent_request_link · agent_link_requests_mine)
 //                 · 브라우저 PIN 비교 0 · 옛 CODE|PIN 세션 저장 0 · 세션 토큰은 sessionStorage(탭별)
 //                 · 출금 신청은 버튼 한 번마다 새 키(p_ref) + busy 잠금 (더블클릭 = 1건)
 //   · signup.html: 추천 코드 확인 = agent_ref_valid RPC (agents 공개 읽기에 기대지 않음)
@@ -18,7 +18,8 @@ const js = (agent.match(/<script>[\s\S]*?<\/script>/g) || []).join('\n');
 const tables = js.match(/\.from\(\s*['"][a-z_]+['"]\s*\)/g) || [];
 ok('agent.html: 테이블 직접 읽기/쓰기 0 (.from(…) 없음)', tables.length === 0, tables);
 const rpcs = [...new Set((js.match(/\.rpc\(\s*['"]([a-z_]+)['"]/g) || []).map((s) => s.match(/['"]([a-z_]+)['"]/)[1]))].sort();
-ok('agent.html: RPC 는 agent_login · agent_dashboard · agent_request_payout · agent_logout 만', JSON.stringify(rpcs) === JSON.stringify(['agent_dashboard', 'agent_login', 'agent_logout', 'agent_request_payout']), rpcs);
+// 2026-12-06 (사장님 "아이비 포털에서도 고객아이디를 넣으면 링크되도록" → 권장안): 고객 연결 **요청** RPC 2개 추가 — 요청만 넣고 읽는다(연결은 관리자 승인). 계약: tests/agent-link-ui.test.js
+ok('agent.html: RPC 는 로그인·대시보드·출금 신청·로그아웃 + 고객 연결 요청 2개(agent_request_link · agent_link_requests_mine)만', JSON.stringify(rpcs) === JSON.stringify(['agent_dashboard', 'agent_link_requests_mine', 'agent_login', 'agent_logout', 'agent_request_link', 'agent_request_payout']), rpcs);
 ok('agent.html: 브라우저에서 PIN 을 비교하지 않는다 (a.pin · String(…pin) 없음)', !/\.pin\b|String\([^)]*pin/.test(js));
 ok('agent.html: 옛 CODE|PIN 세션 저장값을 만들지 않고 지운다', !/setItem\(\s*['"]alpexa\.agent['"]/.test(js) && /removeItem\(\s*['"]alpexa\.agent['"]\)/.test(js));
 ok('agent.html: 세션 토큰은 sessionStorage (탭별) · localStorage 안 씀', /sessionStorage\.setItem\(KEY/.test(js) && !/localStorage/.test(js));

@@ -83,6 +83,20 @@
   .cust .on::before{background:var(--accent)}.cust .off::before{background:#4a4a4f}
   .cust .off{color:var(--mute)}
   .cust b{font-weight:400;font-variant-numeric:tabular-nums;text-align:right}
+  /* 고객 연결 요청 (요청만 — 연결은 관리자 승인 뒤). 서버가 준비됐을 때만 보인다. */
+  .lreq{margin:64px var(--gut) 0;max-width:620px}
+  .lreq h3{font-size:22px;font-weight:400;letter-spacing:-.01em;margin:0}
+  .lreq p{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--mute)}
+  .lreq .fld{margin-top:22px}
+  .lreq .go{margin-top:26px}
+  .lreq .msg{margin-top:14px;font-size:14px;color:var(--mute);min-height:1.3em}
+  .lreq .rows{margin-top:26px;border-top:1px solid var(--line)}
+  .lreq .rows:empty{display:none}
+  .lreq .rows div{display:grid;grid-template-columns:1fr auto auto;gap:22px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line);font-size:16px}
+  .lreq .rows span{min-width:0;overflow-wrap:anywhere}
+  .lreq .rows small{color:var(--mute);font-size:14px}
+  .lreq .rows em{font-style:normal;font-size:13px;color:var(--mute)}
+  .lreq .rows em.ok{color:var(--accent)}
 
   .wd{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin:0 var(--gut);align-items:start}
   .wd .avail{border-top:1px solid var(--ink);padding-top:26px}
@@ -201,6 +215,16 @@
   <section class="sec dark">
     <div class="sec-head"><h2>Who joined through you.</h2><p>Active means they traded in the period you picked above.</p></div>
     <div class="cust" id="cust"></div>
+    <div class="lreq" id="lrBox" hidden>
+      <h3>Already working with a client?</h3>
+      <p>Enter their customer ID. Our team checks the request, then links the client to you.</p>
+      <form id="lrForm" novalidate>
+        <label class="fld">Customer ID<input id="lrCust" placeholder="P-1234" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></label>
+        <div class="go"><button class="link" type="submit" id="lrGo">Request link</button></div>
+        <p class="msg" id="lrMsg" role="status"></p>
+      </form>
+      <div class="rows" id="lrList"></div>
+    </div>
   </section>
 
   <!-- ④ 언제 받아? -->
@@ -299,7 +323,7 @@
       const { data, error } = await db.rpc('agent_dashboard', { p_token: t, p_from: fromOf(PERIOD) });
       if (error) { if (first) { view('login'); loginMsg('The partner portal is being updated. Please try again in a few minutes.'); } return; }
       if (!data || !data.ok) { setTok(null); view('login'); loginMsg(ERR.session); return; }
-      LAST = data; render(data); view('dash');
+      LAST = data; render(data); view('dash'); loadReqs();
       clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !busy) load(false); }, 30000);
     } catch (e) { if (first) { view('login'); loginMsg('Connection error. Please try again.'); } }
   }
@@ -375,6 +399,41 @@
       else msg((data && data.error) || 'Could not send the request.');
     } catch (err) { msg('Connection error. Please try again.'); }
     finally { busy = false; $('wGo').disabled = false; load(false); }
+  });
+
+  // ── 고객 연결 요청 (2026-12-06 사장님 "아이비 포털에서도 고객아이디를 넣으면 링크되도록" → 권장안: 요청 → 관리자 승인) ──
+  // 여기서는 **요청만** 넣는다. 커미션 귀속(agent_links)에 쓰는 것은 관리자 승인 RPC 뿐 — 번호를 찍어 남의 고객을 가져갈 수 없다.
+  // 서버 SQL(agent_link_requests.sql)이 아직 없으면 목록 RPC 가 실패하고, 칸은 숨긴 채로 둔다(누를 수 없는 버튼을 보여 주지 않는다).
+  const LRS = { pending: ['Waiting for review', ''], approved: ['Linked', 'ok'], rejected: ['Declined', ''] };
+  async function loadReqs() {
+    const t = tok(); if (!t || !db) return;
+    try {
+      const { data, error } = await db.rpc('agent_link_requests_mine', { p_token: t });
+      if (error || !data || !data.ok) return;
+      $('lrBox').hidden = false;
+      $('lrList').replaceChildren(...(data.requests || []).slice(0, 10).map((x) => {
+        const r = el('div'), s = el('span', null, x.cust_id), st = LRS[x.status] || [x.status || '', ''];
+        if (x.note) s.append(el('small', null, ' · ' + x.note));
+        r.append(s, el('small', null, x.created_at ? new Date(x.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''), el('em', st[1], st[0]));
+        return r; }));
+    } catch (e) {}
+  }
+  $('lrForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const msg = (m) => { $('lrMsg').textContent = m; };
+    const cust = $('lrCust').value.trim().toUpperCase();
+    if (!/^[A-Z]{1,4}-[0-9]{1,10}$/.test(cust)) return msg('Enter the customer ID. It looks like P-1234.');
+    busy = true; $('lrGo').disabled = true; msg('Sending…');
+    try {
+      const { data, error } = await db.rpc('agent_request_link', { p_token: tok(), p_cust: cust });
+      if (error) msg('Could not send the request. Please try again.');
+      else if (data && data.ok && data.duplicate) msg('You already asked for this client. It is waiting for review.');
+      else if (data && data.ok) { msg('Request sent. We’ll review it and link the client to you.'); $('lrCust').value = ''; }
+      else if (data && data.error === 'session') { setTok(null); view('login'); loginMsg(ERR.session); }
+      else msg((data && data.error) || 'Could not send the request.');
+    } catch (err) { msg('Connection error. Please try again.'); }
+    finally { busy = false; $('lrGo').disabled = false; loadReqs(); }
   });
 
   // ── 시작: 이 탭에 세션이 있으면 바로 대시보드, 없으면 로그인 (옛 CODE|PIN 저장값은 지운다) ──

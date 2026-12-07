@@ -1538,11 +1538,58 @@
   // ── Agents (IB / affiliates): recruit customers, earn commission ──
   // FX: $ per lot (spread-markup rebate) · Crypto: % of trade fees ·
   // Sports: % of the agent's WHOLE customer pool NET loss (anti-hedge-abuse).
-  var SRV_AGENTS=[], SRV_ALINKS=[], SRV_APAY=[], AGENT_OPEN=null, AG_RANGE='all';
+  var SRV_AGENTS=[], SRV_ALINKS=[], SRV_APAY=[], SRV_ALREQ=[], AGENT_OPEN=null, AG_RANGE='all';
   function pullAgents(){ if(!window.AlpexaSync||!AlpexaSync.db) return;
     AlpexaSync.db.from('agents').select('*').order('created_at',{ascending:false}).then(function(r){ if(r&&r.data){ SRV_AGENTS=r.data; if(cur==='agents'&&!busyEditing())render(); } },function(){});
     AlpexaSync.db.from('agent_links').select('*').then(function(r){ if(r&&r.data){ SRV_ALINKS=r.data; if(cur==='agents'&&!busyEditing())render(); } },function(){});
-    AlpexaSync.db.from('agent_payouts').select('*').order('created_at',{ascending:false}).limit(200).then(function(r){ if(r&&r.data){ SRV_APAY=r.data; if(cur==='agents'&&!busyEditing())render(); } },function(){}); }
+    AlpexaSync.db.from('agent_payouts').select('*').order('created_at',{ascending:false}).limit(200).then(function(r){ if(r&&r.data){ SRV_APAY=r.data; if(cur==='agents'&&!busyEditing())render(); } },function(){});
+    // IB 포털이 넣은 고객 연결 요청 (대기만). 테이블이 아직 없으면(SQL 실행 전) 조용히 비워 둔다.
+    AlpexaSync.db.from('agent_link_requests').select('*').eq('status','pending').order('created_at',{ascending:true}).then(function(r){ if(r&&r.data){ SRV_ALREQ=r.data; if(cur==='agents'&&!busyEditing())render(); } },function(){}); }
+  // IB 포털 고객 연결 요청 카드 (2026-12-06 사장님 "아이비 포털에서도 고객아이디를 넣으면 링크되도록" → 권장안: 요청 → 관리자 승인).
+  // 순수 함수(데이터 → HTML). 승인/거절은 agentLinkDecide → agent_link_decide RPC 하나로만 — 여기서 agent_links 에 직접 쓰지 않는다.
+  // 불변식: 한 고객에 연결된 IB 몫의 합 ≤ 100% (서버 트리거). 화면은 남은 몫을 기본값으로 제안하고, 남은 몫이 0 이면 승인 버튼을 내지 않는다.
+  function linkReqHtml(reqs,agents,links,players){
+    if(!reqs||!reqs.length) return '';
+    var esc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');};
+    var h='<div class="sec">Link requests · '+reqs.length+'</div>';
+    reqs.forEach(function(q){
+      var ag=null, pl=null; (agents||[]).forEach(function(a){ if(a.code===q.agent_code)ag=a; }); (players||[]).forEach(function(p){ if(p.cust_id===q.cust_id)pl=p; });
+      var by={}; (links||[]).forEach(function(l){ if(l.cust_id===q.cust_id&&l.agent_code!==q.agent_code){ var s=+l.share||100; if(!(by[l.agent_code]>=s))by[l.agent_code]=s; } });
+      var held=0, others=[]; Object.keys(by).forEach(function(c){ held+=by[c]; others.push(c+' '+by[c]+'%'); });
+      var left=Math.max(0,Math.round((100-held)*100)/100);
+      var same=!!(ag&&pl&&ag.email&&pl.email&&String(ag.email).trim().toLowerCase()===String(pl.email).trim().toLowerCase());
+      h+='<div class="card" style="padding:9px 12px" data-alr="'+esc(q.id)+'">'+
+        '<div class="row" style="border:none;padding:0"><span><b style="font-size:12.5px">'+esc(ag&&ag.name||q.agent_code)+'</b> <span class="muted">· '+esc(q.agent_code)+'</span>'+
+        '<div class="req-meta" style="margin:2px 0 0">asks to link '+esc(pl&&pl.name||'customer')+' · <b style="user-select:all">'+esc(q.cust_id)+'</b>'+(pl&&pl.email?(' · '+esc(pl.email)):'')+'</div></span></div>'+
+        (same?'<div class="hint" style="color:#c0392b;margin:6px 0 0">Same person: this customer has the IB\'s own email. Approving pays the IB commission on their own trades.</div>':'')+
+        (others.length?'<div class="hint" style="margin:6px 0 0">Already linked to '+esc(others.join(' · '))+'. Shares for one customer cannot add up to more than 100%.</div>':'')+
+        (left>0
+          ?('<div class="lbl" style="margin-top:8px">IB share % · reason (only if rejecting)</div>'+
+            '<div style="display:flex;gap:8px;margin-top:2px"><input class="in" id="alr_s_'+esc(q.id)+'" type="number" min="1" max="'+left+'" value="'+left+'" style="margin-top:0;flex:1" aria-label="Share %">'+
+            '<input class="in" id="alr_n_'+esc(q.id)+'" placeholder="Reason if rejecting (shown to the IB)" style="margin-top:0;flex:3"></div>'+
+            '<div class="btns"><button class="ok" data-alrok="'+esc(q.id)+'">Approve link</button><button class="no" data-alrno="'+esc(q.id)+'">Reject</button></div>')
+          :('<div class="hint" style="color:#c0392b;margin:6px 0 0">Other IBs already hold 100% of this customer. Unlink or lower their share first, or reject.</div>'+
+            '<input class="in" id="alr_n_'+esc(q.id)+'" placeholder="Reason if rejecting (shown to the IB)" style="margin-top:8px">'+
+            '<div class="btns"><button class="no" data-alrno="'+esc(q.id)+'">Reject</button></div>'))+
+        '</div>';
+    });
+    return h;
+  }
+  var ALR_BUSY=false;
+  function agentLinkDecide(id,approve){
+    if(ALR_BUSY) return; if(!window.AlpexaSync||!AlpexaSync.db) return;
+    var ne=document.getElementById('alr_n_'+id), sh=parseFloat(val('alr_s_'+id)), note=(ne&&ne.value||'').trim();   // val() 은 빈 칸을 '0' 으로 돌려준다 — 메모는 칸에서 직접 읽는다
+    if(approve&&(isNaN(sh)||sh<=0||sh>100)){ toast('Share must be between 1 and 100',true); return; }
+    ALR_BUSY=true;
+    AlpexaSync.db.rpc('agent_link_decide',{ p_id:+id, p_approve:!!approve, p_share:(approve?sh:100), p_note:(note||null) }).then(function(r){
+      ALR_BUSY=false;
+      if(r&&r.error){ toast('Error: '+r.error.message,true); return; }
+      var d=r&&r.data;
+      if(!d||!d.ok){ toast((d&&d.error)||'Could not save',true); pullAgents(); return; }
+      try{ logAction(approve?'agent_link_approve':'agent_link_reject', d.cust||String(id), (d.agent||'')+(approve?(' · '+sh+'%'):(note?(' · '+note):''))); }catch(e){}
+      toast(d.duplicate?'Already decided':(approve?'Linked ✓':'Rejected')); pullAgents();
+    },function(){ ALR_BUSY=false; toast('Failed',true); });
+  }
   function agentName(code){ var n=code; SRV_AGENTS.forEach(function(a){ if(a.code===code&&a.name)n=a.name; }); return n; }
   // Decide an agent payout. Crypto → pay with the connected wallet (or paste a
   // txid); bank → mark paid after sending; internal → credit the agent's own
@@ -1637,6 +1684,7 @@
           '</div></div>';
       });
     }
+    h+=linkReqHtml(SRV_ALREQ,SRV_AGENTS,SRV_ALINKS,SRV_PLAYERS);
     if(!SRV_AGENTS.length){ h+='<div class="card"><div class="empty">No agents yet — tap ＋ New agent.<br>(If adding errors, run the agents SQL first.)</div></div>'; return h; }
     SRV_AGENTS.forEach(function(a){
       var code=a.code, open=(AGENT_OPEN===code);
@@ -1999,6 +2047,8 @@
       else { PLAYER_SORT=s; PLAYER_DIR=(s==='name'?1:-1); } // name: A→Z · balance/joined: big/new first
       render();};});
     document.querySelectorAll('[data-aglink]').forEach(function(b){b.onclick=function(){agentLink(b.getAttribute('data-aglink'));};});
+    document.querySelectorAll('[data-alrok]').forEach(function(b){b.onclick=function(){agentLinkDecide(b.getAttribute('data-alrok'),true);};});
+    document.querySelectorAll('[data-alrno]').forEach(function(b){b.onclick=function(){agentLinkDecide(b.getAttribute('data-alrno'),false);};});
     document.querySelectorAll('[data-agsave]').forEach(function(b){b.onclick=function(){agentSave(b.getAttribute('data-agsave'));};});
     document.querySelectorAll('[data-agdel]').forEach(function(b){b.onclick=function(){agentDel(b.getAttribute('data-agdel'));};});
     document.querySelectorAll('[data-aglinkdel]').forEach(function(b){b.onclick=function(){
