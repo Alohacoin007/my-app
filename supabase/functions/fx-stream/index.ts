@@ -100,7 +100,6 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ ok: false, error: "POLYGON_KEY not set" }, 500);
   if (!SB_URL || !SB_KEY) return json({ ok: false, error: "Supabase env missing" }, 500);
 
-  await seedSpreads(SB_URL, SB_KEY, WANT);   // 콜드 스타트면 DB 의 직전 스프레드를 이어받는다 (SPREAD-SMOOTH)
   const lastWrite: Record<string, number> = {};
   // 스파이크 워터마크(v1): 1s 스로틀로 버려지던 프레임들의 mid 고저를 누적 → 다음 기록에 포함 후 리셋.
   const wmHi: Record<string, number> = {}, wmLo: Record<string, number> = {};
@@ -135,6 +134,8 @@ Deno.serve(async (req) => {
     if (up.ok) wrote += rows.length;
   };
 
+  const run = async () => {
+  await seedSpreads(SB_URL, SB_KEY, WANT);   // 콜드 스타트면 DB 의 직전 스프레드를 이어받는다 (SPREAD-SMOOTH)
   await new Promise<void>((resolve) => {
     let ws: WebSocket | null = null;
     const done = () => { try { ws?.close(); } catch (_e) { /* closed */ } resolve(); };
@@ -177,6 +178,23 @@ Deno.serve(async (req) => {
     } catch (_e) { clearTimeout(timer); resolve(); }
   });
 
-  if (authErr) return json({ ok: false, error: "polygon ws: " + authErr + " (plan tier without WS? cron fallback keeps FX at 3s)" }, 502);
-  return json({ ok: true, frames, wrote });
+  console.log(`fx-stream done — frames:${frames} wrote:${wrote}` + (authErr ? ` · polygon ws: ${authErr}` : ""));   // 이제 응답 본문이 아니라 Logs 탭에서 본다
+  if (authErr) return { ok: false, error: "polygon ws: " + authErr + " (plan tier without WS? cron fallback keeps FX at 3s)" };
+  return { ok: true, frames, wrote };
+  };
+
+  /* ══ ANSWER-FIRST (2026-12-07) — 크론 호출에 바로 답하고, 연결을 붙잡는 일은 뒤에서 한다 ══
+     pg_cron 은 net.http_get 으로 요청을 줄에 넣기만 하고, 실제 전송은 pg_net 전송 담당이 **묶음**으로 한다 — 묶음에서
+     가장 느린 요청이 끝나야 다음 묶음이 나간다. 이 함수는 50초 동안 답하지 않았기 때문에 매분 정각의 묶음이 타임아웃(5초)까지
+     붙잡혔고, 그동안 줄 선 3초 요청(fx-prices · crypto-price)이 못 나가 FX·크립토 가격이 매분 5.5~7.5초 멈췄다
+     (운영 확인: net._http_response 에 매분 "Timeout of 5000 ms reached" · prices 의 BTC :59.6 → :07.2).
+     인증·환경 검사는 위에서 이미 끝났다. EdgeRuntime 이 없는 환경에서는 예전처럼 끝까지 기다렸다가 결과를 답한다.
+     계약: tests/stream-answer-first.test.js */
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt && typeof rt.waitUntil === "function") {
+    rt.waitUntil(run().catch((e) => console.log("fx-stream: background error " + String(e).slice(0, 160))));
+    return json({ ok: true, started: true }, 202);
+  }
+  const out = await run();
+  return json(out, out.ok ? 200 : 502);
 });
