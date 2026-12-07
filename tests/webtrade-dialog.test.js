@@ -69,6 +69,12 @@ else (async () => {
     ok('글씨: 제목 34px 가는 굵기(300) 흰색 · 설명 회색 · 라임 점', m.h[0] === CONF.title && m.h[1] === '300' && m.h[2] === 34 && m.h[3] === 'rgb(255, 255, 255)' && m.p[1] === 'rgb(139, 139, 143)' && m.eb[0] === 'Close All' && m.eb[1] === 'rgb(205, 241, 56)', [m.h, m.p, m.eb]);
     ok('버튼: 채운 색 없음 · 실행·취소 둘 다 흰 테두리 · 흰 글씨 — 같은 크기 · 각진 모서리 · 왼쪽이 실행', m.btn.length === 2 && m.btn[0][0] === 'Close 2 positions' && m.btn[0][1] === 'rgba(0, 0, 0, 0)' && m.btn[0][2] === 'rgb(255, 255, 255)' && m.btn[0][3] === 'rgb(255, 255, 255)' && m.btn[1][0] === 'Cancel' && m.btn[1][1] === 'rgba(0, 0, 0, 0)' && m.btn[1][2] === 'rgb(255, 255, 255)' && m.btn[1][3] === 'rgb(255, 255, 255)' && m.btn[0][4] === '0px' && m.btn[1][4] === '0px' && Math.abs(m.btn[0][5] - m.btn[1][5]) <= 1 && m.btn[0][6] === 48 && m.btn[0][7] < m.btn[1][7], m.btn);
     ok('열리면 실행 버튼에 초점 · 가로 넘침 없음', m.focus && m.scrollW <= 1280, [m.focus, m.scrollW]);
+    // 2026-12-07 사장님 "2줄 말고 한 줄로 · 취소 버튼처럼": 초점이 있어도 실행 버튼에 바깥 선(두 번째 줄)이 없다 — 테두리는 두 버튼이 똑같다
+    const one = await page.evaluate(() => [...document.querySelectorAll('.wtd-btn')].map((b) => { const c = getComputedStyle(b); return [c.outlineStyle, c.borderTopWidth, c.borderTopColor, c.boxShadow]; }));
+    ok('실행 버튼 = 취소 버튼과 같은 한 줄 테두리 (초점 바깥 선 없음 · 그림자 없음)', one.length === 2 && one.every((x) => x[0] === 'none' && x[1] === '1px' && x[2] === 'rgb(255, 255, 255)' && x[3] === 'none') && JSON.stringify(one[0]) === JSON.stringify(one[1]), one);
+    const bgs = await page.evaluate(() => [...document.querySelectorAll('.wtd-btn')].map((b) => getComputedStyle(b).backgroundColor));
+    ok('열렸을 때 두 버튼 바탕도 똑같다 (초점이 있어도 실행 버튼만 밝아지지 않는다)', bgs[0] === 'rgba(0, 0, 0, 0)' && bgs[1] === bgs[0], bgs);
+    ok('소스: 초점 바깥 선을 다시 넣지 않는다', /\.wtd-btn:focus,\.wtd-btn:focus-visible\{outline:none\}/.test(src) && !/\.wtd-btn:focus-visible\{outline:1px/.test(src));
     await page.keyboard.press('Enter'); await page.waitForTimeout(60);
     ok('Enter = 실행(true) · 창이 닫히고 초점이 원래 자리로', (await R()) === true && await page.evaluate(() => !document.querySelector('.wtd-ov') && document.activeElement === document.getElementById('opener')));
     await start(CONF); await page.waitForTimeout(60); await page.keyboard.press('Escape'); await page.waitForTimeout(60);

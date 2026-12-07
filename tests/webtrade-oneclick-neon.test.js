@@ -34,7 +34,7 @@ if (!/\.obox\{[^}]*background:linear-gradient\(to bottom,#15171c 0%,#0b0d11 100%
 
 // ── 색 2 (2026-12-07 승인): SELL 빨강 · BUY 파랑 고정 스킨이 있어야 한다 (자식 테두리는 여전히 없음) ──
 if (!/\.oc-sell\{background:linear-gradient\(to bottom,#d0342c 0%,#8a1a16 100%\)\}/.test(src) || !/\.oc-buy\{background:linear-gradient\(to bottom,#1a5fd8 0%,#0a3690 100%\)\}/.test(src))
-  bad('SELL 은 항상 빨강 · BUY 는 항상 파랑이어야 한다 (색 2)');
+  bad('기본색: SELL 빨강 · BUY 파랑 (첫 가격 전) — 2026-12-07 색 3 부터는 칸마다 자기 가격 방향(.oc-up/.oc-dn)을 따른다: tests/webtrade-tick-flash.test.js');
 if (/\.oc-sell\.oc-glow|\.oc-buy\.oc-glow/.test(src))
   bad('the old per-side glow rules must be gone');
 
@@ -67,7 +67,7 @@ if (!/parseFloat\(fmtPx\(symbol,m\.ask\)\)-parseFloat\(fmtPx\(symbol,m\.bid\)\)/
 
 // ── 방향 스킨은 없다 (2026-12-07): 틱을 따라 패널 전체를 칠하던 규칙이 되살아나면 잡는다 ──
 if (/\.obox\.tick-(up|down)/.test(src))
-  bad('방향 스킨(.obox.tick-up/down)이 되살아났다 — 색은 SELL 빨강 · BUY 파랑 고정');
+  bad('패널 전체 방향 스킨(.obox.tick-up/down)이 되살아났다 — 색은 칸별(.oc-up/.oc-dn)로만 바뀐다');
 
 if (fail) { console.error(`\n🔴 FAIL — ${fail} one-shell design problem(s).`); process.exit(1); }
 console.log('🟢 PASS: one-click ONE-SHELL — borderless card, translucent seams, white volume field, live spread tag, SELL red / BUY blue fixed (no direction skin).');

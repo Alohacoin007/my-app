@@ -299,11 +299,14 @@
   .oc-price .bf .sm{font-size:12.5px;font-weight:normal;color:#ffffff;margin-right:4px}               /* 앞자리 1.15 — 큰 핍과 띄운다 */
   .oc-price .bf .bg{font-size:27px;font-weight:normal;color:#ffffff;line-height:1;letter-spacing:.5px;font-family:Tahoma,'Segoe UI',Arial,sans-serif}  /* 핵심 핍 — Tahoma **Regular** 22px. Bold 는 사장님 "너무 굵어" (2026-08-15) → 무게를 낮추고 얇아진 만큼 1px 키워 시각 크기 유지. 자간 −.2px→+.5px: 음수 자간이 두 자리를 붙여놨었다 */
   .oc-price .bf .fr{align-self:flex-start;font-size:12.5px;font-weight:normal;color:#ffffff;margin-left:4px;transform:translateY(-5px)}  /* 위첨자 — 큰 핍과 띄운다 */
-  /* 색 2 (2026-12-07 사장님 승인): **SELL 은 항상 빨강 · BUY 는 항상 파랑** — 라벨과 가격 칸이 같은 색.
-     예전 방향 스킨(마지막 틱을 따라 패널 전체가 빨강/파랑으로 바뀜)은 없앴다 — 내리면 BUY 까지 빨갛게 보였다.
-     셸(.obox)은 중립 카본 그대로이고 볼륨 칸·구분선만 그 색을 드러낸다. Legend 테마도 같은 색(덮어쓰지 않는다). */
+  /* 색 3 (2026-12-07 사장님 "비드랑 에스크 색깔이 각각 움직여야 해"): **칸마다 자기 가격의 방향을 따른다** — 올랐으면 파랑(.oc-up) · 내렸으면 빨강(.oc-dn).
+     SELL 칸은 Bid, BUY 칸은 Ask. 둘 다 내리면 둘 다 빨강 · 둘 다 오르면 둘 다 파랑 · 하나만 오르면 그 칸만 파랑. 라벨과 가격 칸은 같은 색.
+     첫 가격이 오기 전의 기본색 = SELL 빨강 · BUY 파랑(아래 두 줄). 예전 방향 스킨(패널 **전체**가 마지막 틱 한 색)과는 다르다 — 그건 없앤 그대로.
+     셸(.obox)은 중립 카본 그대로. Legend 테마도 같은 색(덮어쓰지 않는다). */
   .oc-sell{background:linear-gradient(to bottom,#d0342c 0%,#8a1a16 100%)}
   .oc-buy{background:linear-gradient(to bottom,#1a5fd8 0%,#0a3690 100%)}
+  .oc-sell.oc-up,.oc-buy.oc-up{background:linear-gradient(to bottom,#1a5fd8 0%,#0a3690 100%)}
+  .oc-sell.oc-dn,.oc-buy.oc-dn{background:linear-gradient(to bottom,#d0342c 0%,#8a1a16 100%)}
   /* live spread tag — a small RECTANGLE dead-centre between the two prices (price row = the
      bottom 54px of the 78px box → centre at 51px). Read-only (pointer-events none); square
      corners come free from the `.obox *` radius reset. */
@@ -995,7 +998,10 @@
     font-family:inherit;font-size:16px;font-weight:500;letter-spacing:-.005em;white-space:nowrap}
   .wtd-btn.pri,.wtd-btn.sec{border-color:#fff}
   .wtd-btn:hover{background:rgba(255,255,255,.10)}
-  .wtd-btn:focus-visible{outline:1px solid #fff;outline-offset:3px}   /* 키보드 초점 표시도 색 없이 흰 선 (라임은 위의 점 하나뿐) */
+  /* 실행 버튼도 취소 버튼과 **똑같은 한 줄 테두리** (2026-12-07 사장님 "2줄 말고 한 줄로 · 취소 버튼처럼") — 초점 표시용 바깥 선(두 번째 줄)을 없앴다.
+     창이 열렸을 때 두 버튼은 완전히 같다. **Tab 키를 실제로 누른 뒤에만**(.wtd.kb) 초점이 있는 버튼 바탕이 살짝 밝아진다(선을 더하지 않는다). */
+  .wtd-btn:focus,.wtd-btn:focus-visible{outline:none}
+  .wtd.kb .wtd-btn:focus{background:rgba(255,255,255,.10)}
   .wtd-acts.one .wtd-btn{flex:none;min-width:140px}
   @media (max-width:520px){ .wtd{padding:26px 22px 24px} .wtd-h{font-size:28px} .wtd-btn{padding:0 10px;font-size:15px} }
   /* ══ /WT-DIALOG ══ */
@@ -1053,7 +1059,7 @@
       try{ if(prev&&prev.focus) prev.focus(); }catch(e){} it.resolve(v); pump(); }
     function onKey(e){ e.stopPropagation();
       if(e.key==='Escape'){ e.preventDefault(); done(false); }
-      else if(e.key==='Tab'){ e.preventDefault(); var i=btns.indexOf(document.activeElement); btns[(i+(e.shiftKey?-1:1)+btns.length)%btns.length].focus(); } }
+      else if(e.key==='Tab'){ e.preventDefault(); d.classList.add('kb'); var i=btns.indexOf(document.activeElement); btns[(i+(e.shiftKey?-1:1)+btns.length)%btns.length].focus(); } }
     okB.onclick=function(){ done(true); };
     if(cB) cB.onclick=function(){ done(false); };
     ov.addEventListener('mousedown',function(e){ if(e.target===ov) done(false); });
@@ -2043,10 +2049,22 @@ function OrderBox({ symbol }){
   const [busy,setBusy]=React.useState(null);   // null | 'sell' | 'buy' — ECN 처리중 상태(렌더용)
   const [flashOk,setFlashOk]=React.useState(false); // 체결 성공 순간 패널 플래시
   const busyRef=React.useRef(null);            // 동기 레이스 가드(state는 비동기라 클릭 중복 못 막음)
-  // 색은 고정(SELL 빨강 · BUY 파랑, 2026-12-07) — 틱 방향으로 패널을 칠하던 코드는 없앴다. 가격 구독만 남긴다.
-  React.useEffect(()=> priceStore.subscribe(throttle(mids=>{ setM({...(mids[symbol]||{})}); }, 400)), [symbol]);
-  const sellCls = 'oc-sell';   // 항상 빨강 (라벨 + 가격 칸)
-  const buyCls  = 'oc-buy';    // 항상 파랑
+  // 색 3 (2026-12-07 사장님 "비드랑 에스크 색깔이 각각 움직여야 해"): **칸마다 자기 가격의 방향** — 올랐으면 파랑 · 내렸으면 빨강.
+  //   SELL 칸은 Bid, BUY 칸은 Ask 를 따른다 → 둘 다 내리면 둘 다 빨강 · 둘 다 오르면 둘 다 파랑 · 하나만 오르면 그 칸만 파랑.
+  //   비교는 **화면에 보이는 숫자**로 한다(보이지 않는 자리의 움직임으로 색이 바뀌지 않게). 숫자가 그대로면 직전 색을 유지.
+  //   첫 가격이 오기 전의 기본색은 SELL 빨강 · BUY 파랑. 종목이 바뀌면 처음부터.
+  const [dir,setDir]=React.useState({ bid:0, ask:0 });   // +1 올랐다 · −1 내렸다 · 0 아직 모름
+  const shown=React.useRef({});
+  React.useEffect(()=>{ shown.current={}; setDir({ bid:0, ask:0 });
+    return priceStore.subscribe(throttle(mids=>{ const q=mids[symbol]||{}, was=shown.current;
+      const now={ bid:q.bid!=null?parseFloat(fmtPx(symbol,q.bid)):null, ask:q.ask!=null?parseFloat(fmtPx(symbol,q.ask)):null };
+      const step=(k,d)=> (was[k]!=null && now[k]!=null && isFinite(now[k]) && now[k]!==was[k]) ? (now[k]>was[k]?1:-1) : d;
+      setDir(d=>{ const n={ bid:step('bid',d.bid), ask:step('ask',d.ask) }; return (n.bid===d.bid&&n.ask===d.ask)?d:n; });
+      shown.current={ bid:now.bid!=null?now.bid:was.bid, ask:now.ask!=null?now.ask:was.ask };
+      setM({...q}); }, 400)); }, [symbol]);
+  const tickCls=(d)=> d>0?' oc-up':d<0?' oc-dn':'';
+  const sellCls = 'oc-sell'+tickCls(dir.bid);   // 라벨 + 가격 칸 — Bid 방향
+  const buyCls  = 'oc-buy'+tickCls(dir.ask);    // 라벨 + 가격 칸 — Ask 방향
   const open=marketOpen(symbol);   // session gate — closed → BUY/SELL locked, order refused
   const tradable = open && eng.freeMargin>0;   // free-margin gate — no free margin → lock BUY/SELL
   const send=async(side)=>{

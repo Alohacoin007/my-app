@@ -17,8 +17,8 @@ const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅'
 
 // ── 1) 정적 ──
 ok('패널 228×78 · 바깥 테두리 없음 · 중립 카본 바탕', /\.obox\{[^}]*width:228px;height:78px[^}]*border:none;box-shadow[^}]*background:linear-gradient\(to bottom,#15171c 0%,#0b0d11 100%\)/.test(src));
-ok('SELL 빨강 · BUY 파랑 고정 스킨', /\.oc-sell\{background:linear-gradient\(to bottom,#d0342c 0%,#8a1a16 100%\)\}/.test(src) && /\.oc-buy\{background:linear-gradient\(to bottom,#1a5fd8 0%,#0a3690 100%\)\}/.test(src));
-ok('틱 방향 스킨은 없다 (.obox.tick-up/down CSS · paint 호출 0)', !/\.obox\.tick-(up|down)/.test(src) && !/paint\(oboxEl/.test(src));
+ok('기본색 SELL 빨강 · BUY 파랑 (색 3 부터 칸별 방향색 .oc-up/.oc-dn 추가 — tests/webtrade-tick-flash.test.js)', /\.oc-sell\{background:linear-gradient\(to bottom,#d0342c 0%,#8a1a16 100%\)\}/.test(src) && /\.oc-buy\{background:linear-gradient\(to bottom,#1a5fd8 0%,#0a3690 100%\)\}/.test(src));
+ok('패널 전체 방향 스킨은 없다 (.obox.tick-up/down CSS · paint 호출 0)', !/\.obox\.tick-(up|down)/.test(src) && !/paint\(oboxEl/.test(src));
 ok('Market Watch 표의 틱 색은 그대로 (다른 기능)', /\.mwt td\.tick-up,\.mwt td\.text-up\{color:#00ff00 !important/.test(src));
 ok('주문 흐름 그대로: send(sell/buy) · 세션 잠금 클래스', /onClick=\{\(e\)=>\{e\.stopPropagation\(\);send\('sell'\);\}\}/.test(src) && /onClick=\{\(e\)=>\{e\.stopPropagation\(\);send\('buy'\);\}\}/.test(src) && /\(tradable\?'':' oc-closed'\)/.test(src));
 ok('랏 조절: 길게 누르기(hold ±1) 그대로', /onMouseDown=\{\(e\)=>\{e\.stopPropagation\(\);hold\(-1\);\}\}/.test(src) && /onMouseDown=\{\(e\)=>\{e\.stopPropagation\(\);hold\(1\);\}\}/.test(src));
@@ -68,7 +68,7 @@ else (async () => {
     ok('가격이 칸 안에 들어간다 — 6자리 종목(104231.55)도 넘치지 않음', M.p2.fit.every((f) => f[0] >= 2 && f[1] >= 2), M.p2.fit);
     const red = /rgb\(208, 52, 44\)/, blue = /rgb\(26, 95, 216\)/;
     ok('색: SELL 쪽(라벨·가격) 빨강 · BUY 쪽 파랑', red.test(p.sellBg) && red.test(p.sellLbl) && blue.test(p.buyBg) && blue.test(p.buyLbl), [p.sellBg.slice(0, 60), p.buyBg.slice(0, 60)]);
-    ok('색은 틱과 무관: tick-up / tick-down 클래스가 붙어도 같은 색 · 바탕도 그대로', red.test(M.p2.sellBg) && blue.test(M.p2.buyBg) && red.test(M.p3.sellBg) && blue.test(M.p3.buyBg) && M.p2.shell === p.shell && M.p3.shell === p.shell, [M.p2.shell.slice(0, 50)]);
+    ok('패널에 옛 tick-up / tick-down 클래스가 붙어도 칸 색·바탕은 그대로 (패널 전체 스킨 없음)', red.test(M.p2.sellBg) && blue.test(M.p2.buyBg) && red.test(M.p3.sellBg) && blue.test(M.p3.buyBg) && M.p2.shell === p.shell && M.p3.shell === p.shell, [M.p2.shell.slice(0, 50)]);
     ok('스프레드 표식: 두 가격 사이 정중앙 (가로 114 · 세로 = 가격 줄 가운데 51)', Math.abs(p.spr[0] - 114) <= 1 && Math.abs(p.spr[1] - 51) <= 1 && p.spr[2] === 10.5, p.spr);
     ok('장 마감·증거금 잠금(oc-closed)은 그대로: 눌리지 않고 흐리게', M.p3.pe === 'none' && M.p3.op === '0.4', [M.p3.pe, M.p3.op]);
   } catch (e) { fail++; console.log('  ❌ 실브라우저 실행 오류  ↳ ' + String(e && e.message || e).slice(0, 300)); }
