@@ -126,7 +126,7 @@ const strip = require('node:module').stripTypeScriptTypes;
       const p = fn.call(); await new Promise((z) => setTimeout(z, 10));
       sock.onopen(); sock.onmessage({ data: JSON.stringify([{ ev: 'status', status: 'auth_success' }]) });
       for (const [t, sprPips] of script) { now = t; sock.onmessage({ data: JSON.stringify([{ ev: 'C', p: 'EUR/USD', b: 1.08, a: +(1.08 + sprPips * 0.0001).toFixed(6) }]) }); }
-      await new Promise((z) => setTimeout(z, 10)); sock.onclose(); const out = await (await p).json();
+      await new Promise((z) => setTimeout(z, 10)); now = 58_500; /* 놓는 시각(:59.0) 직전 — 닫히면 다시 붙지 않고 끝난다 (tests/fx-stream-hold.test.js) */ sock.onclose(); const out = await (await p).json();
       return { rows: fn.posts.flat(), sent: sock.sent, out }; };
     { const r = await streamRun([{ symbol: 'EURUSD', spr_pts: 0.6 }], true, [[1000, 3.0], [1100, 0.5], [1200, 0.6], [2100, 0.5], [3200, 3.0]]);
       ok('fx-stream 실행: 인증 뒤 구독 · 쓰기 3번 (1초 제한 그대로)', r.sent.length === 2 && /subscribe/.test(r.sent[1]) && r.rows.length === 3 && r.out.ok, [r.sent.length, r.rows.length, r.out]);

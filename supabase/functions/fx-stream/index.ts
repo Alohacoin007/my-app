@@ -1,6 +1,6 @@
 // Alpexa — fx-stream (stage 3: sub-second FX, zero new cost)
 // The paid Polygon Currencies plan already includes the REAL-TIME forex websocket —
-// this pump holds it for ~50s per invocation and upserts each quote into the shared
+// this pump holds it until 1s before the next minute (reconnecting if dropped) and upserts each quote into the shared
 // `prices` table (throttled to ≥1s per symbol). Clients already receive `prices` via
 // Supabase Realtime push, so FX goes sub-second END TO END while POLYGON_KEY stays in
 // the function env — never in any client. Same pattern as stock-stream.
@@ -78,7 +78,18 @@ async function seedSpreads(sbUrl: string, sbKey: string, syms: string[]): Promis
 }
 /* ══ /SPREAD-SMOOTH ══ */
 
-const HOLD_MS = 50_000;        // socket hold per invocation (cron re-invokes every minute)
+/* ══ HOLD-TO-BOUNDARY (2026-12-07) — 연결을 "시작부터 50초"가 아니라 **다음 분 정각 1초 전까지** 붙잡는다 ══
+   예전: 50초 뒤에 놓았다 → 매분 :51 ~ 다음 분 :01 의 약 10초는 실시간 연결이 없고 3초 폴백(fx-prices)만 돌았다.
+   지금: 놓는 시각 = 다음 분 정각 − 1초. 다음 호출은 정각 뒤에 오므로 두 연결이 겹치지 않는다(Polygon 은 동시 연결 1개).
+         분 중간에 끊기면 1초 뒤 다시 붙는다 — 남은 시간이 5초 이상일 때만, 한 호출에서 최대 6번(끝없는 재시도 금지).
+         인증 실패는 다시 시도하지 않는다. 늦게 불려 남은 시간이 5초 미만이면 연결하지 않는다(폴백이 맡는다).
+   계약: tests/fx-stream-hold.test.js */
+const HANDOFF_MS = 1_000;      // 다음 분 정각 이만큼 전에 연결을 놓는다
+const MIN_HOLD_MS = 5_000;     // 남은 시간이 이보다 짧으면 (다시) 연결하지 않는다
+const RETRY_MS = 1_000;        // 끊긴 뒤 다시 연결하기까지
+const MAX_CONNECTS = 6;        // 한 호출에서 연결 시도 상한
+function holdUntil(now: number): number { return Math.floor(now / 60_000) * 60_000 + 60_000 - HANDOFF_MS; }
+/* ══ /HOLD-TO-BOUNDARY ══ */
 const PER_SYMBOL_MS = 1_000;   // min gap between DB writes for one symbol
 
 function json(body: unknown, status = 200) {
@@ -136,10 +147,14 @@ Deno.serve(async (req) => {
 
   const run = async () => {
   await seedSpreads(SB_URL, SB_KEY, WANT);   // 콜드 스타트면 DB 의 직전 스프레드를 이어받는다 (SPREAD-SMOOTH)
+  const until = holdUntil(Date.now());       // 놓는 시각 (HOLD-TO-BOUNDARY)
+  let connects = 0;
+  while (!authErr && connects < MAX_CONNECTS && until - Date.now() >= MIN_HOLD_MS) {
+  connects++;
   await new Promise<void>((resolve) => {
     let ws: WebSocket | null = null;
     const done = () => { try { ws?.close(); } catch (_e) { /* closed */ } resolve(); };
-    const timer = setTimeout(done, HOLD_MS);
+    const timer = setTimeout(done, Math.max(0, until - Date.now()));
     try {
       ws = new WebSocket("wss://socket.polygon.io/forex");
       ws.onopen = () => ws!.send(JSON.stringify({ action: "auth", params: KEY }));
@@ -177,8 +192,12 @@ Deno.serve(async (req) => {
       ws.onclose = () => { clearTimeout(timer); resolve(); };
     } catch (_e) { clearTimeout(timer); resolve(); }
   });
+  // 끊겼는데 시간이 남았으면 잠깐 쉬고 다시 붙는다 (남은 시간·횟수는 while 조건이 다시 본다)
+  if (!authErr && connects < MAX_CONNECTS && until - Date.now() >= MIN_HOLD_MS + RETRY_MS) await new Promise<void>((z) => setTimeout(z, RETRY_MS));
+  else break;
+  }
 
-  console.log(`fx-stream done — frames:${frames} wrote:${wrote}` + (authErr ? ` · polygon ws: ${authErr}` : ""));   // 이제 응답 본문이 아니라 Logs 탭에서 본다
+  console.log(`fx-stream done — frames:${frames} wrote:${wrote} connects:${connects}` + (authErr ? ` · polygon ws: ${authErr}` : ""));   // 이제 응답 본문이 아니라 Logs 탭에서 본다
   if (authErr) return { ok: false, error: "polygon ws: " + authErr + " (plan tier without WS? cron fallback keeps FX at 3s)" };
   return { ok: true, frames, wrote };
   };

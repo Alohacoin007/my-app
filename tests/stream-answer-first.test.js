@@ -34,7 +34,9 @@ const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
 for (const [name, f] of Object.entries(FN)) {
   ok(`${name}: 답하기 전에 인증·환경 검사 → 그다음 EdgeRuntime.waitUntil 로 넘기고 202`, /if \(rt && typeof rt\.waitUntil === "function"\) \{\s*rt\.waitUntil\(run\(\)\.catch\(/.test(f.src) && /return json\(\{ ok: true, started: true \}, 202\);/.test(f.src)
     && f.src.indexOf('return json({ ok: false, error: "unauthorized" }, 401);') < f.src.indexOf('rt.waitUntil(') && f.src.indexOf('const run = async () => {') > f.src.indexOf('"Supabase env missing"'));
-  ok(`${name}: 연결 유지 시간 50초 · 종목당 1초 쓰기 제한은 그대로`, /const HOLD_MS = 50_000;/.test(f.src) && /const PER_SYMBOL_MS = 1_000;/.test(f.src));
+  // fx-stream 의 유지 시간은 2026-12-07 부터 "다음 분 정각 1초 전까지" (tests/fx-stream-hold.test.js) — stock-stream 은 50초 그대로
+  ok(`${name}: 연결 유지 시간(${name === 'fx-stream' ? '분 경계 1초 전까지' : '50초'}) · 종목당 1초 쓰기 제한은 그대로`,
+    (name === 'fx-stream' ? /const HANDOFF_MS = 1_000;/.test(f.src) && /function holdUntil\(/.test(f.src) : /const HOLD_MS = 50_000;/.test(f.src)) && /const PER_SYMBOL_MS = 1_000;/.test(f.src));
 }
 
 (async () => {
@@ -48,7 +50,10 @@ for (const [name, f] of Object.entries(FN)) {
       return { ok: true, json: async () => ({}), text: async () => '' }; };
     class WS { constructor() { sock = this; socks++; this.sent = []; } send(m) { this.sent.push(m); } close() { if (this.onclose) this.onclose(); } }
     const logs = []; const con = { log: (m) => logs.push(String(m)) };
-    new Function('Deno', 'fetch', 'WebSocket', 'console', strip(f.src))({ env: { get: (k) => ENV[k] }, serve: (h) => { handler = h; } }, fetchStub, WS, con);
+    // fx-stream 은 "다음 분 정각 1초 전"까지 붙잡고 끊기면 다시 붙는다(tests/fx-stream-hold.test.js). 여기서는 시계를 놓는 시각 5.5초 전(:53.5)에
+    // 맞춰 둔다 — 연결은 하지만(남은 5.5초 ≥ 5초) 닫히면 다시 붙지 않고 끝난다. 흐르는 시간은 진짜 시계 그대로(쓰기 제한 1초 계산용).
+    const t0 = Date.now(), base = Math.floor(t0 / 60000) * 60000 + 53500, Clock = { now: () => base + (Date.now() - t0) };
+    new Function('Deno', 'fetch', 'WebSocket', 'console', 'Date', strip(f.src))({ env: { get: (k) => ENV[k] }, serve: (h) => { handler = h; } }, fetchStub, WS, con, Clock);
     return { call: (q) => handler(new Request('http://fn/' + (q == null ? '?token=T' : q))), posts, logs, sock: () => sock, socks: () => socks }; };
   const race = (p, ms) => Promise.race([p.then((r) => ({ r })), sleep(ms).then(() => ({ timeout: true }))]);
   try {
