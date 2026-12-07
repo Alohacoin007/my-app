@@ -5,10 +5,11 @@
 // Supabase Realtime push, so FX goes sub-second END TO END while POLYGON_KEY stays in
 // the function env — never in any client. Same pattern as stock-stream.
 //
-// UNIT LOCKSTEP (do not change): spr_pts for FX is written in INTEGER PIPS —
-// Math.round((ask−bid)/pip) — exactly like the fx-prices Edge, because fx_close.sql
-// and the clients' halfPx read FX spr_pts as pips. A different unit here = the
-// 2026-07-13 spread-mixup bug all over again (결함-로그.md).
+// UNIT LOCKSTEP (do not change): spr_pts for FX is written in PIPS (0.1 precision) —
+// exactly like the fx-prices Edge, because fx_close.sql and the clients' halfPx read FX
+// spr_pts as pips. A different unit here = the 2026-07-13 spread-mixup bug all over again
+// (결함-로그.md). The VALUE is the median of recent quotes (SPREAD-SMOOTH below, 2026-12-07),
+// never one quote's ask−bid.
 //
 // Trigger every minute via pg_cron (feed_speed_tune.sql §6). fx-prices-5s (REST
 // snapshot, currently 3s) stays as the fallback: if this socket is down, FX degrades
@@ -38,6 +39,45 @@ function pip(sym: string): number {
   return 0.0001;
 }
 
+/* ══ SPREAD-SMOOTH — fx-stream · fx-prices 두 파일에 **글자 하나까지 같은** 블록 (tests/fx-spread-smooth.test.js 가 대조) ══
+   2026-12-07 사장님 "스프레드가 갑자기 3으로 튀는 현상" → "스프레드 수정 진행해".
+   원인: Polygon 호가는 여러 은행이 번갈아 보낸다. 가장 최근 호가 **한 건**의 (ask−bid)를 그대로 prices.spr_pts 에 적으면,
+   스프레드 넓은 은행의 호가가 한 건 낄 때마다 우리 스프레드가 튄다 (운영 실측: EURUSD 0.5 → 3.0 · NZDUSD 0.8 → 6.0).
+   spr_pts 는 청산가(fx_close v_half)에 그대로 들어간다 = 돈.
+   불변식: **FX 스프레드 = 최근 호가들의 중앙값.** 한두 건짜리 튐(위·아래)은 기록되지 않고, 실제로 벌어진 스프레드는
+   창의 절반이 바뀌면 따라간다. 단위는 그대로(핍 · 0.1 정밀도). prices 에 쓰는 줄의 모양(symbol · mid · spr_pts …)도 그대로.
+   창은 모듈 전역 — 웜 아이솔레이트에서는 호출 사이에 이어진다. 콜드 스타트 때는 seedSpreads 가 DB 의 직전 스프레드를
+   표본 2건으로 깔아 둔다 → 첫 호가부터 바로 쓸 수 있고 직전 값에서 튀지 않는다. 그것도 못 읽었으면 표본 3건이 쌓일 때까지
+   sprSmooth 가 null 을 돌려주고, 호출한 쪽은 그 종목을 그 순간 **쓰지 않는다**(추측한 스프레드를 적지 않는다). */
+const SPR_WIN: Record<string, number[]> = {};
+let SPR_SEEDED = false;
+function sprSmooth(sym: string, raw: number, cap: number): number | null {
+  const w = SPR_WIN[sym] || (SPR_WIN[sym] = []);
+  if (isFinite(raw) && raw >= 0) { w.push(Math.round(raw * 10)); while (w.length > cap) w.shift(); }   // 0.1핍 단위 정수로 보관 (부동소수 오차로 반올림이 흔들리지 않게)
+  return w.length < 3 ? null : sprKnown(sym);
+}
+// 지금 알고 있는 스프레드 = 창의 중앙값 (표본을 새로 넣지 않는다). 표본이 하나도 없으면 null.
+function sprKnown(sym: string): number | null {
+  const w = SPR_WIN[sym];
+  if (!w || !w.length) return null;
+  const s = w.slice().sort((a, b) => a - b), n = s.length;
+  const med = n % 2 ? s[(n - 1) / 2] : Math.round((s[n / 2 - 1] + s[n / 2]) / 2);   // 짝수 = 가운데 두 값의 평균 (0.05 는 올림)
+  return med / 10;
+}
+async function seedSpreads(sbUrl: string, sbKey: string, syms: string[]): Promise<void> {
+  if (SPR_SEEDED) return;
+  try {
+    const r = await fetch(`${sbUrl}/rest/v1/prices?select=symbol,spr_pts&symbol=in.(${syms.join(",")})`, { headers: { "apikey": sbKey, "Authorization": `Bearer ${sbKey}` } });
+    if (!r.ok) return;
+    for (const x of await r.json()) {
+      const v = x && x.spr_pts != null ? +x.spr_pts : NaN;
+      if (x && !SPR_WIN[x.symbol] && isFinite(v) && v >= 0) SPR_WIN[x.symbol] = [Math.round(v * 10), Math.round(v * 10)];
+    }
+    SPR_SEEDED = true;
+  } catch (_e) { /* 다음 호출에서 다시 읽는다 */ }
+}
+/* ══ /SPREAD-SMOOTH ══ */
+
 const HOLD_MS = 50_000;        // socket hold per invocation (cron re-invokes every minute)
 const PER_SYMBOL_MS = 1_000;   // min gap between DB writes for one symbol
 
@@ -60,6 +100,7 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ ok: false, error: "POLYGON_KEY not set" }, 500);
   if (!SB_URL || !SB_KEY) return json({ ok: false, error: "Supabase env missing" }, 500);
 
+  await seedSpreads(SB_URL, SB_KEY, WANT);   // 콜드 스타트면 DB 의 직전 스프레드를 이어받는다 (SPREAD-SMOOTH)
   const lastWrite: Record<string, number> = {};
   // 스파이크 워터마크(v1): 1s 스로틀로 버려지던 프레임들의 mid 고저를 누적 → 다음 기록에 포함 후 리셋.
   const wmHi: Record<string, number> = {}, wmLo: Record<string, number> = {};
@@ -118,12 +159,14 @@ Deno.serve(async (req) => {
             const midRaw = Math.round(((a + b) / 2) * 1e6) / 1e6;
             wmHi[sym] = wmHi[sym] == null ? midRaw : Math.max(wmHi[sym], midRaw);   // 워터마크 누적(스킵 프레임 포함)
             wmLo[sym] = wmLo[sym] == null ? midRaw : Math.min(wmLo[sym], midRaw);
+            // 스프레드 = 최근 15건 호가의 중앙값 (SPREAD-SMOOTH). 쓰기 제한으로 건너뛰는 호가도 표본에는 넣는다.
+            const sprS = sprSmooth(sym, Math.max(0, Math.round((a - b) / pip(sym) * 10) / 10), 15);
             if (lastWrite[sym] && now - lastWrite[sym] < PER_SYMBOL_MS) continue;
+            if (sprS == null) continue;   // 표본 3건 미만(직전 스프레드도 못 읽은 콜드 스타트) — 이 종목은 다음 호가에 쓴다. 고저 워터마크는 계속 쌓인다.
             lastWrite[sym] = now;
             const mid = midRaw;
-            // PIPS at 0.1 precision (unit unchanged — fx_close reads pips). Never round a real spread to 0.
-            const spr = Math.max(0, Math.round((a - b) / pip(sym) * 10) / 10);
-            upsert([{ symbol: sym, mid, spr_pts: spr, tick_hi: wmHi[sym], tick_lo: wmLo[sym] } as any]);
+            // PIPS at 0.1 precision (unit unchanged — fx_close reads pips). 호가 한 건의 스프레드가 아니라 중앙값을 쓴다.
+            upsert([{ symbol: sym, mid, spr_pts: sprS, tick_hi: wmHi[sym], tick_lo: wmLo[sym] } as any]);
             delete wmHi[sym]; delete wmLo[sym];   // 창 하나짜리 — 기록 후 리셋(유령 발동 금지)
             sweep();   // 새 가격 반영 직후 SL/TP 검사 (1s 스로틀)
           }

@@ -98,6 +98,7 @@
 - **Finnhub = 무료 티어** (주식. REST 60콜/분 한도 + **실시간 US 체결 웹소켓은 무료 포함**. 키=`FINNHUB_KEY`).
 - **Binance = 공개 데이터 미러** (크립토. `data-api/data-stream.binance.vision`, 키 불필요·무료. binance.com 본체는 geo-fence라 미러만 사용).
 - **파이프라인 (전부 라이브 검증됨):** 크립토=클라 Binance WS 직결(ms) + 크론 3초 폴백 · FX=`fx-stream` WS 펌프(~1초, job `fx-stream-1m`) + `fx-prices` 3초 폴백 · 주식=`stock-stream` WS 펌프(2~8초, job `stock-stream-1m`) + `stock-prices` 1분 폴백(+ALPXS) · 클라 수신=Supabase Realtime 푸시(`prices` publication) + 1초 폴링 폴백. 크론 진단/튜닝/롤백 = `supabase/sql/feed_speed_tune.sql`.
+- **FX 스프레드 = 최근 호가들의 중앙값 (2026-12-07):** `fx-stream`(15건) · `fx-prices`(5번 스냅샷)가 **같은 블록 `SPREAD-SMOOTH`** 로 `prices.spr_pts` 를 쓴다 — 호가 한 건의 (ask−bid)를 그대로 쓰지 않는다(여러 은행이 번갈아 보내서 한 건에 0.5 → 3.0 으로 튀었다 · 청산가에 들어가는 값). 한쪽만 고치면 두 writer 가 다른 값을 번갈아 쓴다 — **항상 양쪽**. 핀: `tests/fx-spread-smooth.test.js`. `fx-stream` 은 수동 배포.
 - **WS 펌프 Edge 공통 규칙:** 대시보드에서 JWT verify **OFF**(함수 내 `CRON_SECRET` 검사가 관문) · spr_pts 단위는 기존 작성자와 동일하게(FX 정수핍·크립토 bps·주식 0) — 단위 새로 발명 금지(결함-로그 2026-07-13).
 - **아침 감시 2층 (2026-07-13):** ① Claude 루틴 `trig_01VUfQyWNpydMtCKnghmXNE5` — 매일 15:00 UTC(베가스 8시) 이 세션에서 feed-check+오늘 경기·오즈 점검 후 **능동 보고**. ② GitHub Action `daily-sports-check.yml`(main) — 매일 ~16-17 UTC **침묵 게이트**(빨강 시만 이메일, 7/7부터 전회 초록). 서로 백업 — 하나 지운다고 감시가 사라지지 않게 둘 다 유지.
 - **상시 자가검진 (2026-07-19, 사장님 지시 "모든 문제는 저녁 보고 전에 잡아라"):** 검진 = **`node tests/daily-selfcheck.js` 한 방**(① 스케줄·오즈: 경기·실배당/잠금·가짜라인 ② 주문·결제·미청산: `sports-audit` C1~C9·미청산·최대노출·홀드 ③ 시세 라이브니스. 전부 읽기 전용, 돈/쓰기 0).

@@ -43,6 +43,45 @@ function json(body: unknown, status = 200) {
   });
 }
 
+/* ══ SPREAD-SMOOTH — fx-stream · fx-prices 두 파일에 **글자 하나까지 같은** 블록 (tests/fx-spread-smooth.test.js 가 대조) ══
+   2026-12-07 사장님 "스프레드가 갑자기 3으로 튀는 현상" → "스프레드 수정 진행해".
+   원인: Polygon 호가는 여러 은행이 번갈아 보낸다. 가장 최근 호가 **한 건**의 (ask−bid)를 그대로 prices.spr_pts 에 적으면,
+   스프레드 넓은 은행의 호가가 한 건 낄 때마다 우리 스프레드가 튄다 (운영 실측: EURUSD 0.5 → 3.0 · NZDUSD 0.8 → 6.0).
+   spr_pts 는 청산가(fx_close v_half)에 그대로 들어간다 = 돈.
+   불변식: **FX 스프레드 = 최근 호가들의 중앙값.** 한두 건짜리 튐(위·아래)은 기록되지 않고, 실제로 벌어진 스프레드는
+   창의 절반이 바뀌면 따라간다. 단위는 그대로(핍 · 0.1 정밀도). prices 에 쓰는 줄의 모양(symbol · mid · spr_pts …)도 그대로.
+   창은 모듈 전역 — 웜 아이솔레이트에서는 호출 사이에 이어진다. 콜드 스타트 때는 seedSpreads 가 DB 의 직전 스프레드를
+   표본 2건으로 깔아 둔다 → 첫 호가부터 바로 쓸 수 있고 직전 값에서 튀지 않는다. 그것도 못 읽었으면 표본 3건이 쌓일 때까지
+   sprSmooth 가 null 을 돌려주고, 호출한 쪽은 그 종목을 그 순간 **쓰지 않는다**(추측한 스프레드를 적지 않는다). */
+const SPR_WIN: Record<string, number[]> = {};
+let SPR_SEEDED = false;
+function sprSmooth(sym: string, raw: number, cap: number): number | null {
+  const w = SPR_WIN[sym] || (SPR_WIN[sym] = []);
+  if (isFinite(raw) && raw >= 0) { w.push(Math.round(raw * 10)); while (w.length > cap) w.shift(); }   // 0.1핍 단위 정수로 보관 (부동소수 오차로 반올림이 흔들리지 않게)
+  return w.length < 3 ? null : sprKnown(sym);
+}
+// 지금 알고 있는 스프레드 = 창의 중앙값 (표본을 새로 넣지 않는다). 표본이 하나도 없으면 null.
+function sprKnown(sym: string): number | null {
+  const w = SPR_WIN[sym];
+  if (!w || !w.length) return null;
+  const s = w.slice().sort((a, b) => a - b), n = s.length;
+  const med = n % 2 ? s[(n - 1) / 2] : Math.round((s[n / 2 - 1] + s[n / 2]) / 2);   // 짝수 = 가운데 두 값의 평균 (0.05 는 올림)
+  return med / 10;
+}
+async function seedSpreads(sbUrl: string, sbKey: string, syms: string[]): Promise<void> {
+  if (SPR_SEEDED) return;
+  try {
+    const r = await fetch(`${sbUrl}/rest/v1/prices?select=symbol,spr_pts&symbol=in.(${syms.join(",")})`, { headers: { "apikey": sbKey, "Authorization": `Bearer ${sbKey}` } });
+    if (!r.ok) return;
+    for (const x of await r.json()) {
+      const v = x && x.spr_pts != null ? +x.spr_pts : NaN;
+      if (x && !SPR_WIN[x.symbol] && isFinite(v) && v >= 0) SPR_WIN[x.symbol] = [Math.round(v * 10), Math.round(v * 10)];
+    }
+    SPR_SEEDED = true;
+  } catch (_e) { /* 다음 호출에서 다시 읽는다 */ }
+}
+/* ══ /SPREAD-SMOOTH ══ */
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -137,26 +176,31 @@ Deno.serve(async (req) => {
     bySym[sym] = t;
   }
 
+  await seedSpreads(SB_URL, SB_KEY, WANT);   // 콜드 스타트면 DB 의 직전 스프레드를 이어받는다 (SPREAD-SMOOTH)
   const rows: { symbol: string; mid: number; spr_pts: number }[] = [];
+  let warming = 0;   // 표본이 아직 3건이 안 돼 이번에 쓰지 않은 종목 수
   for (const sym of WANT) {
     const t = bySym[sym];
     if (!t) continue;
     // Prefer the last quote (bid/ask); fall back to last trade / day close.
     const q = t.lastQuote || {};
     const bid = +q.b || 0, ask = +q.a || 0;
-    let mid = 0, spr = 0;
+    let mid = 0;
+    let spr: number | null = null;
     if (bid > 0 && ask > 0) {
       mid = (bid + ask) / 2;
-      // PIPS at 0.1 precision — same fix as fx-stream (2026-07-13): integer rounding collapsed
-      // sub-pip interbank spreads to 0 and the fallback kept overwriting the stream's real value.
-      spr = Math.max(0, Math.round((ask - bid) / pip(sym) * 10) / 10);
+      // 스프레드 = 최근 5번 스냅샷(약 15초)의 중앙값 (SPREAD-SMOOTH). 단위는 그대로 — 핍 · 0.1 정밀도.
+      spr = sprSmooth(sym, Math.max(0, Math.round((ask - bid) / pip(sym) * 10) / 10), 5);
+      if (spr == null) { warming++; continue; }   // 표본 3건 미만 — 이 종목은 다음 스냅샷에 쓴다
     } else {
       const last = +(t.lastTrade?.p) || +(t.day?.c) || +(t.prevDay?.c) || 0;
-      if (last > 0) { mid = last; spr = 0; }
+      // 호가가 없는 스냅샷: 가격만 갱신하고 스프레드는 알고 있는 값(창의 중앙값)을 유지한다. 한 번도 본 적 없으면 예전처럼 0.
+      if (last > 0) { mid = last; spr = sprKnown(sym) ?? 0; }
     }
-    if (mid > 0) rows.push({ symbol: sym, mid: Math.round(mid * 1e6) / 1e6, spr_pts: spr });
+    if (mid > 0 && spr != null) rows.push({ symbol: sym, mid: Math.round(mid * 1e6) / 1e6, spr_pts: spr });
   }
 
+  if (!rows.length && warming) return json({ ok: true, wrote: 0, warming, time: new Date().toISOString() });
   if (!rows.length) return json({ ok: false, error: "no usable quotes", sampleKeys: Object.keys(bySym).slice(0, 5) }, 502);
 
   // Upsert into `prices` (merge on the symbol key).
@@ -182,5 +226,5 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "upsert failed: " + String(e) }, 502);
   }
 
-  return json({ ok: true, wrote: rows.length, symbols: rows.map((r) => r.symbol), time: new Date().toISOString() });
+  return json({ ok: true, wrote: rows.length, warming, symbols: rows.map((r) => r.symbol), time: new Date().toISOString() });
 });
