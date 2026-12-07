@@ -38,7 +38,7 @@ for (const f of PAGES) {
 }
 { const dd = (ref.nav.match(/<div class="dd">([\s\S]*?)<\/div>/) || [, ''])[1];
   const hrefs = [...dd.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-  ok('What We Offer = AI Signal Engine · WebTrade · Managed Fund (Markets 는 위 메뉴에 그대로 · 2026-11-30 사장님 "실제 사이트에 올리자")', JSON.stringify(hrefs) === JSON.stringify(['signals.html', 'webtrade.html', 'fund.html']) && /<nav class="menu"[\s\S]*<a href="markets\.html">Markets<\/a>/.test(ref.nav), JSON.stringify(hrefs)); }
+  ok('What We Offer = AI Signal Engine · WebTrade · Managed Fund (Markets 는 위 메뉴에 그대로 · 2026-11-30 사장님 "실제 사이트에 올리자")', JSON.stringify(hrefs) === JSON.stringify(['signals.html', 'login.html?skin=wt', 'fund.html']) && /<nav class="menu"[\s\S]*<a href="markets\.html">Markets<\/a>/.test(ref.nav), JSON.stringify(hrefs)); }
 ok('공용 파일에 페이지 고유 규칙이 섞이지 않았다 (홈 전용 .hero/.panel/.quote 등은 홈에)', !/\.(hero|panel|quote|accounts|cmp|state|letter-card|pillar)[\s{.:,]/.test(css.replace(/\.hero-(sub|cta)/g, '')));
 
 // ── 실브라우저 ──
@@ -101,7 +101,7 @@ else (async () => {
       ok(`${f} 모바일: 가로 스크롤 0 · 페이지 에러 0 · 햄버거 보임 · 큰 ALPEXA 가운데`, mm.overflow <= 0 && p.errs.length === 0 && !mm.menu && mm.burger && !!mm.word && Math.abs(mm.word.l - (mm.vw - mm.word.r)) <= 6, JSON.stringify({ overflow: mm.overflow, errs: p.errs, menu: mm.menu, burger: mm.burger, word: mm.word }));
       await p.page.click('.burger');
       const links = await p.page.evaluate(() => { const s = document.querySelector('.sheet'); return getComputedStyle(s).display !== 'none' ? [...s.querySelectorAll('a')].map((a) => a.getAttribute('href')) : []; });
-      ok(`${f} 모바일: 햄버거를 누르면 메뉴가 열리고 모든 목적지가 있다`, ['signals.html', 'markets.html', 'webtrade.html', 'fund.html', 'ib.html', 'about.html', 'support.html', 'login.html?switch=1', 'signup.html'].every((x) => links.includes(x)), JSON.stringify(links));
+      ok(`${f} 모바일: 햄버거를 누르면 메뉴가 열리고 모든 목적지가 있다`, ['signals.html', 'markets.html', 'login.html?skin=wt', 'fund.html', 'ib.html', 'about.html', 'support.html', 'login.html?switch=1', 'signup.html'].every((x) => links.includes(x)), JSON.stringify(links));
       await p.page.click('.sheet .sheet-x');
       ok(`${f} 모바일: 닫기를 누르면 닫힌다`, await p.page.evaluate(() => getComputedStyle(document.querySelector('.sheet')).display === 'none'));
       await p.page.close();

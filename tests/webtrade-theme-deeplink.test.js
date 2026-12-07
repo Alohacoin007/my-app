@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // REGRESSION — the marketing footer "Log in" opens the WebTrader in the LEGEND theme. webtrade.html
 // must honour a ?theme=legend|light (→ Legend) / ?theme=dark|mt5 (→ dark) deep-link on load, and the
-// fx/ib/about footers must link to webtrade.html?theme=legend (not the bare page / not login.html).
+// fx/ib/about footers go through login.html?skin=wt since 2026-12-06 (see section 3).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -37,14 +37,15 @@ if (!/const themeBus = \{ theme: WT_URL_THEME \|\| 'light'/.test(src)) bad("them
 if (!/React\.useState\(WT_URL_THEME \|\| 'light'\)/.test(src)) bad("App theme state must be WT_URL_THEME || 'light' — saved cfg must NOT resurrect dark");
 if (/cfg\.theme==='light'\?'light':'dark'/.test(src)) bad('saved-cfg dark fallback must be gone (Legend locked)');
 
-// 3) footers link to the Legend WebTrader
+// 3) footers: "Log in" 은 로그인 화면을 거쳐 터미널로 (2026-12-06 사장님 "아무 어카운트에 들어가져 · 로그인 하는 페이지가 있어야지").
+//    예전엔 webtrade.html?theme=legend 로 직행했다 → 탭에 남은 세션으로 묻지 않고 들어갔다. 레전드 테마는 기본값이 'light'(레전드 고정, 위 2번)이라
+//    로그인 뒤 webtrade.html 로 착지해도 그대로 레전드다. 계약 본체: tests/terminal-entry-login.test.js
 for (const f of ['fx.html', 'ib.html', 'about.html']) {
   const h = fs.readFileSync(path.join(root, f), 'utf8');
-  if (!/<a href="webtrade\.html\?theme=legend" target="_blank" rel="noopener">Log in<\/a>/.test(h))
-    bad(`${f} footer "Log in" must link to webtrade.html?theme=legend`);
-  if (/foot[\s\S]*?<a href="login\.html\?switch=1"[^>]*>Log in<\/a>/.test(h.slice(h.indexOf('foot-col') >= 0 ? h.indexOf('<h4>Account') : 0)))
-    bad(`${f} footer still points "Log in" to login.html`);
+  if (!/<a href="login\.html\?skin=wt" target="_blank" rel="noopener">Log in<\/a>/.test(h))
+    bad(`${f} footer "Log in" must go through the terminal-skinned login (login.html?skin=wt)`);
+  if (/href="webtrade\.html/.test(h)) bad(`${f} still links straight into webtrade.html`);
 }
 
 if (fail) { console.error(`\n🔴 FAIL — ${fail} theme-deeplink problem(s).`); process.exit(1); }
-console.log('🟢 PASS: webtrade honours ?theme=legend deep-link; fx/ib/about footer "Log in" opens the Legend WebTrader.');
+console.log('🟢 PASS: webtrade honours ?theme=legend deep-link (default Legend); fx/ib/about footer "Log in" goes through the login page.');
