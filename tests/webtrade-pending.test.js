@@ -114,6 +114,10 @@ async function openPending(page, mode) {
   });
   const alerts = [];
   page.on('dialog', d => { alerts.push(d.message()); d.accept().catch(() => {}); });
+  // 2026-12-07: 알림이 브라우저 기본 창이 아니라 터미널 안의 창(.wtd)으로 뜬다 → 뜨는 대로 글자를 적고 OK 를 눌러 닫는다 (기본 창을 자동 수락하던 것과 같은 역할).
+  await page.addInitScript(() => { window.__dlg = []; new MutationObserver(() => { const ov = document.querySelector('.wtd-ov'); if (!ov || ov.__seen) return; ov.__seen = 1;
+    const h = ov.querySelector('.wtd-h'), p = ov.querySelector('.wtd-p'); window.__dlg.push((h ? h.textContent : '') + (p ? ': ' + p.textContent : ''));
+    const b = ov.querySelector('.wtd-btn.pri'); if (b) b.click(); }).observe(document, { childList: true, subtree: true }); });   // document 에 붙인다 — 이 시점엔 <html> 이 아직 없다
   await page.goto(`http://localhost:${PORT}/webtrade.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof terminalBus !== 'undefined' && typeof priceStore !== 'undefined' && typeof positionsStore !== 'undefined',
     null, { timeout: 30000 }).catch(() => {});
@@ -156,10 +160,11 @@ async function openPending(page, mode) {
   }
 
   // ── ⑤ 서버 거절 → 이유 alert ──
-  alerts.length = 0;
+  alerts.length = 0; await page.evaluate(() => { window.__dlg = []; });
   if (await openPending(page, 'reject')) {
     await page.locator('.om-btns .om-place').click();
     await page.waitForTimeout(500);
+    alerts.push(...await page.evaluate(() => window.__dlg || []));
     ok('⑤ 서버 거절 → 이유 그대로 alert', alerts.some(a => /wrong side of market/.test(a)), JSON.stringify(alerts));
   }
 

@@ -32,7 +32,7 @@ ok('부분 청산 번호(p_ref)는 창을 열 때 한 번 만든다 (useRef) —
 // ── 정적: 화면 ───────────────────────────────────────────────────────────────
 ok('Trade 탭 잔고줄에 Close All 버튼 (포지션이 있을 때만 · 진행 중엔 잠김)',
    /\{pos\.length>0 && <button className="closeall" disabled=\{closingAll\} onClick=\{closeAll\}/.test(src));
-ok('Close All 은 누르기 전에 확인을 받는다 (confirm) — 한 번 잘못 눌러 전부 닫히지 않게', /const closeAll=async\(\)=>\{[\s\S]{0,400}window\.confirm\(/.test(src));
+ok('Close All 은 누르기 전에 확인을 받는다 (confirm) — 한 번 잘못 눌러 전부 닫히지 않게', /const closeAll=async\(\)=>\{[\s\S]{0,400}const go=await uiConfirm\([\s\S]{0,400}if\(!go\)\{ caBusy\.current=false; return; \}/.test(src));   // 2026-12-07: 기본 confirm → 새 확인 창
 ok('Close All 은 closeAllRun + 기존 eng.closeOrder 로 닫는다', /closeAllRun\(list, \{[\s\S]{0,300}eng\.closeOrder\(p\.local_id\)/.test(src));
 ok('수정 창에 부분 청산 구역 (실제 포지션 · 0.02 랏 이상일 때만)', /className="mpos-part"/.test(src) && /const canPart=!p\._demo && lots>=0\.02-1e-9;/.test(src));
 ok('수량 칸을 더블클릭해도 수정 창이 열린다 (부분 청산 진입)', /<td className="sltp" onDoubleClick=\{\(\)=>setModifyP\(p\)\} title="[^"]*">\{lotsOf\(p\)\.toFixed\(2\)\}<\/td>/.test(src));

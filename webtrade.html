@@ -28,6 +28,9 @@
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://unpkg.com">
+<!-- Inter = 확인·알림 창(WT-DIALOG · 웹사이트 컨셉)의 글꼴. 터미널 첫 화면을 막지 않게 뒤에서 불러온다(창은 손님이 누른 뒤에야 뜬다). -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   /* MT5 classic terminal — pure black, grey Excel gridlines, Tahoma. */
   :root{ --bg:#000000; --panel:#050708; --panel2:#04060a; --line:#333333; --cellbd:#444444;
@@ -968,6 +971,29 @@
      matte-black/muted-silver override was removed on request so the panel reads identically loud in
      Legend and dark. (Only the surrounding surfaces stay Legend-jet-black.) */
   .terminal.light .oc-top{border-bottom:1px solid #242831}
+  /* ══ WT-DIALOG — 확인·알림 창 = 웹사이트 컨셉 + 버튼 A (2026-12-07 사장님 시안 승인 "A안으로 실행해") ══
+     브라우저 기본 창("alpexa-fx.com says … OK / Cancel") 대신 쓴다. 사이트(assets/site.css)와 같은 값:
+     검정 #0a0a0b · 가는 선 rgba(255,255,255,.16) · Inter 가는 큰 글씨 · 라임 #CDF138 점 하나 · 각진 모서리.
+     버튼 A: 실행 = 흰색 채움 · 취소 = 가는 테두리 (같은 크기 · 왼쪽이 실행). 올리면 밝기만 바뀐다(크기·자리 불변).
+     .terminal 밖(body 바로 아래)에 붙으므로 테마(Legend/Dark)와 무관하게 같은 모습이다. 계약: tests/webtrade-dialog.test.js */
+  .wtd-ov{position:fixed;inset:0;z-index:200000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+  .wtd{width:460px;max-width:100%;max-height:100%;overflow:auto;background:#0a0a0b;color:#fff;border:1px solid rgba(255,255,255,.16);padding:34px 36px 32px;
+    font-family:'Inter','Inter Display',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+  .wtd-eb{display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:1.3;color:#c2c2c7}
+  .wtd-eb::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#CDF138}
+  .wtd-h{margin:16px 0 0;font-weight:300;font-size:34px;line-height:1.04;letter-spacing:-.03em;color:#fff;text-wrap:balance;overflow-wrap:anywhere}
+  .wtd-eb + .wtd-h{margin-top:16px}
+  .wtd-p{margin:14px 0 0;font-size:15px;line-height:1.5;color:#8b8b8f;white-space:pre-line;overflow-wrap:anywhere}
+  .wtd-acts{display:flex;gap:12px;margin-top:30px}
+  .wtd-btn{flex:1;min-width:0;height:48px;padding:0 24px;border:1px solid transparent;border-radius:0;background:transparent;color:#fff;cursor:pointer;
+    font-family:inherit;font-size:16px;font-weight:500;letter-spacing:-.005em;white-space:nowrap}
+  .wtd-btn.pri{background:#fff;color:#0a0a0b}
+  .wtd-btn.sec{border-color:rgba(255,255,255,.34)}
+  .wtd-btn.pri:hover{background:#e4e4e6}.wtd-btn.sec:hover{border-color:#fff}
+  .wtd-btn:focus-visible{outline:2px solid #CDF138;outline-offset:3px}
+  .wtd-acts.one .wtd-btn{flex:none;min-width:140px}
+  @media (max-width:520px){ .wtd{padding:26px 22px 24px} .wtd-h{font-size:28px} .wtd-btn{padding:0 10px;font-size:15px} }
+  /* ══ /WT-DIALOG ══ */
 </style>
 </head>
 <body>
@@ -1000,6 +1026,41 @@
 <script defer src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
 <script defer src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
 
+<script id="wtDialogJs">
+/* 확인·알림 창 (WT-DIALOG). 한 번에 하나만 뜨고 나머지는 줄을 선다. 글자는 textContent 로만 넣는다(서버가 준 거절 이유에 태그가 있어도 실행 0).
+   동작은 브라우저 기본 창과 같다: 실행 버튼에 초점 · Enter = 실행 · Esc / 바깥 누르기 / Cancel = 취소. 떠 있는 동안 키 입력은 뒤 화면(터미널 단축키)으로 보내지 않는다.
+   wtDialog({eyebrow,title,text,ok,cancel}) → Promise<boolean> (cancel 이 없으면 알림 창 = 버튼 하나). */
+(function(){
+  var queue=[], open=null, seq=0;
+  function el(tag,cls,text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=String(text); return e; }
+  function pump(){
+    if(open||!queue.length) return;
+    var it=queue.shift(), o=it.o||{}, prev=document.activeElement, id=++seq;
+    var ov=el('div','wtd-ov'), d=el('div','wtd'), h=el('h2','wtd-h',o.title||''), acts=el('div','wtd-acts'+(o.cancel?'':' one'));
+    var okB=el('button','wtd-btn pri',o.ok||'OK'), cB=o.cancel?el('button','wtd-btn sec',o.cancel):null, btns=cB?[okB,cB]:[okB];
+    h.id='wtd-h-'+id; d.setAttribute('role',o.cancel?'dialog':'alertdialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-labelledby',h.id);
+    if(o.eyebrow) d.appendChild(el('div','wtd-eb',o.eyebrow));
+    d.appendChild(h);
+    if(o.text){ var p=el('p','wtd-p',o.text); p.id='wtd-p-'+id; d.setAttribute('aria-describedby',p.id); d.appendChild(p); }
+    btns.forEach(function(b){ b.type='button'; acts.appendChild(b); });
+    d.appendChild(acts); ov.appendChild(d);
+    function done(v){ if(open!==ov) return; open=null; window.removeEventListener('keydown',onKey,true); ov.remove();
+      try{ if(prev&&prev.focus) prev.focus(); }catch(e){} it.resolve(v); pump(); }
+    function onKey(e){ e.stopPropagation();
+      if(e.key==='Escape'){ e.preventDefault(); done(false); }
+      else if(e.key==='Tab'){ e.preventDefault(); var i=btns.indexOf(document.activeElement); btns[(i+(e.shiftKey?-1:1)+btns.length)%btns.length].focus(); } }
+    okB.onclick=function(){ done(true); };
+    if(cB) cB.onclick=function(){ done(false); };
+    ov.addEventListener('mousedown',function(e){ if(e.target===ov) done(false); });
+    window.addEventListener('keydown',onKey,true);
+    document.body.appendChild(ov); open=ov;
+    try{ okB.focus(); }catch(e){}
+  }
+  window.wtDialog=function(o){ return new Promise(function(resolve){ queue.push({ o:o, resolve:resolve }); pump(); }); };
+  window.wtConfirm=function(o){ var x={ cancel:'Cancel' }; for(var k in (o||{})) x[k]=o[k]; return window.wtDialog(x); };
+  window.wtAlert=function(title,text,eyebrow){ return window.wtDialog({ title:title, text:text, eyebrow:eyebrow }); };
+})();
+</script>
 <script type="text/babel" data-presets="react">
 /* ══════════════════════════════════════════════════════════════════════════
    OVERLOAD-SAFE PIPELINE: the whole page subscribes to prices ONCE (priceStore),
@@ -1062,7 +1123,7 @@ const I18N = {
     'New Chart Window':'새 차트 창','New Order':'새 주문','Tile Windows':'창 바둑판 정렬',Indicators:'인디케이터',Text:'텍스트',
     Trade:'거래',Exposure:'익스포저',History:'내역',Mailbox:'메일함',Company:'회사',Alerts:'알림',Journal:'저널',
     Balance:'잔고',Equity:'순자산',Margin:'마진','Free Margin':'여유 마진','Margin Level':'마진 레벨',Profit:'손익',Free:'여유',
-    Symbol:'심볼','Volume (lots)':'수량 (랏)','Stop Loss':'손절','Close All':'전체 청산','Trailing stop':'트레일링 스탑','Turn on':'켜기','Turn off':'끄기',Update:'변경','Close by volume':'수량 지정 청산',Close:'청산','Take Profit':'익절','Sell by Market':'시장가 매도','Buy by Market':'시장가 매수',SPREAD:'스프레드',
+    Symbol:'심볼','Volume (lots)':'수량 (랏)','Stop Loss':'손절','Close All':'전체 청산',Cancel:'취소',OK:'확인','Trailing stop':'트레일링 스탑','Turn on':'켜기','Turn off':'끄기',Update:'변경','Close by volume':'수량 지정 청산',Close:'청산','Take Profit':'익절','Sell by Market':'시장가 매도','Buy by Market':'시장가 매수',SPREAD:'스프레드',
     Bid:'매도',Ask:'매수','Daily Ch%':'일일 변동%',Symbols:'심볼',Details:'상세',Trading:'거래',Ticks:'틱',
     'New Chart':'새 차트',Hide:'숨기기','Show All':'모두 표시',Ticket:'티켓',Time:'시간',Type:'유형',Price:'가격',Volume:'수량',
     'Price feed disconnected':'시세 끊김','Prices are frozen at the last received value':'화면의 시세는 마지막으로 받은 값에서 멈춰 있습니다','Market closed':'장 마감 — 거래 시간이 아닙니다','Please log in to trade':'거래하려면 로그인이 필요합니다','Margin Call — insufficient free margin':'마진콜 — 증거금 부족','Order rejected':'주문 거절됨','Modify':'수정','SL/TP not enabled yet (server deploy pending)':'SL/TP 서버 배포 대기 중' },
@@ -1071,7 +1132,7 @@ const I18N = {
     'New Chart Window':'新規チャート','New Order':'新規注文','Tile Windows':'ウィンドウの整列',Indicators:'インジケーター',Text:'テキスト',
     Trade:'取引',Exposure:'エクスポージャー',History:'履歴',Mailbox:'メールボックス',Company:'会社',Alerts:'アラート',Journal:'ジャーナル',
     Balance:'残高',Equity:'有効証拠金',Margin:'証拠金','Free Margin':'余剰証拠金','Margin Level':'証拠金維持率',Profit:'損益',Free:'余剰',
-    Symbol:'銘柄','Volume (lots)':'数量 (ロット)','Stop Loss':'損切り','Close All':'全決済','Trailing stop':'トレーリングストップ','Turn on':'オン','Turn off':'オフ',Update:'更新','Close by volume':'数量指定決済',Close:'決済','Take Profit':'利食い','Sell by Market':'成行売り','Buy by Market':'成行買い',SPREAD:'スプレッド',
+    Symbol:'銘柄','Volume (lots)':'数量 (ロット)','Stop Loss':'損切り','Close All':'全決済',Cancel:'キャンセル',OK:'OK','Trailing stop':'トレーリングストップ','Turn on':'オン','Turn off':'オフ',Update:'更新','Close by volume':'数量指定決済',Close:'決済','Take Profit':'利食い','Sell by Market':'成行売り','Buy by Market':'成行買い',SPREAD:'スプレッド',
     Bid:'売値',Ask:'買値','Daily Ch%':'日次変動%',Symbols:'銘柄',Details:'詳細',Trading:'取引',Ticks:'ティック',
     'New Chart':'新規チャート',Hide:'非表示','Show All':'すべて表示',Ticket:'チケット',Time:'時刻',Type:'タイプ',Price:'価格',Volume:'数量',
     'Price feed disconnected':'価格配信が切断されました','Prices are frozen at the last received value':'価格は最後に受信した値で停止しています','Market closed':'市場は閉場中です','Please log in to trade':'取引にはログインが必要です','Margin Call — insufficient free margin':'マージンコール — 証拠金不足','Order rejected':'注文が拒否されました','Modify':'修正','SL/TP not enabled yet (server deploy pending)':'SL/TP はサーバー配備待ちです' },
@@ -1080,12 +1141,18 @@ const I18N = {
     'New Chart Window':'新图表','New Order':'新订单','Tile Windows':'平铺窗口',Indicators:'指标',Text:'文本',
     Trade:'交易',Exposure:'敞口',History:'历史',Mailbox:'邮箱',Company:'公司',Alerts:'提醒',Journal:'日志',
     Balance:'余额',Equity:'净值',Margin:'保证金','Free Margin':'可用保证金','Margin Level':'保证金比例',Profit:'盈亏',Free:'可用',
-    Symbol:'品种','Volume (lots)':'手数','Stop Loss':'止损','Close All':'全部平仓','Trailing stop':'追踪止损','Turn on':'开启','Turn off':'关闭',Update:'更新','Close by volume':'按手数平仓',Close:'平仓','Take Profit':'止盈','Sell by Market':'市价卖出','Buy by Market':'市价买入',SPREAD:'点差',
+    Symbol:'品种','Volume (lots)':'手数','Stop Loss':'止损','Close All':'全部平仓',Cancel:'取消',OK:'确定','Trailing stop':'追踪止损','Turn on':'开启','Turn off':'关闭',Update:'更新','Close by volume':'按手数平仓',Close:'平仓','Take Profit':'止盈','Sell by Market':'市价卖出','Buy by Market':'市价买入',SPREAD:'点差',
     Bid:'卖价',Ask:'买价','Daily Ch%':'日涨跌%',Symbols:'品种',Details:'详情',Trading:'交易',Ticks:'报价',
     'New Chart':'新图表',Hide:'隐藏','Show All':'显示全部',Ticket:'订单号',Time:'时间',Type:'类型',Price:'价格',Volume:'手数',
     'Price feed disconnected':'行情已断开','Prices are frozen at the last received value':'行情停留在最后收到的数值','Market closed':'市场已休市','Please log in to trade':'交易需先登录','Margin Call — insufficient free margin':'追加保证金 — 可用保证金不足','Order rejected':'订单被拒绝','Modify':'修改','SL/TP not enabled yet (server deploy pending)':'SL/TP 待服务器部署' },
 };
 const t = (s)=> (I18N[LANG.cur] && I18N[LANG.cur][s]) || s;
+// 확인·알림 창 (WT-DIALOG · 2026-12-07) — 브라우저 기본 창 대신 쓴다. 버튼 글자는 여기서 번역해 넘긴다.
+// 새 창 스크립트가 없으면 기본 창으로 내려간다 — 확인 없이 실행되는 일은 없다. (펀드 투자/회수 금액 입력은 범위 밖 = 기본 창 그대로)
+const uiConfirm=(o)=> window.wtDialog ? window.wtDialog(Object.assign({ ok:t('OK'), cancel:t('Cancel') }, o)) : Promise.resolve(window.confirm(o.title+(o.text?'\n'+o.text:'')));
+const uiAlert=(title,text,eyebrow)=>{ const tx=(text==null||text==='')?'':String(text);
+  if(window.wtDialog) return window.wtDialog({ title, text:tx, eyebrow, ok:t('OK') });
+  window.alert(title+(tx?': '+tx:'')); return Promise.resolve(true); };
 
 /* ══ MT5 ORDER-LIFECYCLE SOUNDS ══════════════════════════════════════════════
    Preloaded HTML5 Audio, one per lifecycle event. Files live at /assets/sounds/.
@@ -1976,9 +2043,9 @@ function OrderBox({ symbol }){
   const open=marketOpen(symbol);   // session gate — closed → BUY/SELL locked, order refused
   const tradable = open && eng.freeMargin>0;   // free-margin gate — no free margin → lock BUY/SELL
   const send=async(side)=>{
-    if(!marketOpen(symbol)){ playSnd(sndError); alert(t('Market closed')); return; }   // reject before any RPC — 뚜엑
+    if(!marketOpen(symbol)){ playSnd(sndError); uiAlert(t('Market closed'), null, t('Order')); return; }   // reject before any RPC — 뚜엑
     const need=eng.marginFor(symbol, +vol||0.1);     // margin this order would lock
-    if(eng.freeMargin<=0 || need>eng.freeMargin+1e-9){ playSnd(sndError); alert(t('Margin Call — insufficient free margin')); return; }   // 증거금 부족 → 거절
+    if(eng.freeMargin<=0 || need>eng.freeMargin+1e-9){ playSnd(sndError); uiAlert(t('Margin Call — insufficient free margin'), null, t('Order')); return; }   // 증거금 부족 → 거절
     if(busyRef.current) return;                       // debounce — 한 번에 한 주문만(레이스/이중발사 차단)
     busyRef.current=side; setBusy(side);
     const q=priceStore.get(symbol)||m; const price=side==='buy'?q.ask:q.bid;   // the quote the trader is looking at = requested price
@@ -1989,8 +2056,8 @@ function OrderBox({ symbol }){
     if(!r||!r.ok){
       // PRODUCTION: no client demo fill. A server rejection (slippage/margin/rpc) already fired
       // sndError; logged-out just prompts login. The demo ledger path is CLOSED (#5: server owns money).
-      if(r&&r.reason==='not_logged_in'){ playSnd(sndError); alert(t('Please log in to trade')); }
-      else { const rs=(r&&(r.reason||r.code))||'unknown'; console.warn('one-click order rejected:', rs); alert(t('Order rejected')+': '+rs); }   // show WHY (server reason) — sndError already fired
+      if(r&&r.reason==='not_logged_in'){ playSnd(sndError); uiAlert(t('Please log in to trade'), null, t('Account')); }
+      else { const rs=(r&&(r.reason||r.code))||'unknown'; console.warn('one-click order rejected:', rs); uiAlert(t('Order rejected'), rs, t('Order')); }   // show WHY (server reason) — sndError already fired
     }
     // ── The Snap: 처리 상태 해제 → 패널 0.1s 플래시 (사운드는 placeOrder에서 sndOpen/sndError로 발동) ──
     busyRef.current=null; setBusy(null);
@@ -3412,23 +3479,27 @@ function BottomBar({ onResize, tab }){   // `tab` is owned by App now (the full-
       positionsStore.removeDemo(p.local_id); playSnd(sndClose); return; }   // demo row → drop it (+청산음)
     // 장 마감 심볼은 청산 불가 (2026-08-15). 진짜 관문은 서버 fx_close 의 세션 게이트 —
     // 여기서 막는 건 헛걸음/오해 방지용 UX 다 (클라 체크는 우회 가능, CLAUDE.md #5).
-    if(!marketOpen(p.symbol)){ playSnd(sndError); alert(t('Market closed')); return; }
+    if(!marketOpen(p.symbol)){ playSnd(sndError); uiAlert(t('Market closed'), null, t('Order')); return; }
     const m=mids[p.symbol]||{}; const pl=plOf(p);
     const r=await eng.closeOrder(p.local_id);                            // real → fx_close banks P&L server-side
-    if(!r.ok){ alert('Close failed: '+(r.reason||'unknown')); return; }
+    if(!r.ok){ uiAlert('Close failed', r.reason||'unknown', t('Order')); return; }
     positionsStore.recordClose(p, closePx(p,m)||m.mid, pl);              // realized (per-side close px) → History tab
   };
 
   // 대기주문 취소 — 서버 fx_cancel_pending (본인+pending 만). 실패하면 이유를 보여준다.
-  const cancelPend=async(p)=>{ const r=await eng.cancelPending(p.local_id); if(!r.ok) alert(t('Order rejected')+': '+(r.reason||'cancel failed')); };
+  const cancelPend=async(p)=>{ const r=await eng.cancelPending(p.local_id); if(!r.ok) uiAlert(t('Order rejected'), r.reason||'cancel failed', t('Order')); };
   // 전체 청산 (2026-11-17) — 열린 포지션마다 기존 closeOrder(→ fx_close)를 한 번씩, 차례로. 새 서버 경로 없음.
   // 대기주문은 건드리지 않는다 (MT5 "Close All Positions" 와 같음). 실패·건너뜀은 숨기지 않고 알린다.
   const [closingAll,setClosingAll]=React.useState(false); const caBusy=React.useRef(false);
   const [,setTrailV]=React.useState(0); React.useEffect(()=> trailStore.subscribe(()=>setTrailV(v=>v+1)), []);   // 트레일링 켜짐 표시(⇡) 갱신
   const closeAll=async()=>{
     if(caBusy.current) return; const list=pos.slice(); if(!list.length) return;
-    if(!window.confirm('Close all '+list.length+' open position'+(list.length>1?'s':'')+' at market?')) return;
-    caBusy.current=true; setClosingAll(true);
+    // 확인 창이 떠 있는 동안에도 잠근다(다시 눌러도 한 번). 취소하면 푼다. 확인을 받은 뒤에만 청산을 시작한다.
+    caBusy.current=true;
+    const go=await uiConfirm({ eyebrow:t('Close All'), title:'Close '+list.length+' position'+(list.length>1?'s':'')+' at market?',
+      text:'Each position closes at the current market price. This cannot be undone.', ok:'Close '+list.length+' position'+(list.length>1?'s':'') });
+    if(!go){ caBusy.current=false; return; }
+    setClosingAll(true);
     const r=await closeAllRun(list, {
       isOpen:(sym)=>marketOpen(sym),
       closeOne:async(p)=>{ if(p._demo){ positionsStore.removeDemo(p.local_id); return { ok:true }; }   // 데모 줄은 서버로 안 간다 (✕ 와 같음)
@@ -3436,9 +3507,8 @@ function BottomBar({ onResize, tab }){   // `tab` is owned by App now (the full-
       onClosed:(p,res)=>{ const m=priceStore.get(p.symbol)||{}; positionsStore.recordClose(p, closePx(p,m)||m.mid, res.pnl!=null?+res.pnl:plOf(p)); } });
     caBusy.current=false; setClosingAll(false);
     journalStore.log('Close All — '+r.closed+' closed'+(r.skipped.length?' · '+r.skipped.length+' skipped (market closed)':'')+(r.failed.length?' · '+r.failed.length+' failed':''), r.failed.length?0:1);
-    if(r.failed.length||r.skipped.length) alert('Closed '+r.closed+' of '+list.length+'.'
-      +(r.skipped.length?'\nMarket closed (still open): '+r.skipped.join(', '):'')
-      +(r.failed.length?'\nFailed: '+r.failed.map(f=>f.symbol+' — '+f.reason).join('; '):''));
+    if(r.failed.length||r.skipped.length) uiAlert('Closed '+r.closed+' of '+list.length,
+      [r.skipped.length?'Market closed (still open): '+r.skipped.join(', '):'', r.failed.length?'Failed: '+r.failed.map(f=>f.symbol+' — '+f.reason).join('; '):''].filter(Boolean).join('\n'), t('Close All'));
   };
   // floating P&L — the SAME per-position, per-side helper the engine uses (BUY→BID, SELL→ASK).
   // Each row marks against its own symbol quote + its own entry; no shared/copied state.
@@ -3474,16 +3544,16 @@ function BottomBar({ onResize, tab }){   // `tab` is owned by App now (the full-
     setExporting(true);
     const r=await positionsStore.exportHistory(f, tt);
     setExporting(false);
-    if(!r.ok){ playSnd(sndError); alert(r.reason==='not_logged_in' ? t('Please log in to trade') : 'Export failed — could not read your history. Please try again.'); return; }
-    if(!r.rows.length){ alert('No history in the selected period'); return; }
+    if(!r.ok){ playSnd(sndError); uiAlert(r.reason==='not_logged_in' ? t('Please log in to trade') : 'Export failed', r.reason==='not_logged_in' ? null : 'Could not read your history. Please try again.', t('History')); return; }
+    if(!r.rows.length){ uiAlert('No history in the selected period', null, t('History')); return; }
     try{
       const blob=new Blob([histCsv(r.rows)], { type:'text/csv;charset=utf-8' });
       const a=document.createElement('a'), url=URL.createObjectURL(blob);
       a.href=url; a.download='alpexa-fx-history-'+new Date().toISOString().slice(0,10)+'.csv';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000);
       journalStore.log('History exported — '+r.rows.length+' deals (CSV)'+(r.complete?'':' · newest '+r.rows.length+' only'), 1);
-      if(!r.complete) alert('Exported the newest '+r.rows.length+' deals. Narrow the period to export older ones.');
-    }catch(e){ alert('Export failed — your browser blocked the download.'); }
+      if(!r.complete) uiAlert('Exported the newest '+r.rows.length+' deals', 'Narrow the period to export older ones.', t('History'));
+    }catch(e){ uiAlert('Export failed', 'Your browser blocked the download.', t('History')); }
   };
 
   return (
@@ -4039,8 +4109,8 @@ function OrderModal({ symbol:sym0, onClose }){
 
   const open=marketOpen(symbol);   // session gate — closed → Buy/Sell locked, order refused
   const submit=async(side)=>{
-    if(!marketOpen(symbol)){ playSnd(sndError); alert(t('Market closed')); return; }   // reject before any RPC — 뚜엑
-    if(!canAfford){ playSnd(sndError); alert(t('Margin Call — insufficient free margin')); return; }   // 증거금 부족 → 거절 (server gate is the real authority)
+    if(!marketOpen(symbol)){ playSnd(sndError); uiAlert(t('Market closed'), null, t('Order')); return; }   // reject before any RPC — 뚜엑
+    if(!canAfford){ playSnd(sndError); uiAlert(t('Margin Call — insufficient free margin'), null, t('Order')); return; }   // 증거금 부족 → 거절 (server gate is the real authority)
     const q=priceStore.get(symbol)||m; const price=side==='buy'?q.ask:q.bid;   // requested price the trader sees
     const maxSlip=SLIP_PIPS*pip(symbol);
     const r=await eng.placeOrder({ symbol, side, volume:vol, leverage:eng.leverage, requestedPrice:price, maxSlippage:maxSlip });   // +leverage +slippage
@@ -4054,16 +4124,16 @@ function OrderModal({ symbol:sym0, onClose }){
           const d2=m2&&m2.data, why=(d2&&d2.error)||(m2&&m2.error&&m2.error.message)||'';
           if((m2&&m2.error)||(d2&&d2.ok===false)){ playSnd(sndError);
             journalStore.log('SL/TP NOT set — '+r.local_id+': '+(why||'error'), 0);
-            alert(t('Order filled, but SL/TP was rejected')+': '+why); }
+            uiAlert(t('Order filled, but SL/TP was rejected'), why, t('Order')); }
           else{ journalStore.log('SL/TP set at order — '+symbol+(slPx!=null?'  SL '+fmtPx(symbol,slPx):'')+(tpPx!=null?'  TP '+fmtPx(symbol,tpPx):''), 1);
             positionsStore.loadPos(); }
         }catch(e){ playSnd(sndError); journalStore.log('SL/TP NOT set — '+r.local_id+': '+String(e&&e.message||e), 0);
-          alert(t('Order filled, but SL/TP was rejected')+': '+String(e&&e.message||e)); }
+          uiAlert(t('Order filled, but SL/TP was rejected'), String(e&&e.message||e), t('Order')); }
       }
       onClose(); return; }                                   // B-Book fill booked server-side (sndOpen in placeOrder)
     // PRODUCTION: no client demo fill. Server rejection already fired sndError; logged-out prompts login.
-    if(r.reason==='not_logged_in'){ playSnd(sndError); alert(t('Please log in to trade')); return; }
-    else if(r.reason){ console.warn('order rejected:', r.code||r.reason); alert(t('Order rejected')+': '+(r.reason||r.code)); return; }   // show WHY (server reason)
+    if(r.reason==='not_logged_in'){ playSnd(sndError); uiAlert(t('Please log in to trade'), null, t('Account')); return; }
+    else if(r.reason){ console.warn('order rejected:', r.code||r.reason); uiAlert(t('Order rejected'), r.reason||r.code, t('Order')); return; }   // show WHY (server reason)
     onClose();
   };
   // PENDING — 서버 fx_place_pending 이 방향·신선가·SL/TP 를 검증하고, 체결(마진 게이트 포함)은 서버 스위프가 한다.
@@ -4071,17 +4141,17 @@ function OrderModal({ symbol:sym0, onClose }){
   const pxFor=(type)=>{ const q=priceStore.get(symbol)||m; const v=/^Buy/.test(type)?q.ask:q.bid; return v!=null?(+v).toFixed(digits(symbol)):''; };
   const submitPending=async()=>{
     if(busyRef.current) return;
-    if(!marketOpen(symbol)){ playSnd(sndError); alert(t('Market closed')); return; }
+    if(!marketOpen(symbol)){ playSnd(sndError); uiAlert(t('Market closed'), null, t('Order')); return; }
     const d=digits(symbol), trigger=+trig;
-    if(!(trigger>0)){ playSnd(sndError); alert(t('Order rejected')+': price'); return; }
+    if(!(trigger>0)){ playSnd(sndError); uiAlert(t('Order rejected'), 'price', t('Order')); return; }
     busyRef.current=true; setBusy(true);
     try{
       const [sd,ot]=ptype.split(' ');
       const r=await eng.placePending({ symbol, side:sd, otype:ot, volume:+vol, trigger:+trigger.toFixed(d),
         sl:(+sl>0?+(+sl).toFixed(d):null), tp:(+tp>0?+(+tp).toFixed(d):null) });
       if(r.ok){ onClose(); return; }
-      if(r.reason==='not_logged_in'){ alert(t('Please log in to trade')); return; }
-      alert(t('Order rejected')+': '+r.reason);                // 서버 거절 이유 그대로 (무음 탈락 금지)
+      if(r.reason==='not_logged_in'){ uiAlert(t('Please log in to trade'), null, t('Account')); return; }
+      uiAlert(t('Order rejected'), r.reason, t('Order'));                // 서버 거절 이유 그대로 (무음 탈락 금지)
     }finally{ busyRef.current=false; setBusy(false); }
   };
   const spin=(set,cur,step,dg)=>({ up:()=>set((+cur+step).toFixed(dg)), dn:()=>set(Math.max(0,+cur-step).toFixed(dg)) });
@@ -4206,11 +4276,13 @@ function wtFund(which){
   location.href='fx-app.html';
 }
 function wtLogout(){
-  try{ if(!window.confirm('Log out of WebTrade?')) return; }catch(e){}
-  try{ var db=window.AlpexaSync&&AlpexaSync.db; if(db&&db.auth) db.auth.signOut(); }catch(e){}
-  try{ ['alpexa.me','alpexa.userName','alpexa.userEmail'].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
-  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
-  try{ location.replace('fx.html'); }catch(e){ try{ location.href='fx.html'; }catch(_){} }
+  uiConfirm({ eyebrow:t('Account'), title:t('Log out of WebTrade?'), ok:t('Log out') }).then(function(yes){
+    if(!yes) return;
+    try{ var db=window.AlpexaSync&&AlpexaSync.db; if(db&&db.auth) db.auth.signOut(); }catch(e){}
+    try{ ['alpexa.me','alpexa.userName','alpexa.userEmail'].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+    try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+    try{ location.replace('fx.html'); }catch(e){ try{ location.href='fx.html'; }catch(_){} }
+  });
 }
 function LoginGate({ onClose }){
   const go=()=>{ try{ location.href='login.html?skin=wt'; }catch(e){} };   // terminal-skinned login (same ONE auth path; device routing lands PC back here)
