@@ -19,16 +19,17 @@ returns boolean language sql immutable as $$
   select p_day in (
     date '2026-01-01', date '2026-01-19', date '2026-02-16', date '2026-04-03', date '2026-05-25',
     date '2026-06-19', date '2026-07-03', date '2026-09-07', date '2026-11-26', date '2026-12-25',
-    date '2027-01-01'
+    date '2027-01-01', date '2027-01-18', date '2027-02-15', date '2027-03-26', date '2027-05-31',
+    date '2027-06-18', date '2027-07-05', date '2027-09-06', date '2027-11-25', date '2027-12-24'
   );
 $$;
 
 -- 1b) 미국 증시 조기폐장일 = 13:00 ET 마감 (추수감사절 다음날 · 크리스마스이브).
 -- 없으면 그날 13:00~16:00 ET 세 시간 동안 **장은 닫혔는데 우리는 열려 있다** = 정지가 차익거래.
--- 휴일 목록과 같은 창(2027-01-01)까지만 채워져 있다 — 매년 같이 연장할 것.
+-- 휴일 목록과 같은 창(2027-12-31)까지 채워져 있다 — 매년 12월 초에 다음 해분을 같이 넣는다 (운영 반영은 us_holidays_2027.sql 처럼 두 함수만 다시 만드는 작은 파일로).
 create or replace function public.fx_is_us_half_day(p_day date)
 returns boolean language sql immutable as $$
-  select p_day in (date '2026-11-27', date '2026-12-24');
+  select p_day in (date '2026-11-27', date '2026-12-24', date '2027-11-26');
 $$;
 
 -- 2) 자산군(fx_specs.cls) 기준 세션 판정.
