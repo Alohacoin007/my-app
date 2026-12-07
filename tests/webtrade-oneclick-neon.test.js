@@ -9,6 +9,10 @@
 //   · the DIRECTION skin paints the .obox SHELL itself (blue up / red down — see
 //     webtrade-tick-flash.test.js for the sticky paint mechanics)
 // The old fixed per-side neon skins (red SELL / blue BUY cards) were replaced by this design.
+//
+// 2026-12-07 (사장님 시안 승인 "B안 + 색 2로 진행해"): 방향 스킨을 없애고 **SELL 항상 빨강 · BUY 항상 파랑**으로 바꿨다
+// ("색깔도 좀 이상해" — 내리면 BUY 까지 빨갛게 보였다). 한 장의 카드 · 테두리 없음 · 반투명 구분선 · 흰 볼륨 칸은 그대로.
+// 크기(256×88)·화살표 버튼의 계약은 tests/webtrade-oneclick-size.test.js.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -28,9 +32,9 @@ if (/\.obox\{[^}]*border-radius/.test(src))
 if (!/\.obox\{[^}]*background:linear-gradient\(to bottom,#15171c 0%,#0b0d11 100%\)[^}]*\}/.test(src))
   bad('.obox must carry the neutral carbon fill (children stay transparent)');
 
-// ── the five-box look is GONE: no per-side skins, no per-child borders ──
-if (/\.oc-sell\{background:linear-gradient|\.oc-buy\{background:linear-gradient/.test(src))
-  bad('per-side neon card skins must be gone (the shell owns the background now)');
+// ── 색 2 (2026-12-07 승인): SELL 빨강 · BUY 파랑 고정 스킨이 있어야 한다 (자식 테두리는 여전히 없음) ──
+if (!/\.oc-sell\{background:linear-gradient\(to bottom,#d0342c 0%,#8a1a16 100%\)\}/.test(src) || !/\.oc-buy\{background:linear-gradient\(to bottom,#1a5fd8 0%,#0a3690 100%\)\}/.test(src))
+  bad('SELL 은 항상 빨강 · BUY 는 항상 파랑이어야 한다 (색 2)');
 if (/\.oc-sell\.oc-glow|\.oc-buy\.oc-glow/.test(src))
   bad('the old per-side glow rules must be gone');
 
@@ -55,17 +59,15 @@ if (/border-radius:9px/.test(src))
   bad('the old rounded-pill radius exception must be gone (rectangle — .obox * zeroes radii)');
 if (!/\.obox \.oc-spr\{[^}]*left:50%;[^}]*transform:translate\(-50%,-50%\)[^}]*\}/.test(src))
   bad('spread tag must sit dead-centre on the seam between the two prices');
-if (!/\.obox \.oc-spr\{[^}]*top:42px;[^}]*\}/.test(src))
-  bad('spread tag must be vertically centred in the price row (top 42px of the 64px box)');
+if (!/\.obox \.oc-spr\{[^}]*top:58px;[^}]*\}/.test(src))
+  bad('spread tag must be vertically centred in the price row (top 58px of the 88px box)');
 if (!/className="oc-spr"/.test(src)) bad('the spread tag element must render inside .obox');
 if (!/parseFloat\(fmtPx\(symbol,m\.ask\)\)-parseFloat\(fmtPx\(symbol,m\.bid\)\)/.test(src))
   bad('spread tag must derive from the DISPLAYED bid/ask exactly like the MW row');
 
-// ── direction skin paints the SHELL (not the children) ──
-if (!/\.obox\.tick-up\{background:linear-gradient\(to bottom,#0d47c8 0%,#082d85 100%\) !important;border-color:#3095ff !important\}/.test(src))
-  bad('tick-up must repaint the .obox shell blue');
-if (!/\.obox\.tick-down\{background:linear-gradient\(to bottom,#c62828 0%,#7f1616 100%\) !important;border-color:#ff6b60 !important\}/.test(src))
-  bad('tick-down must repaint the .obox shell red');
+// ── 방향 스킨은 없다 (2026-12-07): 틱을 따라 패널 전체를 칠하던 규칙이 되살아나면 잡는다 ──
+if (/\.obox\.tick-(up|down)/.test(src))
+  bad('방향 스킨(.obox.tick-up/down)이 되살아났다 — 색은 SELL 빨강 · BUY 파랑 고정');
 
 if (fail) { console.error(`\n🔴 FAIL — ${fail} one-shell design problem(s).`); process.exit(1); }
-console.log('🟢 PASS: one-click ONE-SHELL — single rounded border, translucent seams, sunken volume, live spread pill, direction skin on the shell; five-box look fully retired.');
+console.log('🟢 PASS: one-click ONE-SHELL — borderless card, translucent seams, white volume field, live spread tag, SELL red / BUY blue fixed (no direction skin).');

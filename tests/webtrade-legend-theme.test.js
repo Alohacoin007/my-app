@@ -138,7 +138,8 @@ if (!/\.terminal\.light \.acctline \.k\{color:#000000;font-weight:700\}\.termina
 // the one-click panel is the ONE-SHELL card in both themes (2026-07-13 B안 — see
 // webtrade-oneclick-neon.test.js): a single bordered .obox, direction skin on the shell,
 // and NO per-side neon card skins (they were retired with the five-box look).
-if (/\.oc-sell\{background:linear-gradient|\.oc-buy\{background:linear-gradient/.test(src)) bad('per-side neon card skins must stay retired (one-shell design)');
+// 2026-12-07 (사장님 시안 승인 "B안 + 색 2"): 방향 스킨 대신 SELL 빨강 · BUY 파랑 고정 스킨 — Legend 에서도 같은 색(위 3b: .terminal.light 덮어쓰기 금지).
+if (!/\.oc-sell\{background:linear-gradient\(to bottom,#d0342c/.test(src) || !/\.oc-buy\{background:linear-gradient\(to bottom,#1a5fd8/.test(src)) bad('one-click 색 2: SELL 빨강 · BUY 파랑 고정 스킨이 있어야 한다 (두 테마 공통)');
 // 바깥 테두리는 2026-08-17 에 제거됨 (사장님 지시) — 카드는 box-shadow 로만 떠 보인다.
 if (!/\.obox\{[^}]*border:none;box-shadow/.test(src)) bad('the .obox one-shell card must exist borderless (box-shadow only, both themes)');
 
