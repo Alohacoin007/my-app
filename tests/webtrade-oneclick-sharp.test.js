@@ -37,6 +37,8 @@ else (async () => {
   try {
     browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
     const page = await (await browser.newContext({ viewport: { width: 400, height: 460 }, deviceScaleFactor: 1 })).newPage();
+    await page.route(u => !/^(http:\/\/localhost|data:|blob:)/.test(String(u)), r => r.abort());   // 네트워크 0 (tests/browser-test-isolation.test.js 계약)
+    await page.routeWebSocket(/.*/, ws => ws.close());
     await page.setContent(html); await page.waitForTimeout(150);
     const M = await page.evaluate(() => { const out = {}; for (const id of ['p1', 'p2', 'p3', 'p4', 'p5']) { const o = document.getElementById(id), R = (e) => e.getBoundingClientRect(), ob = R(o);
         const texts = [...o.querySelectorAll('.bf span, .oc-spr, .oc-lbl')], s = R(o.querySelector('.oc-spr'));
