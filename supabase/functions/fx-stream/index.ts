@@ -92,6 +92,20 @@ function holdUntil(now: number): number { return Math.floor(now / 60_000) * 60_0
 /* ══ /HOLD-TO-BOUNDARY ══ */
 const PER_SYMBOL_MS = 1_000;   // min gap between DB writes for one symbol
 
+/* ══ BACKPRESSURE (2026-12-08) — DB 가 느려지면 요청을 쌓지 않는다 ══
+   예전: upsert() · sweep() 을 기다리지 않고 "1초에 한 번"이라는 시간 간격으로만 조절했다. DB 가 답을 안 하면
+         20종목 × 매초 쓰기 + 매초 스위프가 끝나지 않은 채 계속 쌓였다(30초에 630건 · 상한도 시간 제한도 없음) — 느려진 DB 를 더 누른다.
+         (2026-12-07 22:25~ 베가스 Supabase 전체 무응답 뒤에 찾았다. 그 사건의 원인이었는지는 검증 전이지만 구조 결함은 사실.)
+   지금: 종목마다 쓰기는 한 번에 하나(= 전체 최대 20건) · 스위프는 한 번에 하나. 요청은 4초(스위프 8초) 안에 안 끝나면 끊는다.
+         (전체 상한을 종목 수보다 작게 두면 안 된다 — 호가는 한 프레임에 여러 종목이 같이 와서, DB 가 멀쩡해도 뒤 종목이 밀린다.)
+         실패(시간 초과 · 5xx)가 나면 5초 쉰다 — 그동안 새 요청 0. 건너뛴 동안의 고저(tick_hi/lo)는 버리지 않고 다음 줄에 싣는다.
+   DB 가 정상이면 동작은 예전과 같다. 계약: tests/fx-stream-backpressure.test.js */
+const MAX_INFLIGHT = WANT.length;  // 동시에 끝나지 않은 쓰기 요청 상한 = 종목 수(20) — 종목당 하나
+const WRITE_TIMEOUT_MS = 4_000;    // 쓰기 한 건의 시간 제한
+const SWEEP_TIMEOUT_MS = 8_000;    // 스위프 한 건의 시간 제한
+const COOLDOWN_MS = 5_000;         // 실패 뒤 쉬는 시간
+/* ══ /BACKPRESSURE ══ */
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status, headers: { ...cors, "Content-Type": "application/json" },
@@ -115,6 +129,20 @@ Deno.serve(async (req) => {
   // 스파이크 워터마크(v1): 1s 스로틀로 버려지던 프레임들의 mid 고저를 누적 → 다음 기록에 포함 후 리셋.
   const wmHi: Record<string, number> = {}, wmLo: Record<string, number> = {};
   let wrote = 0, frames = 0, authErr = "";
+  // BACKPRESSURE 상태
+  const busy: Record<string, boolean> = {};   // 그 종목의 쓰기가 아직 안 끝났다
+  let inflight = 0, sweeping = false, pauseUntil = 0, skipped = 0, fails = 0;
+  // 시간 제한이 있는 fetch — 안 끝나면 끊는다(AbortController). 실패·5xx 면 잠깐 쉰다.
+  const timed = async (url: string, init: RequestInit, ms: number): Promise<Response | null> => {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), ms);
+    try {
+      const r = await fetch(url, { ...init, signal: ac.signal });
+      if (r.status >= 500) { fails++; pauseUntil = Date.now() + COOLDOWN_MS; }
+      return r;
+    } catch (_e) { fails++; pauseUntil = Date.now() + COOLDOWN_MS; return null; }
+    finally { clearTimeout(t); }
+  };
 
   // 초단위 스위프 (2026-07-20 "청산은 초단위로" + 2026-07-22 대기주문 M4.5) — 가격을 쓴 직후
   // fx_sweep_all(SL/TP + 대기주문 매칭)을 돌린다. 1s 스로틀. 실패해도 무해 — 1분 pg_cron 폴백.
@@ -122,27 +150,32 @@ Deno.serve(async (req) => {
   const sweep = async () => {
     const now = Date.now();
     if (now - lastSweep < 1_000) return;
-    lastSweep = now;
+    if (sweeping || now < pauseUntil) return;   // BACKPRESSURE: 한 번에 하나 · 쉬는 동안은 보내지 않는다 (1분 pg_cron 폴백이 맡는다)
+    lastSweep = now; sweeping = true;
     try {
-      await fetch(`${SB_URL}/rest/v1/rpc/fx_sweep_all`, {
+      await timed(`${SB_URL}/rest/v1/rpc/fx_sweep_all`, {
         method: "POST",
         headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}`, "Content-Type": "application/json" },
         body: "{}",
-      });
-    } catch (_e) { /* cron fallback */ }
+      }, SWEEP_TIMEOUT_MS);
+    } finally { sweeping = false; }
   };
 
   const upsert = async (rows: { symbol: string; mid: number; spr_pts: number; tick_hi?: number; tick_lo?: number }[]) => {
-    const up = await fetch(`${SB_URL}/rest/v1/prices?on_conflict=symbol`, {
-      method: "POST",
-      headers: {
-        "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}`,
-        "Content-Type": "application/json",
-        "Prefer": "resolution=merge-duplicates,return=minimal",
-      },
-      body: JSON.stringify(rows),
-    });
-    if (up.ok) wrote += rows.length;
+    const sym = rows[0].symbol;
+    busy[sym] = true; inflight++;   // BACKPRESSURE: 이 종목은 이 요청이 끝날 때까지 새로 쓰지 않는다
+    try {
+      const up = await timed(`${SB_URL}/rest/v1/prices?on_conflict=symbol`, {
+        method: "POST",
+        headers: {
+          "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=minimal",
+        },
+        body: JSON.stringify(rows),
+      }, WRITE_TIMEOUT_MS);
+      if (up && up.ok) wrote += rows.length;
+    } finally { busy[sym] = false; inflight--; }
   };
 
   const run = async () => {
@@ -179,6 +212,8 @@ Deno.serve(async (req) => {
             const sprS = sprSmooth(sym, Math.max(0, Math.round((a - b) / pip(sym) * 10) / 10), 15);
             if (lastWrite[sym] && now - lastWrite[sym] < PER_SYMBOL_MS) continue;
             if (sprS == null) continue;   // 표본 3건 미만(직전 스프레드도 못 읽은 콜드 스타트) — 이 종목은 다음 호가에 쓴다. 고저 워터마크는 계속 쌓인다.
+            // BACKPRESSURE: 쉬는 중이거나 · 이 종목의 앞 쓰기가 안 끝났거나 · 전체 상한이면 지금은 쓰지 않는다. 고저 워터마크는 계속 쌓여 다음 줄에 실린다.
+            if (now < pauseUntil || busy[sym] || inflight >= MAX_INFLIGHT) { skipped++; continue; }
             lastWrite[sym] = now;
             const mid = midRaw;
             // PIPS at 0.1 precision (unit unchanged — fx_close reads pips). 호가 한 건의 스프레드가 아니라 중앙값을 쓴다.
@@ -197,7 +232,7 @@ Deno.serve(async (req) => {
   else break;
   }
 
-  console.log(`fx-stream done — frames:${frames} wrote:${wrote} connects:${connects}` + (authErr ? ` · polygon ws: ${authErr}` : ""));   // 이제 응답 본문이 아니라 Logs 탭에서 본다
+  console.log(`fx-stream done — frames:${frames} wrote:${wrote} connects:${connects} skipped:${skipped} fails:${fails}` + (authErr ? ` · polygon ws: ${authErr}` : ""));   // 이제 응답 본문이 아니라 Logs 탭에서 본다
   if (authErr) return { ok: false, error: "polygon ws: " + authErr + " (plan tier without WS? cron fallback keeps FX at 3s)" };
   return { ok: true, frames, wrote };
   };

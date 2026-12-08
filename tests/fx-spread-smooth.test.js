@@ -125,7 +125,8 @@ const strip = require('node:module').stripTypeScriptTypes;
       const fn = load(stream, { WebSocket: WS, Date: FakeDate, fetch: SEED(seedRows, seedOk) });
       const p = fn.call(); await new Promise((z) => setTimeout(z, 10));
       sock.onopen(); sock.onmessage({ data: JSON.stringify([{ ev: 'status', status: 'auth_success' }]) });
-      for (const [t, sprPips] of script) { now = t; sock.onmessage({ data: JSON.stringify([{ ev: 'C', p: 'EUR/USD', b: 1.08, a: +(1.08 + sprPips * 0.0001).toFixed(6) }]) }); }
+      // 호가 사이에 한 박자 쉰다 — 2026-12-08 부터 앞 쓰기가 끝나야 같은 종목을 다시 쓴다(tests/fx-stream-backpressure.test.js). 실제로도 호가는 동시에 오지 않는다.
+      for (const [t, sprPips] of script) { now = t; sock.onmessage({ data: JSON.stringify([{ ev: 'C', p: 'EUR/USD', b: 1.08, a: +(1.08 + sprPips * 0.0001).toFixed(6) }]) }); await new Promise((z) => setTimeout(z, 0)); }
       await new Promise((z) => setTimeout(z, 10)); now = 58_500; /* 놓는 시각(:59.0) 직전 — 닫히면 다시 붙지 않고 끝난다 (tests/fx-stream-hold.test.js) */ sock.onclose(); const out = await (await p).json();
       return { rows: fn.posts.flat(), sent: sock.sent, out }; };
     { const r = await streamRun([{ symbol: 'EURUSD', spr_pts: 0.6 }], true, [[1000, 3.0], [1100, 0.5], [1200, 0.6], [2100, 0.5], [3200, 3.0]]);
