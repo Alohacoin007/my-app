@@ -29,7 +29,7 @@ insert into public.fx_specs(symbol,cls) values
   ('ASML','STOCK'),('MU','STOCK'),('TXN','STOCK'),('AMAT','STOCK'),('LRCX','STOCK'),
   ('KLAC','STOCK'),('PLTR','STOCK'),('SMCI','STOCK'),('ANET','STOCK'),('CRWD','STOCK'),
   ('ARM','STOCK'),('ORCL','STOCK'),('NOW','STOCK'),('CRM','STOCK'),('SNOW','STOCK'),
-  ('ADBE','STOCK'),
+  ('ADBE','STOCK'),('ANT','STOCK'),
   ('BTCUSD','CRYPTO'),('ETHUSD','CRYPTO'),('SOLUSD','CRYPTO'),('XRPUSD','CRYPTO'),
   ('ADAUSD','CRYPTO'),('DOGEUSD','CRYPTO'),('BNBUSD','CRYPTO'),('DOTUSD','CRYPTO'),
   ('AVAXUSD','CRYPTO'),('LINKUSD','CRYPTO'),

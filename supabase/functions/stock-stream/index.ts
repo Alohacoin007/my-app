@@ -24,6 +24,7 @@ const STOCKS = [
   "IONQ","RGTI","QBTS","QUBT","ARQQ","TSM","INTC","QCOM","AVGO","ASML",
   "MU","TXN","AMAT","LRCX","KLAC","PLTR","SMCI","ANET","CRWD","ARM",
   "ORCL","NOW","CRM","SNOW","ADBE","SPACEX",
+  "ANT",   // Anthropic, PBC — Nasdaq: ANT (2026-12-08)
 ];
 const FINNHUB_TICKER: Record<string, string> = { SPACEX: "SPCX" };
 const APP_SYMBOL: Record<string, string> = {};   // reverse map (real ticker → app symbol)
