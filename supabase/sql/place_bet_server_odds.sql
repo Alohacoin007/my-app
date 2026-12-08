@@ -1,4 +1,4 @@
--- Alpexa — place_bet (2026-09-21: ⚽ SOCCER GATE 추가 — 1X2 있는 경기의 2-way ml 거절)
+-- Alpexa — place_bet (2026-12-07: 📏 MARKET PRICE GATE 추가 — 합 100% 미만 · ±10000 이상 마켓 거절 / 2026-09-21: ⚽ SOCCER GATE)
 -- D12 FIX: place_bet re-prices every leg from
 -- the SERVER lines (live_games), ignoring client-submitted odds. This closes the
 -- money-printing hole where a modified client could send inflated leg odds and be
@@ -39,6 +39,9 @@ declare
   v_margin numeric := 0;            -- 하우스 마진 (pricing.spread_mult 0~15% — 앱 dec()과 락스텝)
   c_haircut constant numeric := 0.25;
   c_max_liab constant numeric := 25000;   -- max house exposure (payout − stake) per bet
+  v_mkt_sum numeric; v_mkt_max numeric;   -- 📏 MARKET PRICE GATE: 그 마켓의 암시확률 합 · 가장 큰 |am|
+  c_min_mkt_sum constant numeric := 1;    -- 암시확률 합의 하한 (1 = 100%). 이보다 작으면 양쪽에 걸어 무조건 이기는 마켓이다.
+  c_max_abs_am constant numeric := 10000; -- 한 선택지의 |am| 상한 (이 값 **이상**이면 거절: −10000 / +10000 포함)
 begin
   -- 1) ownership
   select player_id into v_player from accounts where acct_no=p_acct and server='sports';
@@ -128,6 +131,24 @@ begin
       return jsonb_build_object('ok',false,'error','use 1X2 for soccer'); end if;
     if jsonb_typeof(v_game->v_key) is distinct from 'array' then
       return jsonb_build_object('ok',false,'error','market not available for this game'); end if;
+    -- 📏 MARKET PRICE GATE (2026-12-07 사장님 "5번 승인"): leg 의 **마켓 전체**(양쪽 · 1X2 는 셋)를 서버 보드에서 보고
+    --    ① 한 선택지라도 |am| ≥ 10000 이면 거절 (−100000/+12000 · −50000/+7000 같은 극단 배당)
+    --    ② 암시확률 합 < 100% 면 거절 — sports-games 가 선택지별 **최고가를 서로 다른 북에서** 골라 가끔 합이 100% 아래로
+    --       내려간다(2026-11-24 Feyenoord–Porto 98.1% · 2026-12-07 NHL +275/−273 99.9%). 양쪽에 나눠 걸면 손님이 무조건 이긴다.
+    --    가격을 고치지 않는다 — **거절만** 한다(오즈 불변식: 라인 생성·수정 금지). 판단은 서버 가격으로만(클라 배당 무시 그대로).
+    --    합은 소수 6자리로 반올림해 비교(정확히 100.0% 인 마켓이 나눗셈 끝자리 때문에 떨어지지 않게).
+    --    골프 우승자(outright)는 제외: 선택지가 수십 개라 +10000 이상이 정상이고 합은 늘 100% 를 크게 넘는다.
+    --    증명: tests/place-bet-market-guard.test.js (PGlite 위에서 이 파일을 그대로 실행).
+    if v_key <> 'outright' then
+      select coalesce(sum(case when q.a > 0 then 100.0 / (q.a + 100.0) when q.a < 0 then (-q.a) / ((-q.a) + 100.0) else 0 end), 0),
+             coalesce(max(abs(q.a)), 0)
+        into v_mkt_sum, v_mkt_max
+        from (select (e.value->>'am')::numeric as a from jsonb_array_elements(v_game->v_key) e) q;
+      if v_mkt_max >= c_max_abs_am then
+        return jsonb_build_object('ok',false,'error','market temporarily unavailable','code','MKT_EXTREME'); end if;
+      if round(v_mkt_sum, 6) < c_min_mkt_sum then
+        return jsonb_build_object('ok',false,'error','market temporarily unavailable','code','MKT_SUM'); end if;
+    end if;
     select (e.value->>'am')::numeric into v_srv_am
       from jsonb_array_elements(v_game->v_key) e where e.value->>'sel' = v_sel limit 1;
     if v_srv_am is null or v_srv_am = 0 then

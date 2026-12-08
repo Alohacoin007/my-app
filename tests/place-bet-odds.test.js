@@ -73,6 +73,12 @@ function reprice(legs, games, stake) {
     // ⚽ SOCCER GATE (mirrors the SQL, 2026-09-21 배포): a game that carries a 3-way 1X2 board offers NO 2-way ml.
     if (String(l.market).toLowerCase() === 'moneyline' && gm && Array.isArray(gm.threeWay) && gm.threeWay.length === 3)
       return { ok: false, error: 'use 1X2 for soccer' };
+    // 📏 MARKET PRICE GATE (mirrors the SQL, 2026-12-07 사장님 "5번 승인"): 마켓 전체를 보고 |am| ≥ 10000 또는 암시확률 합 < 100% 면 거절.
+    //    outright 제외. 진짜 SQL 실행 증명은 tests/place-bet-market-guard.test.js (PGlite).
+    { const key = MK[String(l.market).toLowerCase()], arr = gm && key && key !== 'outright' && Array.isArray(gm[key]) ? gm[key] : null;
+      if (arr) { const imp = (a) => (a > 0 ? 100 / (a + 100) : a < 0 ? -a / (-a + 100) : 0);
+        if (Math.max(...arr.map((x) => Math.abs(+x.am || 0))) >= 10000) return { ok: false, error: 'market temporarily unavailable' };
+        if (Math.round(arr.reduce((t, x) => t + imp(+x.am || 0), 0) * 1e6) / 1e6 < 1) return { ok: false, error: 'market temporarily unavailable' }; } }
     const sam = serverAm(games, l.gid, l.market, l.sel);
     if (sam === null) return { ok: false, error: 'line not offered' };  // FAIL SAFE
     combo *= decOf(sam);

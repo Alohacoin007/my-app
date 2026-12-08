@@ -62,6 +62,7 @@
 - 멱등: 베팅 지급 `betpay-<id>`, 이체 `xfer-...`, 보정 `fix-...` 등 **ref로 중복 차단**.
 - 정산 이중지급 방지: 서버·앱이 `positions` 행을 **삭제로 선점(claim)** → 먼저 지운 쪽만 지급.
 - ✅ (구 약점 폐쇄 확인 2026-07-28) 클라 `syncSportsBal`의 ledger 델타 push는 제거 완료 — 지금은 표시 전용, 모든 잔고 변동은 서버 RPC/Edge만. 2026-07-27 전수감사로 "클라가 보낸 값이 돈 수식에 들어가는 지점" 전 서버 0개 (핀: money-client-trust 외 12계약).
+- **마켓 가격 관문 (2026-12-07):** `place_bet` 은 **암시확률 합 ≥ 100% 이고 모든 선택지가 ±10000 안**인 마켓(승패·스프레드·토탈·1X2)의 leg 만 받는다 — 가격은 고치지 않고 거절만(`MKT_SUM`·`MKT_EXTREME`). 골프 outright 제외. 피드가 선택지별 최고가를 서로 다른 북에서 골라 합이 100% 아래로 내려가는 경우(양쪽 베팅 = 무손실)를 서버에서 막는다. 핀: `tests/place-bet-market-guard.test.js`(PGlite 실제 SQL). 기준값 = SQL 상수 `c_min_mkt_sum`·`c_max_abs_am`.
 - **오즈 불변식 (2026-07-08):** 실라인(overlay/ESPN) 없는 경기는 **베팅 불가.** `sports-games`는 가짜 `-140/120`을 **만들지 않고 빈 배열** + `oddsReal:false`를 심는다. 클라는 `oddsReal===false`면 🔒 잠금(data-am 미부여), 서버 `place_bet`은 그 경기 leg를 거절 = **돈 관문.** 서로 다른 피드(ESPN↔The Odds API) 결합은 마지막단어(nick)가 아니라 **정규화 토큰 부분집합 + 유일매칭 + 킥오프 6h**로(축구 클럽 접미사 대응). 감시: `place-bet-odds.test.js`·`sports-render.test.js`·feed-check **🚨샘**열·마스터 감사 **C10**. → **가짜 라인이 베팅 가능하면 🔴, 잠기면 정상.**
 
 ## 🏦 금융 업계 표준 — MT5 구조 (무관용)
