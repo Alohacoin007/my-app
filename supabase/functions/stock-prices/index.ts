@@ -19,6 +19,7 @@ const STOCKS = [
   "IONQ","RGTI","QBTS","QUBT","ARQQ","TSM","INTC","QCOM","AVGO","ASML",
   "MU","TXN","AMAT","LRCX","KLAC","PLTR","SMCI","ANET","CRWD","ARM",
   "ORCL","NOW","CRM","SNOW","ADBE","SPACEX",
+  "ANT",   // Anthropic, PBC — Nasdaq: ANT (2026-11 상장). 2026-12-08 사장님 "주식 시세 앤트로픽 넣어줘" — 먼저 시세만: 실가격이 확인된 뒤에 거래 목록에 올린다.
 ];
 // App symbol → real Finnhub ticker (when they differ). SpaceX trades as SPCX.
 const FINNHUB_TICKER: Record<string, string> = { SPACEX: "SPCX" };
