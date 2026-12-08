@@ -255,8 +255,14 @@
     /* 원클릭 서체 = **메뉴 폰트(Tahoma)** (2026-08-15 사장님 C안). Arial Black 만 혼자 다른 서체라
        터미널이 한 벌로 안 보였고, 작은 크기에서 획이 메워져 번졌다. Tahoma 는 힌팅이 좋아 소형에서
        더 또렷하고 MT5 실물과도 같은 계열. 치수(190×64)·색·동작은 불변. */
-    font-family:Tahoma,'Segoe UI','Malgun Gothic',Arial,sans-serif;
-    -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+    font-family:Tahoma,'Segoe UI','Malgun Gothic',Arial,sans-serif}
+  /* ══ OC-SHARP (2026-12-07 사장님 "mt5 는 선명하게 보이는데" → 시안 승인 "진행") — 글자를 화면 점 격자에 맞춘다. 크기·색·자리는 그대로 ══
+     MT5 는 글자를 항상 점 위에 놓고 딱 떨어지는 크기로 그린다. 우리 패널에서 잰 흐림 원인 네 가지를 없앴다:
+     ① 세로 반 칸 어긋남(가운데 정렬이 43.5 · 57.5 를 만들었다) → 위에서부터 정수 여백으로 놓는다(.oc-price padding-top · .bf 높이 고정)
+     ② 소수 크기(12.5px · 10.5px · 자간 .5px) → 13px · 11px · 1px
+     ③ "부드럽게" 설정(-webkit-font-smoothing:antialiased · text-rendering:geometricPrecision) 제거 → 브라우저의 또렷한 기본 모드
+     ④ transform 으로 밀어 놓던 위첨자·스프레드 표 → top / margin 으로 놓는다(transform 은 글자를 한 번 더 흐린다)
+     계약: tests/webtrade-oneclick-sharp.test.js — 이 구역에 소수 px 글자 크기 · transform · 부드럽게 설정을 다시 넣으면 🔴 ══ */
   .obox *{border-radius:0 !important;box-sizing:border-box;font-family:inherit}
   /* Session CLOSED: BUY/SELL click-blocked + dimmed (order gate). Volume stepper stays usable. */
   .obox.oc-closed .oc-lbl,.obox.oc-closed .oc-price{pointer-events:none;opacity:.4}
@@ -268,7 +274,7 @@
      지적받고 Tahoma Regular + 1px 키움으로 처리한 것과 같은 방식. 자간은 1px→.5px
      (1px 은 10px 에서 또렷하라고 넣은 값이라 커진 글자에선 벌어져 보인다).
      줄 높이(20px)·패널 치수(190×64)·색·동작은 불변 — 13px 는 20px 줄에 여유 있게 들어간다. */
-  .oc-lbl{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:normal;letter-spacing:.5px;
+  .oc-lbl{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:normal;letter-spacing:1px;
     cursor:pointer;font-family:Tahoma,'Segoe UI',Arial,sans-serif}
   .oc-lbl:hover{filter:brightness(1.13)}
   /* 볼륨 필드 = **MT5 콤보박스 문법** (2026-08-17 사장님 "mt5 처럼 이렇게 바꿔줘" + 실물 캡처).
@@ -286,19 +292,19 @@
   .oc-vol input{width:46px;height:20px;text-align:center;padding:0;border:none;background:transparent !important;color:#000000 !important;font-weight:normal;font-size:14px;outline:none}
   /* bottom layer (44px) — SELL | BUY big quotes, 50:50 */
   .oc-bot{flex:1;display:flex;align-items:stretch}
-  .oc-price{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;margin:0;
+  .oc-price{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px 0 0;margin:0;
     color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden}
   .oc-price:first-child{border-right:1px solid rgba(255,255,255,.18)}
   .oc-price:hover{filter:brightness(1.1)}
   .oc-price:active{box-shadow:inset 0 2px 5px rgba(0,0,0,.55)}
-  .oc-price .bf{display:inline-flex;flex-wrap:nowrap;white-space:nowrap;align-items:baseline;justify-content:center;line-height:1;margin:0;padding:0;font-variant-numeric:tabular-nums}   /* one line, never wrap (MT5) */
+  .oc-price .bf{display:inline-flex;flex-wrap:nowrap;white-space:nowrap;height:28px;align-items:flex-end;justify-content:center;line-height:1;margin:0;padding:0;font-variant-numeric:tabular-nums}   /* one line, never wrap (MT5) */
   /* 조판 간격 (2026-08-17 사장님 "숫자들이 너무 붙어 있는데.. mt5 처럼 여유를 줘"):
      실물 MT5 원클릭 가격은 앞자리 · 큰 핍 · 위첨자가 각각 떨어져 읽힌다. 우리는 앞자리↔큰핍
      간격 0, 위첨자 1px, 게다가 큰핍에 **음수 자간(-.2px)** 까지 걸려 서로 당겨져 있었다.
      셀 폭은 약 94px 인데 내용은 ~55px 라 여유가 충분해 벌려도 줄바꿈 위험 없음(nowrap 도 유지). */
-  .oc-price .bf .sm{font-size:12.5px;font-weight:normal;color:#ffffff;margin-right:4px}               /* 앞자리 1.15 — 큰 핍과 띄운다 */
-  .oc-price .bf .bg{font-size:27px;font-weight:normal;color:#ffffff;line-height:1;letter-spacing:.5px;font-family:Tahoma,'Segoe UI',Arial,sans-serif}  /* 핵심 핍 — Tahoma **Regular** 22px. Bold 는 사장님 "너무 굵어" (2026-08-15) → 무게를 낮추고 얇아진 만큼 1px 키워 시각 크기 유지. 자간 −.2px→+.5px: 음수 자간이 두 자리를 붙여놨었다 */
-  .oc-price .bf .fr{align-self:flex-start;font-size:12.5px;font-weight:normal;color:#ffffff;margin-left:4px;transform:translateY(-5px)}  /* 위첨자 — 큰 핍과 띄운다 */
+  .oc-price .bf .sm{font-size:13px;line-height:15px;font-weight:normal;color:#ffffff;margin-right:4px;margin-bottom:2px}               /* 앞자리 1.15 — 큰 핍과 띄운다 */
+  .oc-price .bf .bg{font-size:27px;font-weight:normal;color:#ffffff;line-height:28px;letter-spacing:1px;font-family:Tahoma,'Segoe UI',Arial,sans-serif}  /* 핵심 핍 — Tahoma **Regular** 22px. Bold 는 사장님 "너무 굵어" (2026-08-15) → 무게를 낮추고 얇아진 만큼 1px 키워 시각 크기 유지. 자간 −.2px→+.5px: 음수 자간이 두 자리를 붙여놨었다 */
+  .oc-price .bf .fr{align-self:flex-start;font-size:13px;line-height:15px;font-weight:normal;color:#ffffff;margin-left:4px;position:relative;top:-4px}  /* 위첨자 — 큰 핍과 띄운다 */
   /* 색 3 (2026-12-07 사장님 "비드랑 에스크 색깔이 각각 움직여야 해"): **칸마다 자기 가격의 방향을 따른다** — 올랐으면 파랑(.oc-up) · 내렸으면 빨강(.oc-dn).
      SELL 칸은 Bid, BUY 칸은 Ask. 둘 다 내리면 둘 다 빨강 · 둘 다 오르면 둘 다 파랑 · 하나만 오르면 그 칸만 파랑. 라벨과 가격 칸은 같은 색.
      첫 가격이 오기 전의 기본색 = SELL 빨강 · BUY 파랑(아래 두 줄). 예전 방향 스킨(패널 **전체**가 마지막 틱 한 색)과는 다르다 — 그건 없앤 그대로.
@@ -310,8 +316,8 @@
   /* live spread tag — a small RECTANGLE dead-centre between the two prices (price row = the
      bottom 54px of the 78px box → centre at 51px). Read-only (pointer-events none); square
      corners come free from the `.obox *` radius reset. */
-  .obox .oc-spr{position:absolute;top:51px;left:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;
-    background:#121418;border:1px solid #3c4049;font-size:10.5px;color:#c8ccd2;padding:1px 6px;line-height:1.4}
+  .obox .oc-spr{position:absolute;top:43px;left:0;right:0;margin:0 auto;width:max-content;min-width:30px;text-align:center;z-index:2;pointer-events:none;
+    background:#121418;border:1px solid #3c4049;font-size:11px;color:#c8ccd2;padding:0 2px;line-height:15px}
   /* ── ECN order interaction (overlay only — 190x64 치수/대칭 불변) ──
      처리중: 클릭한 쪽 호가를 dim+blur, 코너에 미세 스피너. 체결완료: 패널 0.1s 플래시. */
   .obox.ecn-flash{animation:ecnFlash .1s ease-out}

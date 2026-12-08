@@ -57,9 +57,10 @@ if (/\.oc-vol\{[^}]*background:rgba\(0,0,0,\.35\)/.test(src))
 // ── spread tag: RECTANGLE centred BETWEEN the two prices (2026-07-13 user request) ──
 if (/border-radius:9px/.test(src))
   bad('the old rounded-pill radius exception must be gone (rectangle — .obox * zeroes radii)');
-if (!/\.obox \.oc-spr\{[^}]*left:50%;[^}]*transform:translate\(-50%,-50%\)[^}]*\}/.test(src))
+// 2026-12-07 OC-SHARP: 가운데 정렬을 transform 없이(left:0 · right:0 · margin:0 auto) — transform 은 글자를 흐린다. 실제 위치는 tests/webtrade-oneclick-sharp.test.js 가 잰다(가로 114).
+if (!/\.obox \.oc-spr\{[^}]*left:0;right:0;margin:0 auto;width:max-content;[^}]*\}/.test(src) || /\.obox \.oc-spr\{[^}]*transform/.test(src))
   bad('spread tag must sit dead-centre on the seam between the two prices');
-if (!/\.obox \.oc-spr\{[^}]*top:51px;[^}]*\}/.test(src))
+if (!/\.obox \.oc-spr\{[^}]*top:43px;[^}]*line-height:15px\}/.test(src))   // 2026-12-07 OC-SHARP: transform 없이 top 43 + 높이 17 → 가운데 51.5
   bad('spread tag must be vertically centred in the price row (top 51px of the 78px box)');
 if (!/className="oc-spr"/.test(src)) bad('the spread tag element must render inside .obox');
 if (!/parseFloat\(fmtPx\(symbol,m\.ask\)\)-parseFloat\(fmtPx\(symbol,m\.bid\)\)/.test(src))

@@ -59,7 +59,7 @@ else (async () => {
       }; return { p1: one('p1'), p2: one('p2'), p3: one('p3') }; });
     const p = M.p1;
     ok('그려진 크기 228×78 · 윗줄 24px · 가격 줄 54px', p.w === 228 && p.h === 78 && p.topH === 24 && Math.round(p.priceH) === 54, [p.w, p.h, p.topH, p.priceH]);
-    ok('큰 숫자 27px · 앞자리/위첨자 12.5px · SELL/BUY 15px', p.bg === 27 && p.sm === 12.5 && p.fr === 12.5 && p.lbl === 15, [p.bg, p.sm, p.fr, p.lbl]);
+    ok('큰 숫자 27px · 앞자리/위첨자 13px · SELL/BUY 15px (2026-12-07 OC-SHARP: 12.5 → 13, 딱 떨어지는 크기)', p.bg === 27 && p.sm === 13 && p.fr === 13 && p.lbl === 15, [p.bg, p.sm, p.fr, p.lbl]);
     ok('볼륨 화살표 = 칸 전체 높이 버튼 (폭 22px 이상 · 높이 23px 이상 · 삼각형 12px) · 칸 밖으로 안 나감', p.dn[0] >= 22 && p.up[0] >= 22 && p.dn[1] >= 23 && p.up[1] >= 23 && p.dn[2] === 12 && p.up[2] === 12 && p.upIn, [p.dn, p.up]);
     ok('랏 숫자 14px · 화살표와 겹치지 않음 · "0.10" 안 잘림', p.inp[0] === 14 && p.inp[3] && p.inp[2] <= p.inp[1], p.inp);
     ok('랏 "100.00" 도 안 잘린다', M.p2.inp[2] <= M.p2.inp[1], M.p2.inp);
@@ -69,7 +69,7 @@ else (async () => {
     const red = /rgb\(208, 52, 44\)/, blue = /rgb\(26, 95, 216\)/;
     ok('색: SELL 쪽(라벨·가격) 빨강 · BUY 쪽 파랑', red.test(p.sellBg) && red.test(p.sellLbl) && blue.test(p.buyBg) && blue.test(p.buyLbl), [p.sellBg.slice(0, 60), p.buyBg.slice(0, 60)]);
     ok('패널에 옛 tick-up / tick-down 클래스가 붙어도 칸 색·바탕은 그대로 (패널 전체 스킨 없음)', red.test(M.p2.sellBg) && blue.test(M.p2.buyBg) && red.test(M.p3.sellBg) && blue.test(M.p3.buyBg) && M.p2.shell === p.shell && M.p3.shell === p.shell, [M.p2.shell.slice(0, 50)]);
-    ok('스프레드 표식: 두 가격 사이 정중앙 (가로 114 · 세로 = 가격 줄 가운데 51)', Math.abs(p.spr[0] - 114) <= 1 && Math.abs(p.spr[1] - 51) <= 1 && p.spr[2] === 10.5, p.spr);
+    ok('스프레드 표식: 두 가격 사이 정중앙 (가로 114 · 세로 = 가격 줄 가운데 51) · 글자 11px', Math.abs(p.spr[0] - 114) <= 1 && Math.abs(p.spr[1] - 51) <= 1 && p.spr[2] === 11, p.spr);
     ok('장 마감·증거금 잠금(oc-closed)은 그대로: 눌리지 않고 흐리게', M.p3.pe === 'none' && M.p3.op === '0.4', [M.p3.pe, M.p3.op]);
   } catch (e) { fail++; console.log('  ❌ 실브라우저 실행 오류  ↳ ' + String(e && e.message || e).slice(0, 300)); }
   if (browser) await browser.close();
