@@ -681,6 +681,7 @@ async function fetchLeague(L: { lg: string; sport: string; path: string }, out: 
   await fetchOne(base);
 }
 
+// 2026-12-08: ANSWER-FIRST(먼저 답하고 뒤에서 일하기)를 넣었다가 되돌렸다 — 배포 10분 뒤 Supabase 전체 무응답. 원인 확인 전에는 다시 넣지 않는다(결함-로그).
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
