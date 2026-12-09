@@ -390,6 +390,14 @@
   .cell-lbl b{font-weight:600}
   /* drawing layer over each chart — captures the mouse only when a draw tool is armed */
   .drawlayer{position:absolute;inset:0;z-index:4;pointer-events:none}
+  /* ══ PX-NOW (2026-12-08 사장님 "캔들은 그대로인데 오른쪽 회색 시세는 위로 움직이잖아") — 현재가 표를 우리가 직접, 실제 가격 자리에 그린다 ══
+     차트 라이브러리는 오른쪽 축의 가격표끼리 겹치면 서로 밀어서 쌓는다. 포지션이 많으면(18개) 그 기둥에 낀 현재가 표가
+     실제 가격에서 수십 px 밀려나고, 가격이 조금만 바뀌어도 한 칸씩 튀어 "캔들은 그대로인데 시세만 움직이는" 것처럼 보였다(아예 안 보이기도).
+     그래서 내장 현재가 표는 끄고(lastValueVisible:false) 이 요소를 priceToCoordinate(마지막 봉 종가)에 놓는다 — 다른 표와 무관하게 항상 제자리 · 맨 위.
+     계약: tests/webtrade-price-now-label.test.js */
+  .canvas .pxnow{position:absolute;right:0;z-index:5;display:none;height:13px;line-height:13px;box-sizing:border-box;padding:0 0 0 6px;
+    background:#5b6270;color:#fff;font:8px Tahoma,'Segoe UI',Arial,sans-serif;white-space:nowrap;overflow:hidden;pointer-events:none}
+  .terminal.light .canvas .pxnow{background:#5a6472}
   .drawlayer.arm{pointer-events:auto;cursor:crosshair}
   .dov{position:absolute;pointer-events:none;z-index:4}
   .dov.vline{top:0;bottom:0;width:0;border-left:1px solid #e8b23a}
@@ -2135,16 +2143,17 @@ function makePriceSeries(c, type, sym){
   const d=sym?digits(sym):5;
   const pf={ type:'price', precision:d, minMove:Math.pow(10,-d) };
   if(type==='line'){
-    const o={ color:'#e8b23a', lineWidth:2, priceLineVisible:false, lastValueVisible:true, priceFormat:pf };
+    const o={ color:'#e8b23a', lineWidth:2, priceLineVisible:false, lastValueVisible:false, priceFormat:pf };   // 현재가 표는 PX-NOW 가 그린다
     return c.addLineSeries ? c.addLineSeries(o) : c.addSeries(LightweightCharts.LineSeries, o);
   }
   if(type==='bar'){
-    const o={ upColor:'#00ff00', downColor:'#ff2020', thinBars:false, priceFormat:pf };
+    const o={ upColor:'#00ff00', downColor:'#ff2020', thinBars:false, lastValueVisible:false, priceFormat:pf };   // 현재가 표는 PX-NOW 가 그린다
     return c.addBarSeries ? c.addBarSeries(o) : c.addSeries(LightweightCharts.BarSeries, o);
   }
   const ct=CANDLE_THEME[themeBus.theme]||CANDLE_THEME.dark;   // up=green hollow, down=red filled
   const o={ upColor:ct.upBody, downColor:ct.downBody, wickUpColor:ct.upLine, wickDownColor:ct.downLine,
     borderUpColor:ct.upLine, borderDownColor:ct.downLine, borderVisible:true, priceFormat:pf,
+    lastValueVisible:false,   // 현재가 표는 PX-NOW 가 그린다 (아래 ChartCell) — 내장 표는 포지션 가격표에 밀려 제자리를 벗어난다
     priceLineColor: themeBus.theme==='light' ? '#5a6472' : '' };   // LEGEND: mute the current-price line to grey (was loud red)
   return c.addCandlestickSeries ? c.addCandlestickSeries(o) : c.addSeries(LightweightCharts.CandlestickSeries, o);
 }
@@ -2181,6 +2190,20 @@ function ChartCell({ symbol, tf, indicators, chartType, tool, initial, idx, isAc
   }, [hydrated]);
   // ── drawing engine state ──
   const dlayer=React.useRef(null);        // the pointer-capture overlay div
+  // PX-NOW: 현재가 표 — 매 프레임 마지막 봉 종가의 화면 좌표를 읽어 그 자리에 둔다(바뀔 때만 DOM 을 건드린다). 축을 끌거나 확대해도 따라간다.
+  const pxNow=React.useRef(null);
+  React.useEffect(()=>{ let raf=0, key='';
+    const loop=()=>{ raf=requestAnimationFrame(loop);
+      const el=pxNow.current; if(!el) return;
+      const s=series.current, c=chart.current, b=bar.current; let y=null, w=0, paneH=0;
+      if(s&&c&&b&&b.close!=null){ try{ y=s.priceToCoordinate(b.close); w=c.priceScale('right').width(); paneH=(box.current?box.current.clientHeight:0)-c.timeScale().height(); }catch(e){ y=null; } }
+      const show = y!=null && isFinite(y) && w>0 && y>=0 && y<=paneH;
+      const k = show ? (Math.round(y)+'|'+w+'|'+fmtPx(symbol,b.close)) : 'hide';
+      if(k===key) return; key=k;
+      if(!show){ el.style.display='none'; return; }
+      el.style.display='block'; el.style.width=w+'px'; el.style.top=(Math.round(y)-6)+'px'; el.textContent=fmtPx(symbol,b.close); };
+    raf=requestAnimationFrame(loop);
+    return ()=>cancelAnimationFrame(raf); }, [symbol]);
   const toolRef=React.useRef(tool); toolRef.current=tool;
   const dragDraw=React.useRef(null);      // in-progress trend/fib drag
   const overlays=React.useRef([]);        // time-anchored DOM overlays (vline/text) to reposition
@@ -2798,6 +2821,7 @@ function ChartCell({ symbol, tf, indicators, chartType, tool, initial, idx, isAc
       </div>
       <div className="canvas" ref={box}>
         <div className="drawlayer" ref={dlayer}></div>
+        <div className="pxnow" ref={pxNow}></div>
         {lazyHold && <div onClick={()=>onActivate&&onActivate(idx)} title="Tap to load chart"
           style={{position:'absolute',inset:0,zIndex:2,display:'flex',alignItems:'center',justifyContent:'center',
             background:'#000',color:'#5a6472',font:'12px -apple-system,Segoe UI,sans-serif',cursor:'pointer'}}>Tap to load chart</div>}
