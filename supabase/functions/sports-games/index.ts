@@ -695,6 +695,9 @@ Deno.serve(async (req) => {
   if (!SB_URL || !SB_KEY) return json({ ok: false, error: "Supabase env missing" }, 500);
   const H = { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}`, "Content-Type": "application/json" };
 
+  const t0 = Date.now();
+  let bg = false;   // 뒤에서 돌았는지 — diag 행에 남긴다 (ANSWER-FIRST, 아래)
+  const work = async (): Promise<Response> => {
   // 배당 행 1회 로드 → ① 리그별 목록 지평 계산 ② overlay 재사용
   const oddsRows = await fetchOddsRows(SB_URL, H);
   const hz = oddsHorizons(oddsRows);
@@ -735,7 +738,7 @@ Deno.serve(async (req) => {
   const floor = Math.max(10, Math.floor(prevCount * 0.5));
   if (prevCount >= 20 && games.length < floor && prevAgeMs < 2 * 3600 * 1000) {
     // 거부할 때도 진단은 남긴다 (writeDiag 는 아래 선언 — 함수 선언은 호이스팅되므로 여기서 호출 가능).
-    await writeDiag({ guard: "collapse-guard refused", got: games.length, prev: prevCount, floor, prev_age_min: Math.round(prevAgeMs / 60000) });
+    await writeDiag({ guard: "collapse-guard refused", got: games.length, prev: prevCount, floor, prev_age_min: Math.round(prevAgeMs / 60000), bg, ms: Date.now() - t0 });
     return json({ ok: false, error: "collapse-guard: refused to overwrite a healthy feed",
       got: games.length, prev: prevCount, floor, prev_age_min: Math.round(prevAgeMs / 60000),
       diag: DIAG.slice(0, 40) }, 500);
@@ -756,7 +759,7 @@ Deno.serve(async (req) => {
       });
     } catch (_e) { /* 진단 기록 실패가 본 피드를 막으면 안 된다 */ }
   }
-  await writeDiag({ guard: "ok", got: games.length, prev: prevCount });
+  await writeDiag({ guard: "ok", got: games.length, prev: prevCount, bg, ms: Date.now() - t0 });   // bg · ms: 뒤에서 돌았는지 · 여기까지 걸린 시간(운영에서 DB 만 읽고 확인)
 
   // Upsert the single 'all' row (clients read this).
   const r = await fetch(`${SB_URL}/rest/v1/live_games?on_conflict=id`, {
@@ -767,4 +770,21 @@ Deno.serve(async (req) => {
   if (!r.ok) return json({ ok: false, error: "store " + r.status + " " + (await r.text()) }, 500);
   // 진단은 항상 실어 보낸다 — 0경기일 때 "왜"를 한 번의 호출로 알 수 있어야 한다.
   return json({ ok: true, games: games.length, diag: DIAG.slice(0, 40) });
+  };
+
+  /* ══ ANSWER-FIRST (2026-12-08 사장님 "비트코인 7초 고치는 거 진행해") — 크론 호출에 바로 답하고, 목록 갱신은 뒤에서 한다 ══
+     pg_cron → net.http_* 는 요청을 줄에 넣기만 하고 전송 담당(pg_net)이 **묶음**으로 보낸다 — 묶음에서 가장 느린 요청이
+     끝나야(최대 5초) 다음 묶음이 나간다. 이 함수는 매분 정각 묶음에 들어 있고 2~6초 걸려서, 뒤에 줄 선 3초 시세 요청
+     (crypto-price · fx-prices)이 밀렸다 → 비트코인 가격이 분 경계마다 5~8초 비었다(실측 2026-12-08: 이 함수가 5.7초 걸린 분 = BTC 5.6초 공백).
+     fx-stream · stock-stream 에서 2026-12-07 에 고친 것과 같은 클래스. 위의 work() 는 **한 글자도 바꾸지 않은** 예전 본문이다.
+     인증·환경 검사는 위에서 이미 끝났다. 사람이 결과를 보려면 `&wait=1`(예전처럼 끝까지 기다렸다가 games/diag 를 답한다).
+     EdgeRuntime 이 없는 환경도 예전 동작. 뒤에서 돌았는지·걸린 시간은 live_games 의 diag 행(bg · ms)에 남는다.
+     계약: tests/sports-games-answer-first.test.js */
+  const rt = (globalThis as any).EdgeRuntime;
+  if (url.searchParams.get("wait") !== "1" && rt && typeof rt.waitUntil === "function") {
+    bg = true;
+    rt.waitUntil(work().then(() => {}).catch((e) => console.log("sports-games: background error " + String(e).slice(0, 200))));
+    return json({ ok: true, started: true }, 202);
+  }
+  return await work();
 });
