@@ -11,6 +11,7 @@ const ACCEPTED = {
   'click-target-stability.test.js': 'UI 클릭 타깃 좌표만 본다 — 가격 단언 없음',
   'fx-terminal-i18n.test.js': '문구 번역만 본다 — 가격 단언 없음',
   'fx-terminal-real-candles.test.js': '캔들 엔드포인트를 route 로 자체 스텁 — 실 prices 와 무관',
+  'alpi-chat-widget.test.js': '사이트 페이지(fx.html 등)만 띄운다 — webtrade.html 은 챗봇 링크 주소 글자로만 나온다. 비-localhost 요청은 자체 route 로 전부 가짜 응답·차단, 가격 단언 없음',
   'browser-test-isolation.test.js': '이 핀 자신',
 };
 const dir = __dirname;
