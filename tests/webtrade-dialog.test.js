@@ -25,7 +25,7 @@ const rest = src.replace(pamm, '');
 ok('PammTab 을 찾았다 (범위 밖 구역)', pamm.length > 500);
 ok('기본 알림 창(alert)은 PammTab 밖에 없다 (새 창이 없을 때 내려가는 한 줄만)', count(/\balert\(/g, rest) === 1 && /window\.alert\(title\+/.test(rest), count(/\balert\(/g, rest));
 ok('기본 확인 창(confirm)은 PammTab 밖에 없다 — 로그아웃이 새 창을 쓴다 (전체 청산은 2026-12-07 부터 확인 없이 바로)', count(/\bconfirm\(/g, rest) === 1 && /uiConfirm\(\{[^}]*title:\s*t\('Log out of WebTrade\?'\)/.test(src), count(/\bconfirm\(/g, rest));
-ok('범위 밖은 그대로: PammTab 의 금액 입력 · 차트 글자 입력은 기본 창', count(/\bprompt\(/g, pamm) === 2 && count(/\balert\(/g, pamm) === 4 && /window\.prompt\('Text label:'\)/.test(src));
+ok('PammTab: 투자(Join/Add) 금액은 새 금액 창(2026-12-10 — tests/webtrade-fund-amount.test.js) · 회수(Redeem)와 차트 글자 입력은 아직 기본 창', count(/\bprompt\(/g, pamm) === 1 && count(/\balert\(/g, pamm) === 2 && /window\.wtAmount\(/.test(pamm) && /window\.prompt\('Text label:'\)/.test(src));
 ok('전체 청산은 확인 창을 띄우지 않는다 (2026-12-07 사장님 "컨펌하는 창 없애자") — 확인 창은 로그아웃에만 남는다', !/const go=await uiConfirm\(/.test(src) && /caBusy\.current=true; setClosingAll\(true\);/.test(src) && /wtLogout[\s\S]{0,400}uiConfirm\(/.test(src));
 ok('주문 거절 흐름 그대로: 장 마감이면 서버를 부르기 전에 막고 소리 → 알림', count(/if\(!marketOpen\((symbol|p\.symbol)\)\)\{ playSnd\(sndError\); uiAlert\(t\('Market closed'\), null, t\('Order'\)\); return; \}/g) >= 4);
 ok('새 창이 없으면(스크립트 누락) 기본 창으로 내려간다 — 확인 없이 실행되는 일은 없다', /window\.wtDialog \? window\.wtDialog\(/.test(src) && /Promise\.resolve\(window\.confirm\(/.test(src));
