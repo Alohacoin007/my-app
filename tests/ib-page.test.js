@@ -120,6 +120,8 @@ else (async () => {
     const V = (page) => page.evaluate(() => { const v = document.getElementById('pvVid'), r = v.getBoundingClientRect(), b = document.getElementById('pvBtn'); return { src: v.getAttribute('src') || '', poster: v.getAttribute('poster'), paused: v.paused, t: v.currentTime, box: [Math.round(r.width), Math.round(r.height)], btn: getComputedStyle(b).display !== 'none' ? b.textContent : null, err: v.error ? v.error.code : 0 }; });
     const toVid = async (page) => { await page.evaluate(() => document.getElementById('pvVid').scrollIntoView({ block: 'center' })); };
     const d = await open(1440, 900, false);
+    const sz = await d.page.evaluate(() => { const R = (s) => document.querySelector(s).getBoundingClientRect(), v = R('#pvVid'), p = R('.pv-pts'), pts = [...document.querySelectorAll('.pv-pt')].map((e) => Math.round(e.getBoundingClientRect().top)); return { vw: Math.round(v.width), right: p.left >= v.right + 20, sameTop: Math.abs(p.top - R('.pv-frame').top) <= 2, stacked: pts[1] > pts[0] && pts[2] > pts[1], share: v.width / (innerWidth - 2 * R('.pv-head').left) }; });
+    ok('PC: 영상은 화면 폭의 약 2/3 (2026-12-10 사장님 "영상이 너무 커... 조금 작게" — 예전: 전체 폭) · 안내 3칸은 영상 오른쪽에 세로로', sz.vw >= 700 && sz.vw <= 880 && sz.share < 0.7 && sz.right && sz.sameTop && sz.stacked, JSON.stringify(sz));
     let v0 = await V(d.page);
     ok('PC: 영상은 보이기 전에는 내려받지 않는다 (요청 0 · src 없음 · 멈춘 그림만) · 버튼 없음', d.page.vids.length === 0 && v0.src === '' && /ib-portal\.jpg/.test(v0.poster) && v0.btn === null, JSON.stringify([d.page.vids, v0]));
     await toVid(d.page); let played = true; try { await d.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.4; }, null, { timeout: 12000 }); } catch (e) { played = false; }
@@ -130,7 +132,7 @@ else (async () => {
     await d.page.close();
     const ph = await open(390, 844, true); await toVid(ph.page); let playedM = true; try { await ph.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.4; }, null, { timeout: 12000 }); } catch (e) { playedM = false; }
     const vm = await V(ph.page), mh = await ph.page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
-    ok('휴대폰: 세로 영상(ib-portal-m)과 세로 멈춘 그림 · 실제로 재생 · 39:70 · 가로 스크롤 0 · 에러 0', playedM && /^assets\/video\/ib-portal-m\.(mp4|webm)\?v=\d+$/.test(vm.src) && /ib-portal-m\.jpg/.test(vm.poster) && Math.abs(vm.box[0] / vm.box[1] - 39 / 70) < 0.02 && mh.overflow <= 0 && ph.errs.length === 0, JSON.stringify([playedM, vm, mh, ph.errs]));
+    ok('휴대폰: 세로 영상(ib-portal-m)과 세로 멈춘 그림 · 실제로 재생 · 39:70 · 폭 300px 이하 · 가로 스크롤 0 · 에러 0', playedM && /^assets\/video\/ib-portal-m\.(mp4|webm)\?v=\d+$/.test(vm.src) && /ib-portal-m\.jpg/.test(vm.poster) && Math.abs(vm.box[0] / vm.box[1] - 39 / 70) < 0.02 && vm.box[0] <= 300 && mh.overflow <= 0 && ph.errs.length === 0, JSON.stringify([playedM, vm, mh, ph.errs]));
     await ph.page.close();
     const q = await open(1440, 900, false, null, true); await toVid(q.page); await q.page.waitForTimeout(900); const c0 = await V(q.page);
     await q.page.click('#pvBtn'); let playedC = true; try { await q.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.3; }, null, { timeout: 12000 }); } catch (e) { playedC = false; } const c1 = await V(q.page);
