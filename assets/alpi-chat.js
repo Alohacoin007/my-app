@@ -23,8 +23,7 @@
       '<path d="M16 120 Q18 158 66 160" stroke="' + hs + '" stroke-width="5"/><circle cx="72" cy="160" r="7" fill="' + hs + '" stroke="none"/></svg>';
   }
   var CSS = '#ac{position:fixed;right:26px;bottom:26px;z-index:9990;font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:#fff}#ac *{box-sizing:border-box}' +
-    '#ac button{font:inherit;cursor:pointer}.ac-launch{display:flex;align-items:center;gap:10px;height:58px;padding:0 24px 0 14px;border:0;border-radius:999px;background:#CDF138;color:#0a0a0b;box-shadow:0 10px 34px rgba(0,0,0,.4)}' +
-    '.ac-hint{font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}' +
+    '#ac button{font:inherit;cursor:pointer}.ac-launch{display:grid;place-items:center;width:62px;height:62px;padding:0;border:0;border-radius:50%;background:#CDF138;color:#0a0a0b;box-shadow:0 10px 34px rgba(0,0,0,.4)}' +
     '.ac-fab{display:grid;place-items:center}.ac-fab svg{width:38px;height:auto;display:block;margin-top:-2px}' +
     '.ac-launch:focus-visible{outline:2px solid #fff;outline-offset:3px}' +
     '.ac-panel{display:none;width:392px;height:664px;max-height:calc(100vh - 52px);flex-direction:column;background:#0f0f10;border:1px solid rgba(255,255,255,.18);border-radius:18px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.55)}' +
@@ -46,7 +45,7 @@
     '.ac-in input{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:inherit;font-size:14.5px}.ac-in input::placeholder{color:#77777c}.ac-in:focus-within{box-shadow:0 0 0 1px rgba(255,255,255,.35)}' +
     '.ac-send{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:#CDF138;color:#0a0a0b;font-size:17px;font-weight:700;line-height:1}.ac-send:disabled{opacity:.4;cursor:default}' +
     '.ac-fine{margin-top:9px;text-align:center;font-size:11.5px;color:#77777c}' +
-    '@media (max-width:520px){#ac{right:16px;bottom:16px}.ac-launch{height:52px;padding:0 20px 0 12px}.ac-hint{font-size:15px}.ac-fab svg{width:34px}#ac.open{inset:0;right:0;bottom:0}#ac.open .ac-panel{width:100vw;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0}}';
+    '@media (max-width:520px){#ac{right:16px;bottom:16px}.ac-launch{width:56px;height:56px}.ac-fab svg{width:34px}#ac.open{inset:0;right:0;bottom:0}#ac.open .ac-panel{width:100vw;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0}}';
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function mount() {
@@ -54,7 +53,7 @@
     var st = el('style'); st.textContent = CSS; document.head.appendChild(st);
     var root = el('div'); root.id = 'ac';
     var launch = el('button', 'ac-launch'); launch.type = 'button'; launch.setAttribute('aria-label', 'Ask Alpi, the AI assistant'); launch.setAttribute('aria-expanded', 'false');
-    var fab = el('span', 'ac-fab'); fab.innerHTML = alpi('#0a0a0b', '#0a0a0b'); launch.appendChild(fab); launch.appendChild(el('span', 'ac-hint', 'Ask Alpi'));   // 버튼 하나 = 얼굴 + 글자
+    var fab = el('span', 'ac-fab'); fab.innerHTML = alpi('#0a0a0b', '#0a0a0b'); launch.appendChild(fab);   // 버튼 하나 = 알피 얼굴만 (글자 없음)
     var panel = el('div', 'ac-panel'); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Ask Alpi, the AI assistant');
     var head = el('div', 'ac-head'), av = el('span', 'ac-av'); av.innerHTML = alpi('#fff', '#CDF138'); head.appendChild(av);
     var ttl = el('div'); ttl.appendChild(el('b', '', 'Alpi')); ttl.appendChild(el('small', '', 'AI assistant · Alpexa-FX')); head.appendChild(ttl);
