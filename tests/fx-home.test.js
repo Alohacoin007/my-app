@@ -100,7 +100,10 @@ ok('인용 구역: CEO 의 한 문장 (blockquote) · 이름과 직함 · 인사
    /<b>Christian Rossi<\/b>/.test(qsec) && /Chief Executive Officer, Alpexa-FX/.test(qsec) && /<a class="link" href="about\.html#ceo">Read the full letter<\/a>/.test(qsec), qsec.slice(0, 200));
 ok('인용문은 About 의 CEO 인사말에 실제로 있는 문장이다 (지어낸 말 아님) · #ceo 앵커 존재', about.includes(QUOTE) && /<article class="letter-card" id="ceo">/.test(about));
 ok('터미널 전체 캡처 구역은 없다 (구역 · 이미지 · 파일 모두 제거)', !/class="platform"/.test(html) && !/home-platform/.test(html) && !fs.existsSync(path.join(REPO, 'assets/img/home-platform.jpg')) && !fs.existsSync(path.join(REPO, 'assets/img/home-platform-1200.jpg')));
-ok('무거운 라이브러리 없음 (supabase-js · 차트 라이브러리 미탑재 — 시세는 가벼운 fetch 로만 읽는다 · 로그인 코드 없음)', !/vendor\/supabase|supabase-js|createClient|lightweight-charts|<script[^>]+src=/i.test(html));
+// 외부 스크립트는 **챗봇 위젯 하나만** 허용 (2026-12-10 사장님 '쳇봇 삽입해'): defer · 20KB 미만 · 라이브러리/로그인 코드 없음. 그 밖의 <script src> 는 여전히 금지.
+const extScripts = html.match(/<script[^>]+src=[^>]*>/gi) || [], chatJs = fs.readFileSync(path.join(REPO, 'assets', 'alpi-chat.js'), 'utf8');
+ok('무거운 라이브러리 없음 (supabase-js · 차트 라이브러리 미탑재 — 시세는 가벼운 fetch 로만 읽는다 · 로그인 코드 없음 · 외부 스크립트는 가벼운 챗봇 위젯 하나뿐)', !/vendor\/supabase|supabase-js|createClient|lightweight-charts/i.test(html) &&
+  extScripts.length === 1 && /^<script defer src="assets\/alpi-chat\.js\?v=\d+">$/.test(extScripts[0]) && Buffer.byteLength(chatJs) < 20000 && !/supabase-js|createClient|lightweight-charts|localStorage|document\.cookie|<script/i.test(chatJs), [extScripts, Buffer.byteLength(chatJs)]);
 
 // ── ③ 실브라우저 ──
 function findChromium() {
