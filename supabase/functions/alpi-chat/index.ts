@@ -5,7 +5,7 @@
 //   · 할 수 없는 것(일부러): 손님 계좌·잔고·주문 보기, 돈 움직이기, 투자·베팅 조언. → DB·다른 함수 호출이 하나도 없다.
 //   · 돈과 무관 — 이 함수는 DB 에 읽지도 쓰지도 않는다 (디스크 사용 0).
 // 관문(JWT 대신): ① 허용된 사이트(Origin)에서 온 요청만 ② 글자 수·대화 길이 상한 ③ IP 별·전체 횟수 상한(이 인스턴스 메모리).
-// 시크릿: ANTHROPIC_API_KEY (Supabase → Edge Functions → Secrets). 없으면 503 — 그러면 사이트는 채팅 버튼을 아예 안 그린다(?ping=1).
+// 시크릿: ANTHROPIC_API_KEY (Supabase → Edge Functions → Secrets). 없으면 503 — 그러면 사이트의 알피는 "아직 준비 중"이라고만 말한다(?ping=1).
 // 배포: 사장님이 직접 (자동 배포 목록 밖) · 대시보드에서 "Verify JWT" 는 끈다(브라우저가 로그인 없이 부른다).
 // ⚠️ 타입 표기 없이(순수 JS 문법) 쓴다 — tests/alpi-chat-edge.test.js 가 Node 에서 가짜 Deno·가짜 SDK 로 통째로 돌려 본다.
 // ============================================================================
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (!okOrigin) return json({ ok: false, error: "forbidden" }, 403);
   const KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
-  if (req.method === "GET") return json({ ok: true, ai: !!KEY && !!KNOWLEDGE });   // 사이트가 "버튼을 그려도 되나" 묻는 곳 — 모델을 부르지 않는다
+  if (req.method === "GET") return json({ ok: true, ai: !!KEY && !!KNOWLEDGE });   // 사이트가 "답할 준비가 됐나" 묻는 곳 — 모델을 부르지 않는다
   if (req.method !== "POST") return json({ ok: false, error: "method not allowed" }, 405);
   if (!KEY || !KNOWLEDGE) return json({ ok: false, error: "not configured" }, 503);
 
