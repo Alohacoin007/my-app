@@ -4,7 +4,8 @@
 // 계약:
 //   · 자리: join → 레이더(.rise) → 푸터. 큰 경고 구역(.risk)은 없다 — 경고는 구역 맨 아래 띠(.rw): "Alpi can be wrong. You can lose money." + 자문 아님 한 문장.
 //   · 알피: 상패와 같은 흰 선만(색 없음) · 고개가 맨 왼쪽 → 안쪽 왼쪽 → 정면 → 안쪽 오른쪽 → 맨 오른쪽 · 보는 카드만 또렷 · 움직임 줄이기면 정지 · 장식(aria-hidden · 클릭 통과).
-//   · 날개: 카드가 양쪽에 2장씩 날개처럼 펼쳐진다 — 바깥 카드일수록 더 들리고 기운다 · 알피가 보는 카드는 수평으로 펴지며 앞으로 나온다.
+//   · 날개: 카드가 양쪽에 2장씩 **일직선**으로 선다 — 기울지 않고(회전 0) 윗선이 같다 · 카드 사이는 넉넉히 띈다 (2026-12-10 밤 사장님 "양쪽 날게를 일직선으로 배열해줘 · 너무 딱 붙어 있어" — 그 전: 바깥이 들리고 기운 부채꼴).
+//           알피가 보는 카드는 앞으로 나오며 밝아진다.
 //   · 카드: 주식 · FX | 알피 | 크립토 · 스포츠. 화면에 박힌 숫자 0 · 글자로만 넣는다 · 읽기만(GET 2개: sparklines 캐시 · live_games).
 //       FX = 메이저 3개(EUR/USD · GBP/USD · USD/JPY) 중 오늘 가장 많이 움직인 것 — 오름·내림 둘 다(내리면 빨강 · 마이너스). 금·은·다른 통화쌍은 안 올린다.
 //       주식/크립토 = 캐시의 "첫 값 → 끝 값" 이 가장 많이 오른 것 하나. 오른 게 없으면 "Nothing rising"(가짜 픽 금지). 소수 6자리 캐시로는 % 가 엉터리인 아주 싼 코인 제외.
@@ -137,9 +138,10 @@ else (async () => {
         g.rwIn && g.botColor === 'rgb(255, 255, 255)' && g.overflow <= 0 && p.errs.length === 0, JSON.stringify({ g, e: p.errs }));
       ok(`@${vp[0]}: 고개 맨 왼쪽 < 안쪽 왼쪽 < 정면 < 안쪽 오른쪽 < 맨 오른쪽 · 보는 카드 1장만 또렷 (${g.T / 1000}초 한 바퀴)`, g.W1.face < g.W2.face - 2 && g.W2.face < g.C.face - 2 && g.C.face < g.W3.face - 2 && g.W3.face < g.W4.face - 2 &&
         g.W1.op === '1,0.6,0.6,0.6' && g.W2.op === '0.6,1,0.6,0.6' && g.W3.op === '0.6,0.6,1,0.6' && g.W4.op === '0.6,0.6,0.6,1' && g.C.op === '0.6,0.6,0.6,0.6', JSON.stringify({ C: g.C, W1: g.W1, W2: g.W2, W3: g.W3, W4: g.W4 }));
-      const z = g.C.tilt, flat = (v) => Math.abs(v) < 0.005;   // tilt = 카드가 기운 정도(sin) — 왼쪽 날개 +, 오른쪽 날개 −, 수평 0
-      ok(`@${vp[0]}: 날개 — 쉴 때 왼쪽 2장은 왼쪽이 들리고 오른쪽 2장은 오른쪽이 들린다${wide ? ' · 바깥 카드가 더 기울고 더 높다' : ''} · 알피가 보는 카드는 수평으로 펴진다`,
-        z[0] > 0.01 && z[1] > 0.01 && z[2] < -0.01 && z[3] < -0.01 && (!wide || (z[0] > z[1] + 0.03 && z[3] < z[2] - 0.03 && c1.t < c2.t - 4 && c4.t < c3.t - 4)) && flat(g.W1.tilt[0]) && flat(g.W2.tilt[1]) && flat(g.W3.tilt[2]) && flat(g.W4.tilt[3]) && !flat(g.W1.tilt[3]), JSON.stringify({ rest: z, W1: g.W1.tilt, W4: g.W4.tilt, tops: [c1.t, c2.t, c3.t, c4.t] }));
+      const flat = (t) => t.every((v) => Math.abs(v) < 0.005), gap = wide ? [c2.l - c1.r, g.bot.l - c2.r, c3.l - g.bot.r, c4.l - c3.r] : [c3.l - c1.r, c4.l - c2.r, c2.t - c1.b, c4.t - c3.b];   // tilt = 카드가 기운 정도(sin) — 0 = 수평
+      ok(`@${vp[0]}: 일직선 — 카드 4장이 언제나 기울지 않는다(쉴 때 · 알피가 볼 때) · ${wide ? '윗선·아랫선이 같다' : '줄마다 윗선이 같다'} · 카드 사이가 띄어 있다(${wide ? '옆 카드·알피와 24px 이상' : '옆 16px · 위아래 12px 이상'})`,
+        flat(g.C.tilt) && flat(g.W1.tilt) && flat(g.W2.tilt) && flat(g.W3.tilt) && flat(g.W4.tilt) && (wide ? (Math.max(c1.t, c2.t, c3.t, c4.t) - Math.min(c1.t, c2.t, c3.t, c4.t) <= 8 && Math.max(c1.b, c2.b, c3.b, c4.b) - Math.min(c1.b, c2.b, c3.b, c4.b) <= 8 && gap.every((v) => v >= 24))
+          : (Math.abs(c1.t - c3.t) <= 6 && Math.abs(c2.t - c4.t) <= 6 && gap[0] >= 16 && gap[1] >= 16 && gap[2] >= 12 && gap[3] >= 12)), JSON.stringify({ rest: g.C.tilt, W1: g.W1.tilt, tops: [c1.t, c2.t, c3.t, c4.t], bots: [c1.b, c2.b, c3.b, c4.b], gap }));
       if (wide) { const snap = () => p.evaluate(() => ['#rise', '.rise-card.w1', '.rise-card.w2', '.rise-card.w3', '.rise-card.w4', '.rise-botbox', '.rw', 'footer.site-foot'].map((q) => { const e = document.querySelector(q); return [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight].join(','); }).join('|'));
         const before = await snap(); await p.mouse.move(c1.cx, c1.cy); await p.mouse.move(c4.cx + 20, c4.cy - 40); await p.waitForTimeout(350);
         const after = await snap(), ry = await p.evaluate(() => document.getElementById('riseScene').style.getPropertyValue('--ry'));
