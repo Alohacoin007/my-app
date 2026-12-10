@@ -6,6 +6,9 @@
 //   ② 신청 양식의 동작 그대로 — 같은 주소(broker-apply)로 같은 내용(name·email·notes·company)을 보낸다.
 //      이름·이메일 검사 문구, 서버 오류·통신 오류 문구, 완료 화면까지 예전과 같다. 봇 덫(company)은 사람 눈에 안 보인다.
 //   ③ 예전엔 팝업이었고 지금은 페이지 안 구역 — "Become a partner" 를 누르면 그 구역으로 가고 이름 칸에 커서가 간다.
+//   ④ 2026-12-10 (사장님: 영상 샘플 확인 → "진행해" → "IB 페이지에 알피를 넣지마... 영상만 넣어"): 첫 화면은 그대로(궤도 그림 유지 · **알피 없음**) ·
+//      "포털 미리보기" 구역에 실제 포털 화면을 **예시 숫자**로 찍은 영상. 영상은 보일 때만 내려받아 재생하고, 벗어나면 멈춘다. 휴대폰은 세로 영상.
+//      움직임 줄이기 설정이면 자동 재생하지 않고 Play 버튼. 영상 옆에 "Example screens with sample numbers." 를 늘 적는다(실제 수익처럼 보이게 하지 않는다).
 // 네트워크 0 (신청 주소는 스텁). 공용 틀(메뉴·푸터)은 tests/site-shell.test.js 가 본다.
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -17,7 +20,7 @@ const has = (s) => html.includes(s);
 
 // ── ① 글 ──
 const TEXT = ['Partner Program', 'Earn $5 per lot on every referred trade',
-  'Join the Alpexa introducing&#8209;broker program. Refer traders to one multi&#8209;asset', 'account — FX, stocks and crypto — and watch commission accrue in real time on your dashboard.',
+  'Join the Alpexa-FX introducing&#8209;broker program. Refer traders to one multi&#8209;asset', 'account — FX, stocks and crypto — and watch commission accrue in real time on your dashboard.',
   'Already a partner? Sign in to the <a href="agent.html">IB Portal</a>.',
   'Become a partner', 'Tell us who you are — our partnership team will reply by email.', 'Full name', 'Email', 'Notes (optional)',
   'placeholder="Your audience, clients or expected volume"', 'Submit application', 'Application received', 'Thanks — our partnership team will contact you<br>at your email within one business day.'];
@@ -26,6 +29,17 @@ ok('제목은 h1 하나 · 머리말 태그(title · description · canonical) �
 // 2026-12-05 화면 정리: 실제 설정값 $5 · 지급은 요청 후 승인(최소 $50) — 예전 '$8 · Weekly'는 실제와 달랐다.
 ok('제원 줄 3칸은 실제 운영 사실만: $5 per lot · On request(from $50) · Real time', ['<b>$5<i>per lot</i></b><span>Commission</span>', '<b>On request</b><span>Payouts, from $50</span>', '<b>Real time</b><span>Commission on your dashboard</span>'].every(has));
 ok('궤도 선 그림 유지 (색은 currentColor)', has('aria-label="Orbital line illustration"') && (html.match(/<ellipse /g) || []).length === 6 && !/class="art"[\s\S]{0,200}stroke="#fff"/.test(html));
+// 2026-12-10 사장님 "IB 페이지에 알피를 넣지마": 이 페이지에 알피 그림을 두지 않는다 (챗봇 버튼은 공용 위젯이라 별개 — assets/alpi-chat.js).
+ok('IB 페이지에 알피 그림 없음 (hero-alpi · rise-bot · rb-* · riseLook 없음)', !/hero-alpi|rise-bot|rb-head|rb-torso|riseLook/.test(html));
+// 포털 미리보기 영상 (정적)
+const vid = (html.match(/<video id="pvVid"[\s\S]*?<\/video>/) || [''])[0], vfile = (n) => { try { return fs.statSync(path.join(REPO, 'assets', 'video', n)).size; } catch (e) { return 0; } };
+ok('포털 미리보기: 제목 · 설명 · "Example screens with sample numbers." · 안내 3칸(실제 포털에 있는 것만)', ['<span class="eyebrow">IB Portal</span><h2>See your dashboard before you apply</h2>', 'This is the screen partners sign in to: your commission by period, the customers linked to you, and what you can withdraw.',
+  '<span>Example screens with sample numbers.</span>', '<b>Commission by period</b><span>Today, 7 days, this month or all time.</span>', '<b>Your customers</b><span>Who is linked to you, and who is trading.</span>', '<b>Withdraw on request</b><span>From $50, from the same screen.</span>'].every(has));
+ok('영상 태그: 소리 없음 · 반복 · 화면 안 재생 · 미리 내려받지 않음(preload none · autoplay 속성 없음) · 멈춘 그림(poster) · 설명(aria-label)', /\bmuted\b/.test(vid) && /\bloop\b/.test(vid) && /\bplaysinline\b/.test(vid) && /preload="none"/.test(vid) && !/autoplay|\bsrc=/.test(vid) && /poster="assets\/video\/ib-portal\.jpg\?v=\d+"/.test(vid) && /aria-label="Screen recording of the IB Portal with sample numbers/.test(vid), vid.slice(0, 200));
+ok('영상 파일: PC·휴대폰 × mp4·webm + 멈춘 그림 2장 — 전부 있고 가볍다 (영상 < 1.2MB · 그림 < 150KB)', ['ib-portal.mp4', 'ib-portal.webm', 'ib-portal-m.mp4', 'ib-portal-m.webm'].every((n) => vfile(n) > 100000 && vfile(n) < 1200000 && vid.includes('assets/video/' + n + '?v=')) && ['ib-portal.jpg', 'ib-portal-m.jpg'].every((n) => vfile(n) > 5000 && vfile(n) < 150000 && vid.includes('assets/video/' + n + '?v=')),
+  JSON.stringify(['ib-portal.mp4', 'ib-portal.webm', 'ib-portal-m.mp4', 'ib-portal-m.webm', 'ib-portal.jpg', 'ib-portal-m.jpg'].map(vfile)));
+const recSrc = (() => { try { return fs.readFileSync(path.join(REPO, 'tools', 'record-ib-video.js'), 'utf8'); } catch (e) { return ''; } })();
+ok('녹화기(tools/record-ib-video.js): 서버 호출은 전부 가짜 응답 · 영상 안에 "Example · sample numbers" 표시 · 실서버 키/주소 없음', /tag\.textContent = 'Example · sample numbers'/.test(recSrc) && /agent_dashboard'\) return J\(dash\(\)\)/.test(recSrc) && /if \(!m\) return r\.abort\(\)/.test(recSrc) && !/supabase\.co|sb_publishable|service_role/.test(recSrc));
 // ── ② 양식 (정적) ──
 ok('신청 주소 = broker-apply (그대로) · 보내는 항목 = name · email · notes · company', has("var EP='https://grxnbgtfnaayeluenvqh.supabase.co/functions/v1/broker-apply';") && /JSON\.stringify\(\{ name:name, email:mail,\s*notes:document\.getElementById\('apNotes'\)\.value\.trim\(\),\s*company:document\.getElementById\('apHp'\)\.value \}\)/.test(html));
 ok('입력 길이 제한 유지 (이름 200 · 이메일 200 · 메모 4000) · 봇 덫 칸 유지', /id="apName" maxlength="200" autocomplete="name"/.test(html) && /id="apMail" type="email" maxlength="200" autocomplete="email"/.test(html) && /id="apNotes" maxlength="4000"/.test(html) && /class="hp" id="apHp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true"/.test(html));
@@ -46,14 +60,15 @@ const exe = findChromium();
 const done = () => { console.log(`\n${fail ? '🔴' : '🟢'} ib-page — ${pass} pass, ${fail} fail`); process.exit(fail ? 1 : 0); };
 if (!chromium || !exe) { console.log('  ⏭️  실브라우저 확인 생략 (playwright/chromium 없음)'); done(); }
 else (async () => {
-  const MIME = { '.html': 'text/html', '.css': 'text/css', '.jpg': 'image/jpeg', '.js': 'application/javascript', '.png': 'image/png' };
+  const MIME = { '.html': 'text/html', '.css': 'text/css', '.jpg': 'image/jpeg', '.js': 'application/javascript', '.png': 'image/png', '.mp4': 'video/mp4', '.webm': 'video/webm' };
   const server = http.createServer((q, r) => { const fp = path.join(REPO, decodeURIComponent(q.url.split('?')[0]));
     if (!fp.startsWith(REPO) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { r.writeHead(404); return r.end('nf'); }
     r.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'text/plain' }); r.end(fs.readFileSync(fp)); });
   await new Promise((z) => server.listen(0, z));
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
-  const open = async (vw, vh, mobile, st) => {
-    const page = await browser.newPage({ viewport: { width: vw, height: vh }, isMobile: !!mobile });
+  const open = async (vw, vh, mobile, st, calm) => {
+    const page = await browser.newPage({ viewport: { width: vw, height: vh }, isMobile: !!mobile, reducedMotion: calm ? 'reduce' : 'no-preference' });
+    page.vids = []; page.on('request', (q) => { if (/\.(mp4|webm)(\?|$)/.test(q.url())) page.vids.push(q.url().split('/').pop()); });
     const errs = []; page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 120)));
     await page.route(u => !/^(http:\/\/localhost|data:|blob:)/.test(String(u)), r => r.abort());   // 네트워크 0
     await page.routeWebSocket(/.*/, ws => ws.close());
@@ -100,6 +115,28 @@ else (async () => {
     const ml = await m.page.evaluate(() => { const t = (s) => [...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().top + scrollY)); return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, specs: t('.specs .spec'), cols: t('.apply > div') }; });
     ok('모바일: 가로 스크롤 0 · 제원과 양식이 세로로 쌓인다 · 페이지 에러 0', ml.overflow <= 0 && ml.specs[1] > ml.specs[0] && ml.cols[1] > ml.cols[0] && m.errs.length === 0, JSON.stringify(ml));
     await m.page.close();
+
+    // ── ④ 알피 + 포털 미리보기 영상 ──
+    const V = (page) => page.evaluate(() => { const v = document.getElementById('pvVid'), r = v.getBoundingClientRect(), b = document.getElementById('pvBtn'); return { src: v.getAttribute('src') || '', poster: v.getAttribute('poster'), paused: v.paused, t: v.currentTime, box: [Math.round(r.width), Math.round(r.height)], btn: getComputedStyle(b).display !== 'none' ? b.textContent : null, err: v.error ? v.error.code : 0 }; });
+    const toVid = async (page) => { await page.evaluate(() => document.getElementById('pvVid').scrollIntoView({ block: 'center' })); };
+    const d = await open(1440, 900, false);
+    let v0 = await V(d.page);
+    ok('PC: 영상은 보이기 전에는 내려받지 않는다 (요청 0 · src 없음 · 멈춘 그림만) · 버튼 없음', d.page.vids.length === 0 && v0.src === '' && /ib-portal\.jpg/.test(v0.poster) && v0.btn === null, JSON.stringify([d.page.vids, v0]));
+    await toVid(d.page); let played = true; try { await d.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.4; }, null, { timeout: 12000 }); } catch (e) { played = false; }
+    let v1 = await V(d.page);
+    ok('PC: 화면에 들어오면 가로 영상(ib-portal.mp4 또는 .webm)을 받아 **실제로 재생된다** · 16:9', played && /^assets\/video\/ib-portal\.(mp4|webm)\?v=\d+$/.test(v1.src) && v1.err === 0 && Math.abs(v1.box[0] / v1.box[1] - 16 / 9) < 0.02 && d.page.vids.length >= 1 && d.page.vids.every((x) => /^ib-portal\.(mp4|webm)/.test(x)), JSON.stringify([played, v1, d.page.vids.slice(0, 3)]));
+    await d.page.evaluate(() => window.scrollTo(0, 0)); await d.page.waitForTimeout(600); const v2 = await V(d.page);
+    ok('PC: 화면에서 벗어나면 멈춘다 · 페이지 에러 0 · 가로 스크롤 0', v2.paused && d.errs.length === 0 && (await d.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, JSON.stringify([v2.paused, d.errs]));
+    await d.page.close();
+    const ph = await open(390, 844, true); await toVid(ph.page); let playedM = true; try { await ph.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.4; }, null, { timeout: 12000 }); } catch (e) { playedM = false; }
+    const vm = await V(ph.page), mh = await ph.page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+    ok('휴대폰: 세로 영상(ib-portal-m)과 세로 멈춘 그림 · 실제로 재생 · 39:70 · 가로 스크롤 0 · 에러 0', playedM && /^assets\/video\/ib-portal-m\.(mp4|webm)\?v=\d+$/.test(vm.src) && /ib-portal-m\.jpg/.test(vm.poster) && Math.abs(vm.box[0] / vm.box[1] - 39 / 70) < 0.02 && mh.overflow <= 0 && ph.errs.length === 0, JSON.stringify([playedM, vm, mh, ph.errs]));
+    await ph.page.close();
+    const q = await open(1440, 900, false, null, true); await toVid(q.page); await q.page.waitForTimeout(900); const c0 = await V(q.page);
+    await q.page.click('#pvBtn'); let playedC = true; try { await q.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.3; }, null, { timeout: 12000 }); } catch (e) { playedC = false; } const c1 = await V(q.page);
+    await q.page.click('#pvBtn'); await q.page.waitForTimeout(200); const c2 = await V(q.page);
+    ok('움직임 줄이기 설정: 자동 재생 안 함(요청 0 · 멈춘 그림) · Play 를 누르면 재생 → Pause 를 누르면 멈춤', c0.src === '' && c0.btn === 'Play' && playedC && c1.btn === 'Pause' && c2.paused && c2.btn === 'Play' && q.errs.length === 0, JSON.stringify([c0, playedC, c1.btn, c2.paused, c2.btn]));
+    await q.page.close();
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 220)); }
   await browser.close(); server.close(); done();
 })();
