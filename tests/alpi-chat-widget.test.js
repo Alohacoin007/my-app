@@ -2,7 +2,8 @@
 // "Ask Alpi" 사이트 AI 상담 창 (assets/alpi-chat.js · 2026-12-10 사장님 시안 승인 → "쳇봇 삽입해"). 실브라우저 + 가짜 서버 응답.
 // 계약:
 //   · 사이트 7쪽(fx · support · signals · markets · about · ib · fund)에 들어 있다. 앱 화면(터미널·모바일·스포츠)에는 넣지 않는다.
-//   · 서버 함수가 준비됐을 때만({ok:true, ai:true}) 버튼이 뜬다 — 준비 안 됨 · 응답 없음 · 오류면 **아무것도 그리지 않는다**(사이트 그대로).
+//   · 버튼은 항상 뜬다 (2026-12-10 사장님 "먼저 보여줘 · 괜찮아 손님이 없어서" — 예전: 준비됐을 때만). 서버가 준비 전(없음 · 응답 없음 · ai:false · 오류)이면
+//     창을 열었을 때 "아직 준비 중" 안내 + Help centre 링크만 보인다 — 답하는 척하지 않는다. 준비되면({ok:true, ai:true}) 인사 + 질문 버튼.
 //   · 열면 인사 + 자주 묻는 것 4개. 질문 → POST {messages} (로그인 정보·계좌 정보를 보내지 않는다). 답은 글자로만(태그 실행 0).
 //   · 링크 버튼은 사이트 안 주소·상담 메일 모양만. AI 쪽 오류면 안내 한 줄 + 도움말 링크.
 //   · Esc · × 로 닫힘 · 휴대폰은 전체 화면 · 가로 스크롤 없음 · 돈/대화를 저장하지 않는다(sessionStorage 에는 "버튼 그려도 됨" 표시뿐).
@@ -40,9 +41,13 @@ else (async () => {
     return { open: r.classList.contains('open'), launch: vis(r.querySelector('.ac-launch')), panel: vis(r.querySelector('.ac-panel')), rows: [...r.querySelectorAll('.ac-row')].map((x) => (x.classList.contains('me') ? 'me: ' : 'alpi: ') + x.querySelector('.ac-msg').textContent),
       chips: [...r.querySelectorAll('.ac-chips button')].map((x) => x.textContent), links: [...r.querySelectorAll('.ac-link')].map((x) => x.textContent + ' → ' + x.getAttribute('href')), fine: (r.querySelector('.ac-fine') || {}).textContent }; });
   try {
-    // ① 준비 안 됐으면 아무것도 안 그린다
-    for (const [n, ping] of [['함수가 없음/응답 없음', 'down'], ['AI 키 미설정(ai:false)', 'noai'], ['함수 오류(500)', 500]]) { const p = await open('support.html', { ping });
-      const s = await st(p), h = await p.evaluate(() => document.documentElement.scrollHeight); ok(`${n} → 버튼·창을 아예 그리지 않는다 · 에러 0`, s === null && p.errs.length === 0 && p.pings === 1 && h > 500, JSON.stringify(s)); await p.close(); }
+    // ① 준비 전에도 버튼은 뜬다 — 열면 "준비 중"이라고 사실대로 말한다 (답하는 척 · 질문 버튼 없음)
+    for (const [n, ping] of [['함수가 없음/응답 없음', 'down'], ['AI 키 미설정(ai:false)', 'noai'], ['함수 오류(500)', 500]]) { const p = await open('support.html', { ping, answers: ['abort'] });
+      const s0 = await st(p); await p.click('#ac .ac-launch'); await p.waitForTimeout(250); const s1 = await st(p);
+      const d = await p.evaluate(() => ({ chips: document.querySelectorAll('#ac .ac-chips button').length, link: (document.querySelector('#ac .ac-link') || {}).textContent, href: (document.querySelector('#ac .ac-link') || { getAttribute() {} }).getAttribute('href'), ss: Object.keys(sessionStorage).join() }));
+      ok(`${n} → 버튼은 뜬다 · 열면 "still being set up" 안내 + Help centre 링크 · 질문 버튼 없음 · 준비 표시 저장 안 함 · 에러 0`, !!s0 && s0.launch && !s0.open && s1.open && s1.rows.length === 1 && /^alpi: .*still being set up.*can’t answer questions yet/.test(s1.rows[0]) && d.chips === 0 && d.link === 'Help centre' && d.href === 'support.html' && d.ss === '' && p.errs.length === 0 && p.pings === 1, JSON.stringify([s1 && s1.rows, d]));
+      await p.fill('#ac .ac-in input', 'What is the minimum deposit?'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); const s2 = await st(p);
+      ok(`${n} → 그래도 물으면 지어내지 않고 "I can’t answer right now"`, s2.rows.length === 3 && /^me: What is the minimum deposit\?/.test(s2.rows[1]) && /^alpi: I can’t answer right now/.test(s2.rows[2]), JSON.stringify(s2.rows)); await p.close(); }
     // ② 7쪽 모두에서 버튼이 뜬다
     let seven = []; for (const f of PAGES) { const p = await open(f); const s = await st(p); seven.push(f + ':' + (s && s.launch && !s.panel && p.errs.length === 0 ? 'ok' : 'NO ' + JSON.stringify(p.errs))); await p.close(); }
     ok('준비됐으면 7쪽 모두 오른쪽 아래에 알피 버튼 (창은 닫힌 채) · 에러 0', seven.every((x) => /:ok$/.test(x)), seven.join(' '));
@@ -64,7 +69,7 @@ else (async () => {
     ok('Esc → 닫히고 초점이 버튼으로 · 다시 열면 대화가 그대로', !s.open && s.launch && foc === 'ac-launch' && (await (async () => { await p.click('.ac-launch'); return (await st(p)).rows.length; })()) === 5, JSON.stringify(s));
     await p.click('.ac-x'); ok('× 로도 닫힌다', !(await st(p)).open);
     const stored = await p.evaluate(() => ({ ss: Object.keys(sessionStorage).join(), ls: Object.keys(localStorage).join(), chat: JSON.stringify(sessionStorage).includes('withdrawal') }));
-    ok('저장: sessionStorage 에 "버튼 그려도 됨" 표시 하나뿐 — 대화·개인 정보를 저장하지 않는다', stored.ss === 'alpexa.chat.ok' && stored.ls === '' && !stored.chat, JSON.stringify(stored)); await p.close();
+    ok('저장: sessionStorage 에 "서버 준비됨" 표시 하나뿐 — 대화·개인 정보를 저장하지 않는다', stored.ss === 'alpexa.chat.ok' && stored.ls === '' && !stored.chat, JSON.stringify(stored)); await p.close();
     // ④ AI 쪽 오류
     p = await open('fx.html', { answers: [{ status: 502, body: { ok: false, error: 'upstream', reply: 'I can’t answer right now. Our team can help.', links: [{ label: 'Email support', href: 'mailto:support@alpexa.com' }] } }, 'abort', null] });
     await p.click('.ac-launch'); await p.fill('.ac-in input', 'one'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); const e1 = await st(p);

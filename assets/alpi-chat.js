@@ -1,8 +1,9 @@
 /* Alpexa-FX — "Ask Alpi" 사이트 AI 상담 창 (2026-12-10 사장님 시안 승인 → "쳇봇 삽입해")
-   · 서버 함수 alpi-chat 이 살아 있고 AI 키가 설정돼 있을 때만(?ping → {ok,ai}) 버튼을 그린다. 아니면 **아무것도 그리지 않는다**(반쯤 되는 창을 보이지 않는다).
+   · 버튼은 **항상** 그린다 (2026-12-10 사장님 "먼저 보여줘 · 괜찮아 손님이 없어서"). 서버 함수 alpi-chat 준비 여부는 뒤에서 확인(?ping → {ok,ai})하고,
+     준비 전이면 창을 열었을 때 알피가 "아직 준비 중"이라고 **사실대로** 말한다(답하는 척하지 않는다). 서버가 준비되면 코드 변경 없이 바로 답한다.
    · 안내만 한다 — 계좌·잔고를 보지 않고 돈을 움직이지 않는다. 이 파일은 Supabase 로그인·DB 를 전혀 쓰지 않는다.
    · 답은 글자로만 넣는다(textContent) · 링크는 서버가 준 것 중 사이트 안 주소/상담 메일 모양만 받는다.
-   · 대화는 이 페이지 메모리에만 있다(저장 안 함). sessionStorage 에는 "버튼을 그려도 된다"는 표시만 둔다.
+   · 대화는 이 페이지 메모리에만 있다(저장 안 함). sessionStorage 에는 "서버가 준비됐다"는 표시만 둔다(확인을 30분에 한 번만 부르려고).
    계약: tests/alpi-chat-widget.test.js */
 (function () {
   'use strict';
@@ -12,6 +13,8 @@
   var CHIPS = ['What is the minimum deposit?', 'How do I open an account?', 'How do deposits and withdrawals work?', 'What is Alpi?'];
   var HELLO = 'Hi, I’m Alpi — the AI assistant at Alpexa-FX. Ask me about accounts, deposits, platforms, or how I work.';
   var DOWN = 'I can’t answer right now. Please try again in a moment.';
+  var SETUP = 'Hi, I’m Alpi. I’m still being set up, so I can’t answer questions yet. The Help centre has the answers for now.';
+  var live = null;   // true = 서버 준비됨 · false = 준비 전 · null = 아직 모름(준비된 것으로 보고 시도 — 실패하면 DOWN 안내)
   function alpi(c, hs) {
     return '<svg viewBox="0 0 200 172" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="' + c + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<line x1="100" y1="12" x2="100" y2="34"/><circle cx="100" cy="9" r="6" stroke-width="5"/><rect x="24" y="36" width="152" height="112" rx="42"/><rect x="44" y="58" width="112" height="70" rx="28"/>' +
@@ -89,6 +92,7 @@
         try { input.focus(); } catch (e) {} }
     }
     function open() { root.classList.add('open'); launch.setAttribute('aria-expanded', 'true');
+      if (!greeted && live === false) { greeted = true; row('bot', SETUP, [{ label: 'Help centre', href: 'support.html' }]); }
       if (!greeted) { greeted = true; var c = el('div', 'ac-chips'); CHIPS.forEach(function (q) { var b = el('button', '', q); b.type = 'button'; b.addEventListener('click', function () { ask(q); }); c.appendChild(b); }); row('bot', HELLO, null, c); }
       try { input.focus(); } catch (e) {} }
     function close() { root.classList.remove('open'); launch.setAttribute('aria-expanded', 'false'); try { launch.focus(); } catch (e) {} }
@@ -98,12 +102,13 @@
   }
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
   function probe() {
-    try { var v = +sessionStorage.getItem(OK_KEY); if (v && Date.now() - v < OK_MS) return ready(mount); } catch (e) {}
+    ready(mount);
+    try { var v = +sessionStorage.getItem(OK_KEY); if (v && Date.now() - v < OK_MS) { live = true; return; } } catch (e) {}
     var ctl = ('AbortController' in window) ? new AbortController() : null, t = ctl && setTimeout(function () { ctl.abort(); }, 8000);
     fetch(FN + '?ping=1', { signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (t) clearTimeout(t); if (!j || j.ok !== true || j.ai !== true) return;
-      try { sessionStorage.setItem(OK_KEY, String(Date.now())); } catch (e) {} ready(mount);
-    }, function () { if (t) clearTimeout(t); });
+      if (t) clearTimeout(t); live = !!(j && j.ok === true && j.ai === true);
+      if (live) { try { sessionStorage.setItem(OK_KEY, String(Date.now())); } catch (e) {} }
+    }, function () { if (t) clearTimeout(t); live = false; });
   }
   probe();
 })();
