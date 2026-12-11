@@ -39,7 +39,17 @@
   .mgr h3{font-size:34px;letter-spacing:-.025em}.mgr span{display:block;margin-top:6px;font-size:14px;color:var(--mute-d)}.mgr p{font-size:21px;line-height:1.5;font-weight:300}
   .risk{background:var(--ink);padding:170px var(--gut) 150px}
   .risk h2{max-width:13em;font-size:clamp(36px,6vw,92px);line-height:1.02}.risk p{margin-top:40px;max-width:36em;color:var(--soft);font-size:19px}
-  @media (prefers-reduced-motion:reduce){.specs b,.specs span[data-f],.status{transition:none}}
+  /* 두 가격 눈금자 (2026-12-11 사장님 시안 A 승인 "A 로 진행해"): 첫 화면 오른쪽에 NAV 를 세로 막대 하나로 —
+     실선 = 실현 NAV(잔고÷units · 가입·환매 가격) · 빗금 = 열린 포지션에 달린 차이(시가 평가 NAV 까지) · 라임 선 = 시작 1.0000.
+     숫자는 위 스크립트가 받은 서버 값 그대로 (지어낸 값·대기용 값 없음). 못 받으면 그림 자체를 숨긴다. 계약: tests/fund-page.test.js */
+  .page-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);column-gap:56px}
+  .page-hero > *{grid-column:1}.page-hero .specs{grid-column:1 / -1}
+  .ladder{grid-column:2;grid-row:1 / span 5;align-self:end;margin:0 0 6px;color:var(--soft);transition:opacity .4s ease}
+  .ladder[hidden]{display:none}
+  .ladder svg{display:block;width:100%;height:auto;overflow:visible;font-family:inherit}
+  .ladder figcaption{margin-top:14px;font-size:13.5px;line-height:1.5;color:var(--mute)}
+  @media (prefers-reduced-motion:reduce){.specs b,.specs span[data-f],.status,.ladder{transition:none}}
+  @media (max-width:980px){.page-hero{grid-template-columns:minmax(0,1fr)}.ladder{grid-column:1;grid-row:auto;max-width:420px;margin:40px 0 0}}
   @media (max-width:820px){
     .specs{grid-template-columns:1fr 1fr;margin-top:44px}.spec:nth-child(n+3){border-bottom:1px solid var(--line)}.spec:nth-child(4){border-right:0}.spec:nth-child(5){padding-left:0;border-bottom:0;border-right:0}
     .steps{grid-template-columns:1fr}.step,.step + .step{padding:26px 0 30px;border-right:0;border-bottom:1px solid var(--line-l)}
@@ -92,6 +102,10 @@
     <h1>Alpha Fund</h1>
     <p class="hero-sub">Join with your FX balance. Our desk trades one pooled account, and your share moves with the fund&rsquo;s net asset value. You watch it in your own account.</p>
     <div class="hero-cta"><a class="link" href="signup.html" target="_blank" rel="noopener">Open account</a><a class="link" href="login.html?switch=1">Log in to join</a></div>
+    <figure class="ladder" id="ladder" role="img" aria-label="NAV per unit" hidden>
+      <svg id="ladSvg" viewBox="40 0 360 330" aria-hidden="true"></svg>
+      <figcaption id="ladCap"></figcaption>
+    </figure>
     <div class="status" aria-live="polite"><span data-f="status"></span><span data-f="detail"></span></div>
     <div class="specs">
       <div class="spec"><b data-f="nav"></b><span data-f="navLabel">NAV per unit</span></div>
@@ -253,7 +267,51 @@
         if(real!=null) parts.push('Realised NAV '+real.toFixed(4));
         detail=parts.join(' \u00b7 '); }
       put('status',status); put('detail',detail);
+      ladder(h&&h.nav!=null?nav:null, real, open, flt);
       root.classList.add('ready');
+    }
+    /* 두 가격 눈금자: 실선 = 실현 NAV · 빗금 = 열린 포지션에 달린 차이(시가 평가 NAV 까지) · 라임 선 = 시작 1.0000. 글자는 textContent 로만. */
+    var SVGNS='http://www.w3.org/2000/svg';
+    function el(n,a,txt){ var e=document.createElementNS(SVGNS,n); for(var k in a) e.setAttribute(k,a[k]); if(txt!=null) e.textContent=txt; return e; }
+    function ladder(mark,real,open,flt){
+      var fig=document.getElementById('ladder'), svg=document.getElementById('ladSvg'), cap=document.getElementById('ladCap'); if(!fig||!svg) return;
+      if(real==null||!(real>=0)){ fig.hidden=true; return; }                       // 실현 NAV 를 모르면 그리지 않는다
+      var gap=(mark!=null&&open>0)?Math.abs(mark-real):0, two=gap>=0.0005;          // 열린 포지션이 있고 두 값이 다를 때만 빗금
+      var top=Math.max(real,mark!=null?mark:0,1), steps=[0.25,0.5,1,2,5,10,20,50], step=steps[steps.length-1];
+      for(var i=0;i<steps.length;i++) if(top/steps[i]<=7){ step=steps[i]; break; }
+      var max=Math.ceil(top*1.08/step)*step, Y=function(v){ return 300-v/max*270; };
+      while(svg.firstChild) svg.removeChild(svg.firstChild);
+      var g=el('g',{fill:'currentColor'});
+      g.appendChild(el('line',{x1:136,x2:136,y1:Y(max),y2:Y(0),stroke:'currentColor','stroke-opacity':.5}));
+      for(var v=0;v<=max+1e-9;v+=step){ g.appendChild(el('line',{x1:128,x2:136,y1:Y(v),y2:Y(v),stroke:'currentColor','stroke-opacity':.5}));
+        g.appendChild(el('text',{x:120,y:Y(v)+4,'text-anchor':'end','font-size':11,'fill-opacity':.55},v.toFixed(step<1?2:1))); }
+      var defs=el('defs',{}), pat=el('pattern',{id:'ladHz',width:8,height:8,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'}); pat.appendChild(el('rect',{width:2,height:8,fill:'#fff'})); defs.appendChild(pat); svg.appendChild(defs);
+      var lo=two?Math.min(mark,real):real, hi=two?Math.max(mark,real):real, loss=two&&mark<real;
+      svg.appendChild(g);
+      svg.appendChild(el('rect',{x:146,y:Y(lo),width:34,height:Math.max(0,Y(0)-Y(lo)),fill:'#fff','class':'lad-real'}));
+      if(two) svg.appendChild(el('rect',{x:146,y:Y(hi),width:34,height:Math.max(1,Y(lo)-Y(hi)),fill:'url(#ladHz)',stroke:loss?'#e5484d':'#fff','class':'lad-open'}));
+      svg.appendChild(el('line',{x1:140,x2:190,y1:Y(1),y2:Y(1),stroke:'#CDF138','stroke-width':2,'class':'lad-start'}));
+      // 글자 자리: 원하는 높이에 두되 서로 겹치면 위아래로 민다 (최소 간격)
+      var L=[];
+      if(two){ L.push({y:Y(mark),a:mark.toFixed(4),b:'marked to market',big:true,k:'mark'});
+        L.push({y:(Y(lo)+Y(hi))/2,a:(flt!=null?Math.round(Math.abs(flt))+'% ':'')+(loss?'unrealised loss':'not yet realised'),b:open+(open===1?' open position':' open positions'),k:'open'}); }
+      L.push({y:Y(real),a:real.toFixed(4),b:two?'realised \u00b7 joins use this price':'per unit \u00b7 joins use this price',big:true,k:'real'});
+      L.push({y:Y(1),a:'1.0000 start',lime:true,k:'start'});
+      L.sort(function(p,q){ return p.y-q.y; });
+      var up=function(t){ return t.lime?8:t.big?14:10; }, dn=function(t){ return t.lime?8:t.big?26:22; }, GAP=4;   // 글자 덩어리의 위·아래 끝 (y 기준)
+      for(var j=1;j<L.length;j++){ var need=L[j-1].y+dn(L[j-1])+GAP+up(L[j]); if(L[j].y<need) L[j].y=need; }
+      var over=L[L.length-1].y+dn(L[L.length-1])-318; if(over>0) for(var m=0;m<L.length;m++) L[m].y-=over;        // 아래로 넘치면 통째로 올린다
+      var lift=up(L[0])-L[0].y; if(lift>0) for(var q=0;q<L.length;q++) L[q].y+=lift;                               // 위로 넘치면 내린다 (그림이 조금 길어진다)
+      for(var n=0;n<L.length;n++){ var t=L[n], tg=el('g',{'class':'lad-l lad-'+t.k});
+        if(t.lime) tg.appendChild(el('text',{x:198,y:t.y+4,'font-size':12,fill:'#CDF138'},t.a));
+        else { tg.appendChild(el('text',{x:198,y:t.y+(t.big?6:2),'font-size':t.big?22:12.5,'font-weight':t.big?300:400,fill:'#fff'},t.a));
+               tg.appendChild(el('text',{x:198,y:t.y+(t.big?22:18),'font-size':12,fill:'currentColor'},t.b)); }
+        svg.appendChild(tg); }
+      fig.setAttribute('aria-label', two ? 'NAV per unit: '+mark.toFixed(4)+' marked to market, '+real.toFixed(4)+' realised, started at 1.0000' : 'NAV per unit: '+real.toFixed(4)+', started at 1.0000');
+      cap.textContent = two ? (loss ? 'The solid part is what the fund holds once open positions close at today\u2019s prices. The outlined part is the realised value those positions are currently putting at risk.'
+                                     : 'The solid part is what the fund has locked in. The hatched part depends on positions that are still open and can shrink or grow before they close.')
+                        : (open>0 ? 'Open positions can\u2019t be priced right now, so only the realised value is shown.' : 'No positions are open, so the fund\u2019s value is fully realised.');
+      fig.hidden=false;
     }
     function load(){ if(document.hidden) return;
       Promise.all([ get(BASE+'/rest/v1/pamm_funds?name=eq.'+FUND+'&select=name,perf_fee_pct,min_join,status,created_at'),
@@ -261,7 +319,7 @@
         var f=Array.isArray(r[0])&&r[0][0]?r[0][0]:null, h=null;
         if(r[1]&&r[1].ok&&Array.isArray(r[1].funds)) for(var i=0;i<r[1].funds.length;i++) if(r[1].funds[i].name===FUND) h=r[1].funds[i];
         if(f||h){ got=true; fails=0; render(f,h); }
-        else if(!got||++fails>=3){ render(null,null); }            // 처음부터 못 받았거나 연속 3번 실패: 숫자를 내린다 (낡은 값을 지금 것처럼 두지 않는다)
+        else if(!got||++fails>=3){ render(null,null); }                // (눈금자도 render 안에서 숨겨진다)            // 처음부터 못 받았거나 연속 3번 실패: 숫자를 내린다 (낡은 값을 지금 것처럼 두지 않는다)
       }); }
     load(); setInterval(load,EVERY);
     document.addEventListener('visibilitychange',function(){ if(!document.hidden) load(); });
