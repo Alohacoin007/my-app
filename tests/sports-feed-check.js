@@ -231,7 +231,10 @@ async function main() {
     const cls = {};
     for (const g of win) {
       if (g.oddsReal !== false) continue;
-      const c = (cls[g.lg || '?'] = cls[g.lg || '?'] || { rec: 0, abs: 0 });
+      const c = (cls[g.lg || '?'] = cls[g.lg || '?'] || { rec: 0, abs: 0, grd: 0 });
+      // 서버가 매칭 시에만 찍는 oid 가 있으면 = 이미 붙었는데 경기 중·오버라운드 가드로 잠근 것(설계) → "회수가능" 오탐 아님.
+      // (2026-12-12 실측: EPL 경기 중 2건이 "회수가능" 으로 울렸다 — odds-crosscheck 2026-10-24 와 같은 클래스, 이번엔 feed-check 쪽)
+      if (g.oid) { c.grd++; continue; }
       const pool = g.lg === 'SOC' ? socAll : poolOf(g.lg);
       const gt = Date.parse(g.iso || '');
       const hit = pool.find((e) => {
@@ -244,7 +247,7 @@ async function main() {
       if (hit && (hit.bookmakers || []).length) c.rec++; else c.abs++;
     }
     if (Object.keys(cls).length) {
-      console.log('  잠금 분류: ' + Object.keys(cls).sort().map((lg) => `${lg} ${cls[lg].rec + cls[lg].abs}(회수${cls[lg].rec}/없음${cls[lg].abs})`).join(' · '));
+      console.log('  잠금 분류: ' + Object.keys(cls).sort().map((lg) => `${lg} ${cls[lg].rec + cls[lg].abs + cls[lg].grd}(회수${cls[lg].rec}/없음${cls[lg].abs}${cls[lg].grd ? '/가드' + cls[lg].grd : ''})`).join(' · '));
       const recTotal = Object.values(cls).reduce((a, c) => a + c.rec, 0);
       if (recTotal) console.log(`     ⚠️ 회수가능 ${recTotal}건 — 프로바이더에 실배당 있는데 안 붙음(매칭/접미사 or sports-games 미배포). 잠긴 경기가 열릴 수 있음.`);
     }
