@@ -1760,11 +1760,17 @@ async function fetchRealCandles(symbol, tf){
       const req=fetch('https://grxnbgtfnaayeluenvqh.supabase.co/functions/v1/fx-prices?candles='+symbol+'&tf='+t+'&n='+n)
         .then(r=>r.ok?r.json():null).then(j=>(j&&Array.isArray(j.candles))?j.candles:null);
       raw=await Promise.race([req,new Promise(res=>setTimeout(()=>res(null),10000))]);
-    } else return null;   // stocks: no real OHLC source wired yet → deterministic synth fallback
+    } else if(catOf(symbol)==='Stocks'){
+      // 주식 과거 봉 = stock-prices Edge 가 Yahoo 정규장 실봉을 받아 준다 (2026-12-19 — 예전엔 합성이라 밤·주말에도 봉이 움직였다).
+      // 현재 봉은 아래 onTick 이 실시간 피드로 이어 그린다(크립토와 같은 구조). 실패/막힘 → null → 합성 폴백.
+      const req=fetch('https://grxnbgtfnaayeluenvqh.supabase.co/functions/v1/stock-prices?candles='+symbol+'&tf='+t+'&n='+n)
+        .then(r=>r.ok?r.json():null).then(j=>(j&&Array.isArray(j.candles))?j.candles:null);
+      raw=await Promise.race([req,new Promise(res=>setTimeout(()=>res(null),10000))]);
+    } else return null;   // no real OHLC source for this class → deterministic synth fallback
     if(!Array.isArray(raw)) return null;
     const bars=raw.map(c=>({ time:Math.floor((c.t||c.time)/1000), open:+c.o||+c.open, high:+c.h||+c.high, low:+c.l||+c.low, close:+c.c||+c.close }))
       .filter(b=> Number.isFinite(b.time)&&Number.isFinite(b.open)&&Number.isFinite(b.high)&&Number.isFinite(b.low)&&Number.isFinite(b.close));
-    if(bars.length<160) return null;                                   // must be a FULL history
+    if(bars.length<(catOf(symbol)==='Stocks'?30:160)) return null;   // must be a FULL history (a fresh stock listing — ANT·SPACEX D1 — is short but REAL)
     for(let i=1;i<bars.length;i++){ if(bars[i].time<=bars[i-1].time) return null; }   // sorted+distinct or LWC rejects → empty
     return bars;
   }catch(e){}

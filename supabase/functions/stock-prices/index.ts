@@ -30,9 +30,63 @@ function json(body: unknown, status = 200) {
   });
 }
 
+// ── 차트 과거 봉 (2026-12-19 사장님 "주식 챠트가 이상하게 움직여" → 합성 이력을 실봉으로) ──
+// 과거 봉만 준다 — 현재 봉은 클라가 실시간 피드(stock-stream → prices)로 이어 그린다 (크립토 Binance klines 와 같은 구조).
+// 출처 = Yahoo v8 chart 정규장 봉 (sparkline-cache 가 이미 쓰는 같은 출처 · 키 없음). 비공식이라 막히면 502 → 클라는 합성 폴백.
+// tf → [Yahoo interval, range, 칸(초)]. 봉 시각을 칸에 맞춰야 클라 라이브 봉(floor(now/TF)*TF)과 이음새가 맞는다.
+// H1 은 Yahoo 60m 이 :30 에 시작해서(09:30 ET) 정각 칸과 어긋난다 → 30분봉 2개를 합친다. W1 은 날짜 칸으로 정리만.
+const CANDLE_TF: Record<string, [string, string, number]> = {
+  M1: ["1m", "5d", 60], M5: ["5m", "60d", 300], M15: ["15m", "60d", 900], M30: ["30m", "60d", 1800],
+  H1: ["30m", "60d", 3600], H4: ["60m", "730d", 14400], D1: ["1d", "10y", 86400], W1: ["1wk", "max", 86400],
+};
+const CANDLE_TTL: Record<string, number> = { M1: 15_000, D1: 600_000, W1: 600_000 };   // 그 외 60초
+const candleCache = new Map<string, { at: number; candles: unknown[] }>();
+
+// Yahoo 열 → 칸 단위 봉. 빈 값(null) 봉은 버리고, 같은 칸은 합친다(O 처음 · H 최대 · L 최소 · C 마지막). 거꾸로 온 행은 버린다.
+function toBuckets(ts: number[], q: any, bucket: number) {
+  const out: { t: number; o: number; h: number; l: number; c: number }[] = [];
+  for (let i = 0; i < ts.length; i++) {
+    const o = +q.open?.[i], h = +q.high?.[i], l = +q.low?.[i], c = +q.close?.[i];
+    if (q.open?.[i] == null || q.close?.[i] == null || !(o > 0 && h > 0 && l > 0 && c > 0)) continue;
+    const t = Math.floor(ts[i] / bucket) * bucket * 1000;
+    const last = out[out.length - 1];
+    if (last && last.t === t) { last.h = Math.max(last.h, h); last.l = Math.min(last.l, l); last.c = c; }
+    else if (!last || t > last.t) out.push({ t, o, h: Math.max(h, o, c), l: Math.min(l, o, c), c });
+  }
+  return out;
+}
+
+async function stockCandles(url: URL) {
+  const sym = (url.searchParams.get("candles") || "").replace(/[^A-Za-z]/g, "").toUpperCase();
+  if (!STOCKS.includes(sym)) return json({ ok: false, error: "unknown symbol" }, 400);   // 우리 종목만 — 아무 티커나 대신 받아 주지 않는다
+  const tf = CANDLE_TF[url.searchParams.get("tf") || ""] ? (url.searchParams.get("tf") as string) : "M15";
+  const n = Math.max(200, Math.min(15000, parseInt(url.searchParams.get("n") || "5000", 10) || 5000));
+  const [iv, range, bucket] = CANDLE_TF[tf];
+  const key = sym + "|" + tf, hit = candleCache.get(key);
+  if (hit && Date.now() - hit.at < (CANDLE_TTL[tf] || 60_000)) return json({ ok: true, symbol: sym, tf, src: "yahoo", candles: hit.candles.slice(-n) });
+  try {
+    const ticker = encodeURIComponent(FINNHUB_TICKER[sym] || sym);
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?range=${range}&interval=${iv}&includePrePost=false`, {
+      headers: { "User-Agent": "Mozilla/5.0", "accept": "application/json" },
+    });
+    if (!r.ok) return json({ ok: false, error: "yahoo " + r.status }, 502);
+    const res = (await r.json())?.chart?.result?.[0];
+    const ts = res?.timestamp, quote = res?.indicators?.quote?.[0];
+    if (!Array.isArray(ts) || !quote) return json({ ok: false, error: "yahoo empty" }, 502);
+    const candles = toBuckets(ts, quote, bucket);
+    if (!candles.length) return json({ ok: false, error: "yahoo empty" }, 502);
+    candleCache.set(key, { at: Date.now(), candles });
+    return json({ ok: true, symbol: sym, tf, src: "yahoo", candles: candles.slice(-n) });
+  } catch (e) {
+    return json({ ok: false, error: "yahoo failed: " + String(e).slice(0, 120) }, 502);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
+  // 차트 과거 봉: 읽기 전용 시세 → 크론 토큰 없이 (fx-prices ?candles= 와 같은 자리 · DB 쓰기 0 · Finnhub 키 안 씀)
+  if (url.searchParams.get("candles")) return await stockCandles(url);
   // FAIL-CLOSED: no CRON_SECRET → 503 (a misconfig is loud, not silently world-callable).
   // With the secret set, require ?token=<CRON_SECRET>. Matches sports-settle/stake-accrue.
   const CRON_SECRET = Deno.env.get("CRON_SECRET");

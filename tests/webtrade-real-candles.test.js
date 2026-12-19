@@ -8,7 +8,8 @@
 //   · client fetches GET  <functions>/fx-prices?candles=SYM&tf=TF   (no token — read-only market data)
 //   · the Edge serves the candles branch BEFORE the CRON gate and returns 200 bars
 //   · crypto tiles fetch real OHLC from the Binance public mirror klines (no key, same book as the WS)
-//   · stocks keep the synth fallback (no real source wired yet)
+//   · stocks fetch REAL past bars from GET <functions>/stock-prices?candles=SYM&tf=TF&n=N (Yahoo 정규장, 2026-12-19);
+//     a fresh listing (ANT·SPACEX D1/W1) may legitimately have <160 bars → stocks accept ≥30
 //   · the synth fallback itself scales per-bar amplitude by √timeframe so an M1 fallback no longer
 //     swings ~9 pips/bar (the "our chart looks 6× wilder than MT5" bug)
 'use strict';
@@ -32,7 +33,8 @@ if (fr && !/setTimeout\(\(\)=>res\(null\),10000\)/.test(fr)) bad('deep loads nee
 if (fr && /token=/.test(fr)) bad('the client must NEVER carry a cron token');
 if (fr && !/data-api\.binance\.vision\/api\/v3\/klines/.test(fr)) bad('crypto candles must come from the Binance public mirror klines');
 if (fr && !/if\(WT_DEMO\) return null;/.test(fr)) bad('demo must stay synthetic');
-if (fr && !/bars\.length<160\) return null;/.test(fr)) bad('the full-history guard (≥160) must survive');
+if (fr && !/if\(bars\.length<\(catOf\(symbol\)==='Stocks'\?30:160\)\) return null;/.test(fr)) bad('the full-history guard (≥160; stocks ≥30 for new listings) must survive');
+if (fr && !/stock-prices\?candles='\+symbol\+'&tf='\+t\+'&n='\+n/.test(fr)) bad('stock candles must be fetched as GET stock-prices?candles=&tf=&n=');
 // synth fallback: amplitude scales by √timeframe
 if (!/Math\.sqrt\(\(TF_SEC\[tf\]\|\|900\)\/900\)/.test(src))
   bad('synthCandles must scale per-bar amplitude by √timeframe (M1 fallback was ~9 pips/bar)');
@@ -66,12 +68,20 @@ if (!fail) {
     if (!/klines\?symbol=BTCUSDT&interval=1m/.test(lastUrl)) bad('crypto must hit klines?symbol=BTCUSDT&interval=1m, got ' + lastUrl);
     if (!cr || cr.length !== 200 || cr[0].close !== 62050) bad('klines rows must map to OHLC bars');
     const st = await fn('AAPL', 'M1');
-    if (st !== null) bad('stocks must stay on the synth fallback (no real source wired)');
+    if (!/stock-prices\?candles=AAPL&tf=M1&n=5000/.test(lastUrl)) bad('stocks must hit stock-prices?candles=AAPL&tf=M1&n=5000, got ' + lastUrl);
+    if (!st || st.length !== 200 || st[0].time !== 1700000000) bad('a full stock history must be accepted (real bars, not synth)');
+    const fresh = new Function('WT_DEMO', 'catOf', 'fetch', 'window', 'AlpexaSync', histn + '\n' + fr + '\nreturn fetchRealCandles;')(
+      false, catOf, async () => ({ ok: true, json: async () => ({ ok: true, candles: mkBars(40) }) }), {}, {});
+    if (!(await fresh('AAPL', 'D1'))) bad('a freshly listed stock (40 real D1 bars) must be accepted, not faked');
+    if ((await fresh('AAPL', 'D1').then(() => fresh('EURUSD', 'D1')))) bad('FX with 40 bars must still be rejected (≥160)');
+    const down = new Function('WT_DEMO', 'catOf', 'fetch', 'window', 'AlpexaSync', histn + '\n' + fr + '\nreturn fetchRealCandles;')(
+      false, catOf, async () => ({ ok: false, json: async () => ({ ok: false }) }), {}, {});
+    if ((await down('AAPL', 'M15')) !== null) bad('a failed stock candle call must return null (synth fallback)');
     const short = new Function('WT_DEMO', 'catOf', 'fetch', 'window', 'AlpexaSync', histn + '\n' + fr + '\nreturn fetchRealCandles;')(
       false, catOf, async () => ({ ok: true, json: async () => ({ ok: true, candles: mkBars(120) }) }), {}, {});
     if ((await short('EURUSD', 'M1')) !== null) bad('a sparse (<160) history must be rejected (seed stays)');
     if (fail) { console.error(`\n🔴 FAIL — ${fail} real-candles problem(s).`); process.exit(1); }
-    console.log('🟢 PASS: real candles — FX via GET ?candles (no token, Edge gate reordered, 200 bars), crypto via Binance-vision klines, stocks synth, √tf fallback amplitude.');
+    console.log('🟢 PASS: real candles — FX via GET ?candles (no token, Edge gate reordered, 200 bars), crypto via Binance-vision klines, stocks via stock-prices ?candles (Yahoo), √tf fallback amplitude.');
   })();
 }
 console.error(`\n🔴 FAIL — ${fail} real-candles problem(s).`); process.exit(1);
