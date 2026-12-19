@@ -61,7 +61,7 @@ if (/box\.current\.innerHTML=''/.test(src))
 const fr = (src.match(/async function fetchRealCandles\(symbol, tf\)\{[\s\S]*?\n\}/) || [''])[0];
 if (!fr) bad('fetchRealCandles not found');
 if (!/if\(WT_DEMO\) return null;/.test(fr)) bad('fetchRealCandles must no-op in demo');
-if (!/bars\.length<\(catOf\(symbol\)==='Stocks'\?30:160\)\) return null;/.test(fr)) bad('fetchRealCandles must require a FULL history (≥160; a fresh stock listing ≥30 real bars) or return null (seed stays)');
+if (!/bars\.length<\(catOf\(symbol\)==='Stocks'\?5:160\)\) return null;/.test(fr)) bad('fetchRealCandles must require a FULL history (≥160; a fresh stock listing ≥5 real bars) or return null (seed stays)');
 if (!/bars\[i\]\.time<=bars\[i-1\]\.time\) return null;/.test(fr)) bad('fetchRealCandles must reject unsorted/duplicate bars (LWC would blank the chart)');
 if (!/setTimeout\(\(\)=>res\(null\),10000\)/.test(fr)) bad('fetchRealCandles must time out (a slow deep-history feed must never stall the chart)');
 if (/\bmarketOpen\s*\(/.test(fr)) bad('fetchRealCandles must NOT call marketOpen — closed symbols must still fetch history');

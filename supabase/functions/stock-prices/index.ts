@@ -46,7 +46,8 @@ const candleCache = new Map<string, { at: number; candles: unknown[] }>();
 function toBuckets(ts: number[], q: any, bucket: number) {
   const out: { t: number; o: number; h: number; l: number; c: number }[] = [];
   for (let i = 0; i < ts.length; i++) {
-    const o = +q.open?.[i], h = +q.high?.[i], l = +q.low?.[i], c = +q.close?.[i];
+    const r4 = (x: number) => Math.round(x * 1e4) / 1e4;   // Yahoo 부동소수 잡음(337.760009765625) 제거
+    const o = r4(+q.open?.[i]), h = r4(+q.high?.[i]), l = r4(+q.low?.[i]), c = r4(+q.close?.[i]);
     if (q.open?.[i] == null || q.close?.[i] == null || !(o > 0 && h > 0 && l > 0 && c > 0)) continue;
     const t = Math.floor(ts[i] / bucket) * bucket * 1000;
     const last = out[out.length - 1];

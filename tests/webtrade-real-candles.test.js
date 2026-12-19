@@ -9,7 +9,7 @@
 //   · the Edge serves the candles branch BEFORE the CRON gate and returns 200 bars
 //   · crypto tiles fetch real OHLC from the Binance public mirror klines (no key, same book as the WS)
 //   · stocks fetch REAL past bars from GET <functions>/stock-prices?candles=SYM&tf=TF&n=N (Yahoo 정규장, 2026-12-19);
-//     a fresh listing (ANT·SPACEX D1/W1) may legitimately have <160 bars → stocks accept ≥30
+//     a fresh listing (ANT·SPACEX D1/W1) may legitimately have <160 bars → stocks accept ≥5 (ANT D1 = 21 real bars, 2026-12-19 live)
 //   · the synth fallback itself scales per-bar amplitude by √timeframe so an M1 fallback no longer
 //     swings ~9 pips/bar (the "our chart looks 6× wilder than MT5" bug)
 'use strict';
@@ -33,7 +33,7 @@ if (fr && !/setTimeout\(\(\)=>res\(null\),10000\)/.test(fr)) bad('deep loads nee
 if (fr && /token=/.test(fr)) bad('the client must NEVER carry a cron token');
 if (fr && !/data-api\.binance\.vision\/api\/v3\/klines/.test(fr)) bad('crypto candles must come from the Binance public mirror klines');
 if (fr && !/if\(WT_DEMO\) return null;/.test(fr)) bad('demo must stay synthetic');
-if (fr && !/if\(bars\.length<\(catOf\(symbol\)==='Stocks'\?30:160\)\) return null;/.test(fr)) bad('the full-history guard (≥160; stocks ≥30 for new listings) must survive');
+if (fr && !/if\(bars\.length<\(catOf\(symbol\)==='Stocks'\?5:160\)\) return null;/.test(fr)) bad('the full-history guard (≥160; stocks ≥5 for new listings) must survive');
 if (fr && !/stock-prices\?candles='\+symbol\+'&tf='\+t\+'&n='\+n/.test(fr)) bad('stock candles must be fetched as GET stock-prices?candles=&tf=&n=');
 // synth fallback: amplitude scales by √timeframe
 if (!/Math\.sqrt\(\(TF_SEC\[tf\]\|\|900\)\/900\)/.test(src))
@@ -71,9 +71,9 @@ if (!fail) {
     if (!/stock-prices\?candles=AAPL&tf=M1&n=5000/.test(lastUrl)) bad('stocks must hit stock-prices?candles=AAPL&tf=M1&n=5000, got ' + lastUrl);
     if (!st || st.length !== 200 || st[0].time !== 1700000000) bad('a full stock history must be accepted (real bars, not synth)');
     const fresh = new Function('WT_DEMO', 'catOf', 'fetch', 'window', 'AlpexaSync', histn + '\n' + fr + '\nreturn fetchRealCandles;')(
-      false, catOf, async () => ({ ok: true, json: async () => ({ ok: true, candles: mkBars(40) }) }), {}, {});
-    if (!(await fresh('AAPL', 'D1'))) bad('a freshly listed stock (40 real D1 bars) must be accepted, not faked');
-    if ((await fresh('AAPL', 'D1').then(() => fresh('EURUSD', 'D1')))) bad('FX with 40 bars must still be rejected (≥160)');
+      false, catOf, async () => ({ ok: true, json: async () => ({ ok: true, candles: mkBars(21) }) }), {}, {});
+    if (!(await fresh('AAPL', 'D1'))) bad('a freshly listed stock (21 real D1 bars — ANT) must be accepted, not faked');
+    if ((await fresh('AAPL', 'D1').then(() => fresh('EURUSD', 'D1')))) bad('FX with 21 bars must still be rejected (≥160)');
     const down = new Function('WT_DEMO', 'catOf', 'fetch', 'window', 'AlpexaSync', histn + '\n' + fr + '\nreturn fetchRealCandles;')(
       false, catOf, async () => ({ ok: false, json: async () => ({ ok: false }) }), {}, {});
     if ((await down('AAPL', 'M15')) !== null) bad('a failed stock candle call must return null (synth fallback)');
