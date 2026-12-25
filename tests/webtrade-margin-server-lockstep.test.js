@@ -74,7 +74,7 @@ const STUB = `(() => {
   ok('src: usedMarginOf 헬퍼 = requiredMargin(…, LEV_CAP(symbol)) (서버 v_used 자구 미러)',
      /function usedMarginOf\(symbol, volume\)\{ return requiredMargin\(symbol, volume, LEV_CAP\(symbol\)\); \}/.test(src));
 
-  const PORT = 8892, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   console.log('webtrade margin — 서버 락스텝 게이트');
   const page = await browser.newPage({ viewport: { width: 1900, height: 950 } });

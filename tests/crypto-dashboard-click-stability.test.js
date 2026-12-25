@@ -64,7 +64,7 @@ const TICK = `(n)=>{ const syms=mk.list.filter(s=>s!=='ALPXS');
 }`;
 
 (async () => {
-  const PORT = 8871, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   console.log('crypto-dashboard click stability — behavior gate');

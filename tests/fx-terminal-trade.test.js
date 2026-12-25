@@ -66,7 +66,7 @@ const STUB = (rpcMode) => `(() => {
 })()`;
 
 (async () => {
-  const PORT = 8890, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   console.log('fx-terminal trade — M4 real-execution gate (stub RPC)');
   const page = await browser.newPage({ viewport: { width: 1900, height: 904 } });

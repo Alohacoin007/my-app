@@ -63,7 +63,7 @@ function installStub(mode) {
 }
 
 (async () => {
-  const PORT = 8873, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   console.log('fx-terminal account — M3 behavior gate');
 

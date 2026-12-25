@@ -58,7 +58,7 @@ const initStub = badPw => ({
 });
 
 (async () => {
-  const PORT = 8867, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   console.log('login-flow — client E2E (stubbed auth)');
 

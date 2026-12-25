@@ -157,7 +157,7 @@ const equity = CASH + floating;
 const fmt = (v) => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 (async () => {
-  const PORT = 8873, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   console.log('trading-rh — 1단계 읽기 전용 행위 게이트');
   const page = await browser.newPage({ viewport: { width: 430, height: 900 } });

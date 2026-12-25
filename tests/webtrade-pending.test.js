@@ -96,7 +96,7 @@ async function openPending(page, mode) {
 }
 
 (async () => {
-  const PORT = 8899, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1900, height: 950 } });
   // 네트워크 0 (2026-10-21): 실서버(prices REST·Realtime WS·Binance WS) 차단. 안 막으면 FX 장중엔 실 EURUSD 가

@@ -62,7 +62,7 @@ const STUB = `(() => {
 })()`;
 
 (async () => {
-  const PORT = 8893, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   console.log('fx-terminal live guards — 차이감사 톱5 게이트');
   const page = await browser.newPage({ viewport: { width: 1900, height: 904 } });

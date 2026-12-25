@@ -87,7 +87,7 @@ async function placeWithSltp(page, mode, slVal, tpVal) {
 }
 
 (async () => {
-  const PORT = 8897, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   console.log('webtrade order SL/TP — 주문창 전달 게이트');
   const page = await browser.newPage({ viewport: { width: 1900, height: 950 } });

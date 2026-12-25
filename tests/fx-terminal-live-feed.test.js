@@ -48,7 +48,7 @@ const ROWS = [
   { symbol: 'AAPL',   mid: 233.44,  spr_pts: 0 } ];
 
 (async () => {
-  const PORT = 8871, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   console.log('fx-terminal live feed — M2 behavior gate');
 

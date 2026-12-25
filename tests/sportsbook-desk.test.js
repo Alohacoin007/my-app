@@ -118,7 +118,7 @@ const GAMES_STUB = [
     home: { ab: 'LAY' }, away: { ab: 'PAR' }, ml: [{ sel: 'Par ML', am: -110 }, { sel: 'Lay ML', am: -110 }] }];
 
 (async () => {
-  const PORT = 8882, server = await serve(PORT);
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1700, height: 950 } });
   const errs = []; page.on('pageerror', e => errs.push(e.message));

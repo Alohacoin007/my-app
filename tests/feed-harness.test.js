@@ -40,7 +40,10 @@ let pass = 0, fail = 0;
 const ok = (n, c, d) => { if (c) { pass++; console.log('  ✅ ' + n); } else { fail++; console.log('  ❌ ' + n + (d ? '  ' + d : '')); } };
 
 (async () => {
-  const PORT = 8869, server = await serve(PORT);
+  // 테스트끼리 포트가 겹치지 않는다 (결함-로그 2026-12-25): 번호를 손으로 적으면 나눠 돌릴 때 EADDRINUSE 로 헛빨강
+  const fixed = fs.readdirSync(__dirname).filter((f) => /\.test\.js$/.test(f) && /\bPORT\s*=\s*[1-9]\d{3}|\bserve\([1-9]\d{3}\)|\.listen\([1-9]\d{3}/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')));
+  ok('테스트 서버는 전부 빈 포트를 받아 쓴다 (손으로 적은 번호 0개)', fixed.length === 0, fixed.join());
+  const server = await serve(0), PORT = server.address().port;
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   await page.goto(`http://localhost:${PORT}/crypto-dashboard.html`, { waitUntil: 'domcontentloaded' });
