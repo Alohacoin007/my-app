@@ -287,7 +287,7 @@ else (async () => {
     const sprUntil = async (page, fn, ms) => { const t = Date.now(); for (;;) { const x = await spr(page); if (fn(x) || Date.now() - t > (ms || 4000)) return x; await page.waitForTimeout(60); } };
     const S = { mid: 1.0903, calls: 0, spr: 0.5, mk: 0 }, ls = await open(1440, 900, false, feed(S));
     const p0 = await spr(ls.page);
-    const p1 = await sprUntil(ls.page, (x) => x.v === '0.5');
+    const p1 = await sprUntil(ls.page, (x) => x.v === '0.5' && /0\.5/.test(x.seen));   // 0.5 가 **눈에 보인 뒤** 다음 값으로 — 먼저 바꾸면 나타나는 중(.3초)에 0.2 로 덮여 바쁜 컴퓨터에서 헛빨강 (2026-12-25)
     ok('스프레드: 실제 값이 뜨고 "EUR/USD spread · live" 로 표시된다 (피드 0.5 + 마크업 0 = 0.5)', p1.v === '0.5' && p1.unit === 'pips' && p1.l === 'EUR/USD spread · live' && p1.d === '0.5', JSON.stringify(p1));
     S.spr = 0.2; const p2 = await sprUntil(ls.page, (x) => x.v === '0.2'); S.spr = 0.7; const p3 = await sprUntil(ls.page, (x) => x.v === '0.7');
     ok('스프레드: 피드 값이 바뀌면 따라 움직인다 (0.5 → 0.2 → 0.7) · 칸 폭은 그대로', p2.v === '0.2' && p3.v === '0.7' && p1.w === p2.w && p2.w === p3.w && p3.w === p0.w, JSON.stringify({ p0, p2, p3 }));
