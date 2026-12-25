@@ -60,6 +60,9 @@ begin
   if upper(coalesce(p_cls,'')) = 'CRYPTO' then
     return true;                                             -- 24/7
   elsif upper(p_cls) = 'FX' then
+    -- 성탄·신정: 전날 13:00 ET ~ 당일 18:00 ET 휴장 (2026-12-25 · 근거와 배포본 = fx_holiday_session.sql)
+    if to_char(v_et,'MM-DD') in ('12-24','12-31') and v_min >= 13*60 then return false; end if;
+    if to_char(v_et,'MM-DD') in ('12-25','01-01') and v_min <  18*60 then return false; end if;
     if v_dow = 6 then return false; end if;                  -- 토 휴장
     if v_dow = 0 then return v_min >= 17*60; end if;         -- 일 17:00 ET 개장
     if v_dow = 5 then return v_min <  17*60; end if;         -- 금 17:00 ET 폐장

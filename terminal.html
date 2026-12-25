@@ -1412,7 +1412,11 @@ function fxMarketOpen(sym, at){ let cat=mwCat(sym);
   if(/^X(AU|AG|PT|PD)/.test(sym)) cat='Forex';
   if(cat==='Crypto') return true;
   const e=fxEtWall(at!=null?new Date(at):new Date());
-  if(cat==='Forex'){ if(e.dow===6) return false; if(e.dow===0) return e.min>=17*60; if(e.dow===5) return e.min<17*60; return true; }
+  if(cat==='Forex'){
+    const md=e.ymd.slice(5);                                    // 성탄·신정: 전날 13:00 ET ~ 당일 18:00 ET 휴장 (서버 fx_market_open 과 락스텝)
+    if((md==='12-24'||md==='12-31')&&e.min>=13*60) return false;
+    if((md==='12-25'||md==='01-01')&&e.min<18*60) return false;
+    if(e.dow===6) return false; if(e.dow===0) return e.min>=17*60; if(e.dow===5) return e.min<17*60; return true; }
   if(e.dow===0||e.dow===6) return false;
   if(FX_US_HOLIDAYS.has(e.ymd)) return false;
   return e.min>=9*60+30 && e.min<(FX_US_HALF_DAYS.has(e.ymd)?13*60:16*60); }

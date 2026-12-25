@@ -89,13 +89,13 @@ async function probeCrypto(browser) {
   } finally { await page.close(); }
 }
 
-// 은행간 FX 휴장: 금 17:00 ~ 일 17:00 · 성탄(12-24 17:00 ~ 12-25 17:00) · 신정(12-31 17:00 ~ 1-1 17:00). 뉴욕 벽시계 기준.
+// 은행간 FX 휴장: 금 17:00 ~ 일 17:00 · 성탄(12-24 13:00 ~ 12-25 18:00) · 신정(12-31 13:00 ~ 1-1 18:00). 뉴욕 벽시계 기준 = fx_market_open.
 function fxClosed(d) {
   const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', month: '2-digit', day: '2-digit', hour: '2-digit', weekday: 'short' })
     .formatToParts(d).reduce((o, x) => (o[x.type] = x.value, o), {});
-  const md = p.month + '-' + p.day, late = +p.hour >= 17;
+  const md = p.month + '-' + p.day, h = +p.hour, late = h >= 17;
   if (p.weekday === 'Sat' || (p.weekday === 'Fri' && late) || (p.weekday === 'Sun' && !late)) return true;
-  return ((md === '12-24' || md === '12-31') && late) || ((md === '12-25' || md === '01-01') && !late);
+  return ((md === '12-24' || md === '12-31') && h >= 13) || ((md === '12-25' || md === '01-01') && h < 18);
 }
 
 async function probeFx(browser) {

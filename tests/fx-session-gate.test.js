@@ -68,6 +68,9 @@ function serverOpen(cls, t) {
   if (cls === 'CRYPTO') return true;
   const e = etOf(t);
   if (cls === 'FX') {
+    const md = e.ymd.slice(5);
+    if ((md === '12-24' || md === '12-31') && e.min >= 13 * 60) return false;
+    if ((md === '12-25' || md === '01-01') && e.min < 18 * 60) return false;
     if (e.dow === 6) return false;
     if (e.dow === 0) return e.min >= 17 * 60;
     if (e.dow === 5) return e.min < 17 * 60;
@@ -82,6 +85,8 @@ const sqlDates = (re) => new Set(((sql.match(re) || [''])[0].match(/\d{4}-\d{2}-
 const holSql = sqlDates(/create or replace function public\.fx_is_us_holiday[\s\S]*?\$\$;/i);
 const halfSql = sqlDates(/create or replace function public\.fx_is_us_half_day[\s\S]*?\$\$;/i);
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+const depFn = (read('supabase/sql/fx_holiday_session.sql').match(/create or replace function public\.fx_market_open\([\s\S]*?end;\s*\$\$/i) || [''])[0];
+ok('배포용 fx_holiday_session.sql 의 함수 == 원본 (글자 하나까지)', !!depFn && depFn === mktFn);
 ok('SQL 휴일 목록 == 테스트 미러', sameSet(holSql, HOLIDAYS), [...holSql].join(','));
 ok('SQL 반일 목록 == 테스트 미러', sameSet(halfSql, HALF_DAYS), [...halfSql].join(','));
 
@@ -132,6 +137,8 @@ const WINDOWS = [
   ['평시 여름주 (EDT)',                Date.UTC(2026, 7, 10), Date.UTC(2026, 7, 17)],
   ['추수감사절 + 다음날 반일',          Date.UTC(2026, 10, 24), Date.UTC(2026, 10, 29)],
   ['크리스마스이브 반일 + 당일 휴장',   Date.UTC(2026, 11, 22), Date.UTC(2026, 11, 27)],
+  ['신정 (금요일 → 일요일 재개)',       Date.UTC(2026, 11, 30), Date.UTC(2027, 0, 5)],
+  ['평일 성탄·신정 (2028 월·토)',       Date.UTC(2028, 11, 22), Date.UTC(2029, 0, 4)],
 ];
 if (clients.length === 3) {
   for (const [label, from, to] of WINDOWS) {
@@ -158,6 +165,12 @@ if (clients.length === 3) {
     ['2026-11-27T18:30:00Z', 'AAPL', false, '추수감사절 다음날 13:30 ET — 반일 폐장 후'],
     ['2026-12-24T17:30:00Z', 'AAPL', true,  '크리스마스이브 12:30 ET — 반일이라도 13:00 전엔 열림(과잉 차단 반례)'],
     ['2026-12-24T18:30:00Z', 'AAPL', false, '크리스마스이브 13:30 ET — 반일 폐장 후'],
+    ['2026-12-24T17:59:00Z', 'EURUSD', true,  '성탄 전날 12:59 ET — 아직 시세가 움직인다(과잉 차단 반례)'],
+    ['2026-12-24T18:15:00Z', 'EURUSD', false, '성탄 전날 13:15 ET — 시세가 13:08 에 멈췄다. 구버전은 열어뒀다(정지가 체결)'],
+    ['2026-12-25T15:00:00Z', 'XAUUSD', false, '성탄 당일 금 — 구버전은 열어뒀다'],
+    ['2026-12-31T19:00:00Z', 'EURUSD', false, '섣달그믐 14:00 ET — 구버전은 열어뒀다'],
+    ['2025-12-25T23:00:00Z', 'EURUSD', true,  '평일 성탄 18:00 ET — 재개'],
+    ['2026-12-25T15:00:00Z', 'BTCUSD', true,  '성탄 크립토 — 24/7 그대로'],
     ['2026-08-15T20:00:00Z', 'XAUUSD', false, '토요일 금 시장 — 클라 휴리스틱이 /USD$/→Crypto(24/7)로 새면 안 된다'],
     ['2026-08-15T20:00:00Z', 'BTCUSD', true,  '토요일 크립토 — 24/7 이므로 열림'],
   ];

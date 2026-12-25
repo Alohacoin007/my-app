@@ -428,6 +428,9 @@ function trEtWall(d){
   return {ymd:p.year+'-'+p.month+'-'+p.day,dow:TR_ET_DOW[p.weekday],min:h*60+(+p.minute)}; }
 function fxOpenUTC(at){ // Forex week: Sun 17:00 ET open → Fri 17:00 ET close
   var e=trEtWall(at!=null?new Date(at):new Date());
+  var md=e.ymd.slice(5);   // 성탄·신정: 전날 13:00 ET ~ 당일 18:00 ET 휴장 (서버 fx_market_open 과 락스텝)
+  if((md==='12-24'||md==='12-31')&&e.min>=13*60)return false;
+  if((md==='12-25'||md==='01-01')&&e.min<18*60)return false;
   if(e.dow===6)return false; if(e.dow===0)return e.min>=17*60; if(e.dow===5)return e.min<17*60; return true; }
 function stockOpenET(at){ // US cash session 09:30–16:00 ET (반일 13:00), 주말·미 공휴일 휴장
   var e=trEtWall(at!=null?new Date(at):new Date());
