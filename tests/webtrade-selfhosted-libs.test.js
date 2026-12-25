@@ -68,7 +68,7 @@ else (async () => {
     const page = await browser.newPage({ viewport: { width: 1400, height: 800 } });
     const errs = [];
     page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 160)));
-    await page.route((u) => !/^(http:\/\/localhost|data:|blob:)/.test(String(u)), (r) => r.abort());
+    await page.route(u => !/^(http:\/\/localhost|data:|blob:)/.test(String(u)), (r) => r.abort());
     await page.routeWebSocket(/.*/, (ws) => ws.close());
     await page.goto(`http://localhost:${server.address().port}/webtrade.html`, { waitUntil: 'domcontentloaded' });
     const up = await page.waitForFunction(() => document.querySelectorAll('.menu .mi').length >= 5 && document.querySelectorAll('canvas').length > 0, null, { timeout: 30000 }).then(() => true, () => false);

@@ -8,7 +8,7 @@
 // 실행: node tests/feed-liveness-check.js [--url https://alpexa-sports.com] [--window 20]
 //  · 네트워크 필요 (크론/GitHub Action/사장님 PC). 세션 샌드박스 프록시에선 NETWORK BLOCKED로 실패 — 정상.
 //  · 크립토 = 24/7이라 항상 움직여야 함(안 움직이면 🔴).
-//  · FX(webtrade)는 주말(토·일) 휴장이라 주말엔 자동 스킵(오탐 방지).
+//  · FX(webtrade)는 휴장(금 17:00~일 17:00 · 성탄 · 신정, 전부 뉴욕시각)이면 자동 스킵(오탐 방지).
 // 종료코드: 0=전부 초록 · 1=얼어붙음/네트워크 불능 (Action 실패 → 이메일 = 침묵 게이트)
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -89,10 +89,18 @@ async function probeCrypto(browser) {
   } finally { await page.close(); }
 }
 
+// 은행간 FX 휴장: 금 17:00 ~ 일 17:00 · 성탄(12-24 17:00 ~ 12-25 17:00) · 신정(12-31 17:00 ~ 1-1 17:00). 뉴욕 벽시계 기준.
+function fxClosed(d) {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', month: '2-digit', day: '2-digit', hour: '2-digit', weekday: 'short' })
+    .formatToParts(d).reduce((o, x) => (o[x.type] = x.value, o), {});
+  const md = p.month + '-' + p.day, late = +p.hour >= 17;
+  if (p.weekday === 'Sat' || (p.weekday === 'Fri' && late) || (p.weekday === 'Sun' && !late)) return true;
+  return ((md === '12-24' || md === '12-31') && late) || ((md === '12-25' || md === '01-01') && !late);
+}
+
 async function probeFx(browser) {
-  // FX(webtrade) — 주말 휴장 스킵 (라스베가스 기준으로도 토·일이면 시장 닫힘)
-  const day = new Date().getUTCDay();   // 0=일, 6=토
-  if (day === 0 || day === 6) { console.log('  ⏭️  fx: weekend — market closed, skipped'); return; }
+  // FX(webtrade) — 휴장 스킵 (2026-12-25: 성탄 휴장을 "얼어붙음"으로 두 번 오탐 → 휴장 달력으로)
+  if (fxClosed(new Date())) { console.log('  ⏭️  fx: market closed (weekend/Christmas/New Year), skipped'); return; }
   const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
   try {
     await page.goto(BASE + '/webtrade.html', { waitUntil: 'domcontentloaded', timeout: 45000 });

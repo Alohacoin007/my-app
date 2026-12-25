@@ -82,6 +82,23 @@ async function seedSpreads(sbUrl: string, sbKey: string, syms: string[]): Promis
 }
 /* ══ /SPREAD-SMOOTH ══ */
 
+// 불량 체결 꼬리 거름 (차트 과거 봉 전용 — 현재가·체결·스프레드와 무관). 은행 한 곳의 엉뚱한 호가 한 건이 봉의 고가/저가로 남으면
+// (AUDUSD 0.70 인데 저가 0.658) 그 봉 하나가 차트 전체를 납작하게 누른다. 셋을 다 만족할 때만 그 꼬리를 몸통 끝으로 자른다:
+//   꼬리 > 3%  ·  꼬리 > 주변 101봉 고저폭 중앙값의 8배  ·  종가는 앞 봉에서 거의 안 움직였다(꼬리의 1/3 미만)
+// 진짜 급변은 종가가 따라가거나 주변 변동도 크다 → 남는다 (브렉시트 · 2016 파운드 · 2015 프랑 · 2019 엔 · 2026-01 은 — tests/fx-candles-clean.test.js).
+function dropBadWicks(c: { o: number; h: number; l: number; c: number }[]) {
+  const rng = c.map((x) => (x.h - x.l) / x.c);
+  for (let i = 0; i < c.length; i++) {
+    const x = c[i], hi = Math.max(x.o, x.c), lo = Math.min(x.o, x.c), up = (x.h - hi) / x.c, dn = (lo - x.l) / x.c;
+    if (!(Math.max(up, dn) > 0.03)) continue;
+    const near = rng.slice(Math.max(0, i - 50), i + 51).sort((a, b) => a - b), med = near[near.length >> 1];
+    const moved = Math.abs(x.c - (i ? c[i - 1].c : x.o)) / x.c;
+    const isBad = (w: number) => w > 0.03 && w > 8 * med && moved < w / 3;
+    if (isBad(up)) x.h = hi;
+    if (isBad(dn)) x.l = lo;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -113,7 +130,10 @@ Deno.serve(async (req) => {
     const n = Math.max(200, Math.min(15000, parseInt(url.searchParams.get("n") || "200", 10) || 200));
     const sym = candlesSym.replace(/[^A-Za-z]/g, "").toUpperCase();
     const FLOOR_MS = 946684800000;   // 2000-01-01 — Polygon 400s on negative/huge-past `from` (W1 n=1560 bug)
-    const earliest = Math.max(FLOOR_MS, Date.now() - n * mult * (unitMs[span] || 60000) * 4);   // 4x buffer for closed-market gaps
+    // 칸 맞춤 (2026-12-25): Polygon 은 분 단위 묶음을 `from` 시각부터 센다 — "지금"에서 뺀 값을 그대로 주면 M15 봉이 :02·:17 에서
+    // 시작하고 새로고침한 분마다 봉 모양이 달라진다. 정각 칸으로 내려서 준다 (클라 라이브 봉 floor(now/TF)*TF 와 이음새가 맞는다).
+    const gridMs = span === "minute" || span === "hour" ? mult * unitMs[span] : 1;
+    const earliest = Math.floor(Math.max(FLOOR_MS, Date.now() - n * mult * (unitMs[span] || 60000) * 4) / gridMs) * gridMs;   // 4x buffer for closed-market gaps
     // pages actually needed: intraday scans n*mult*(min-per-unit) base minutes at 50k/page; day+ spans scan 1 base/bar
     const baseUnits = span === "minute" ? n * mult : span === "hour" ? n * mult * 60 : n;
     const maxPages = Math.max(1, Math.min(8, Math.ceil(baseUnits / 50000)));
@@ -136,6 +156,7 @@ Deno.serve(async (req) => {
         .filter((c) => isFinite(c.c) && c.c > 0)
         .sort((a, b) => a.t - b.t)
         .slice(-n);
+      dropBadWicks(candles);
       return json({ ok: true, symbol: sym, tf, candles });
     } catch (e) {
       return json({ ok: false, error: "polygon candles failed: " + String(e) }, 502);
