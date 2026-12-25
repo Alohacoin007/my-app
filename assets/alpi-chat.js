@@ -1,7 +1,7 @@
 /* Alpexa-FX — "Alpi" 버튼식 도움말 창 (2026-12-25 사장님 시안 A "대화식" 승인 · "A로 진행해")
    · AI 를 쓰지 않는다: 주제 → 질문 → 정해 둔 답. 서버를 부르지 않고(사용료 0) 아무것도 저장하지 않는다. AI 라고 말하지도 않는다.
    · 답 = 사이트(fx.html · support.html)에 적힌 말. 거래시간만 서버 규칙(fx_market_open · fx_symbol_open)에서 — 사이트나 규칙이 바뀌면 테스트가 🔴.
-   · 사이트 문구가 서로 다른 주제(손실이 입금액을 넘을 수 있나)는 넣지 않았다 — 사장님이 정하면 추가.
+   · 손실 답(입금액까지만)의 근거 = supabase/sql/fx_negative_balance.sql (사장님 정책 2026-12-25).
    · 안내만 한다 — 계좌·잔고를 보지 않고 돈을 움직이지 않는다. 글은 textContent 로만 넣는다.
    · AI 로 바꾸려면: 이전 버전(커밋 eb94ed7 의 이 파일) + 함수 supabase/functions/alpi-chat (미배포).
    계약: tests/alpi-chat-widget.test.js */
@@ -9,7 +9,7 @@
   'use strict';
   if (window.__alpiChat) return; window.__alpiChat = true;
   var MAIL = 'support@alpexa.com', HELLO = 'Hi, I’m Alpi. Pick a topic and I’ll show you the answer.';
-  var LINKS = { 'Open account': 'signup.html', 'Account types': 'fx.html#vip', 'Help centre': 'support.html', 'Email support': 'mailto:' + MAIL, 'Markets': 'markets.html', 'Open WebTrade': 'login.html?skin=wt', 'See Alpi’s calls': 'signals.html', 'IB program': 'ib.html' };
+  var LINKS = { 'Open account': 'signup.html', 'Account types': 'fx.html#vip', 'Help centre': 'support.html', 'Email support': 'mailto:' + MAIL, 'Markets': 'markets.html', 'Risk disclosure': 'fx-risk.html', 'Open WebTrade': 'login.html?skin=wt', 'See Alpi’s calls': 'signals.html', 'IB program': 'ib.html' };
   var TOPICS = [   // [질문, 답, 버튼(LINKS 의 이름)]
     { name: 'Accounts', qs: [
       ['How do I open an account?', 'Choose Open account, enter your details, confirm the 6-digit code we email you and set a password. One account holds FX, stocks and crypto on one balance.', 'Open account'],
@@ -22,6 +22,7 @@
     { name: 'Trading', qs: [
       ['What are the trading hours?', 'FX runs Sunday 5 PM to Friday 5 PM ET. Gold and silver also pause daily from 5:00 to 6:02 PM ET. US stocks trade 9:30 AM to 4 PM ET on weekdays. Crypto is open 24/7. Holiday hours are shorter.', 'Markets'],
       ['How much is the spread?', 'It depends on the account: from 0.8 pips on Standard, from 0.0 pips plus commission on Raw ECN. WebTrade shows the live spread before you place an order.', 'Account types'],
+      ['Can I lose more than I deposit?', 'No. You can lose everything you deposit, but never more than that. If a sudden price move takes your balance below zero, it is reset to zero once your positions are closed.', 'Risk disclosure'],
       ['Do I need to install anything?', 'No. WebTrade runs in your browser, and the full platform works in your phone’s browser too.', 'Open WebTrade']] },
     { name: 'Alpi signals', qs: [
       ['What is Alpi?', 'Alpi is our signal robot. Every day it looks at stocks, crypto and forex and says Buy, Sell or Wait for each, and writes every call down before the price moves. Not financial advice.', 'See Alpi’s calls'],
