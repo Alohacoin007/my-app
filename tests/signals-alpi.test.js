@@ -142,6 +142,9 @@ else (async () => {
       ok(`@${vp[0]}: 일직선 — 카드 4장이 언제나 기울지 않는다(쉴 때 · 알피가 볼 때) · ${wide ? '윗선·아랫선이 같다' : '줄마다 윗선이 같다'} · 카드 사이가 띄어 있다(${wide ? '옆 카드·알피와 24px 이상' : '옆 16px · 위아래 12px 이상'})`,
         flat(g.C.tilt) && flat(g.W1.tilt) && flat(g.W2.tilt) && flat(g.W3.tilt) && flat(g.W4.tilt) && (wide ? (Math.max(c1.t, c2.t, c3.t, c4.t) - Math.min(c1.t, c2.t, c3.t, c4.t) <= 8 && Math.max(c1.b, c2.b, c3.b, c4.b) - Math.min(c1.b, c2.b, c3.b, c4.b) <= 8 && gap.every((v) => v >= 24))
           : (Math.abs(c1.t - c3.t) <= 6 && Math.abs(c2.t - c4.t) <= 6 && gap[0] >= 16 && gap[1] >= 16 && gap[2] >= 12 && gap[3] >= 12)), JSON.stringify({ rest: g.C.tilt, W1: g.W1.tilt, tops: [c1.t, c2.t, c3.t, c4.t], bots: [c1.b, c2.b, c3.b, c4.b], gap }));
+      // 글이 길어도(시각이 10시·11시대거나 팀 이름이 길 때 한 줄이 더 생긴다) 줄은 맞아야 한다 — 실행 시각에 판정이 좌우되지 않게 긴 글을 직접 넣어 잰다 (2026-12-25: 특정 시각에만 옆 카드와 9px 어긋났다)
+      if (!wide) { const L = await p.evaluate(() => { document.querySelector('.rise-card.w4 .rise-mt').textContent = 'to beat the Trail Blazers · NBA Wed 10:30 PM PT'; return ['w1', 'w2', 'w3', 'w4'].map((w) => { const e = document.querySelector('.rise-card.' + w); return [e.offsetTop, e.offsetHeight]; }); });
+        ok(`@${vp[0]}: 글이 길어져도 줄마다 윗선·아랫선이 같다`, L[0].join() === L[2].join() && L[1].join() === L[3].join(), JSON.stringify(L)); }
       if (wide) { const snap = () => p.evaluate(() => ['#rise', '.rise-card.w1', '.rise-card.w2', '.rise-card.w3', '.rise-card.w4', '.rise-botbox', '.rw', 'footer.site-foot'].map((q) => { const e = document.querySelector(q); return [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight].join(','); }).join('|'));
         const before = await snap(); await p.mouse.move(c1.cx, c1.cy); await p.mouse.move(c4.cx + 20, c4.cy - 40); await p.waitForTimeout(350);
         const after = await snap(), ry = await p.evaluate(() => document.getElementById('riseScene').style.getPropertyValue('--ry'));

@@ -42,7 +42,7 @@ if (out) {
   ok('B. 컴파일본에 앱 기동·핵심 객체가 들어 있다 (createRoot · priceStore · terminalBus)',
      /ReactDOM\.createRoot\(document\.getElementById\('app'\)\)/.test(out.js) && /const priceStore = \{/.test(out.js) && /const terminalBus = \{/.test(out.js));
   ok('B. 다른 스크립트 순서는 그대로 (supabase → sync → charts → react → react-dom → 앱)',
-     /supabase\.min\.js[\s\S]*alpexa-sync\.js[\s\S]*lightweight-charts[\s\S]*react@[\s\S]*react-dom@[\s\S]*webtrade-compiled\.js/.test(out.html));
+     /supabase\.min\.js[\s\S]*alpexa-sync\.js[\s\S]*src="vendor\/lightweight-charts\.min\.js[\s\S]*src="vendor\/react\.min\.js[\s\S]*src="vendor\/react-dom\.min\.js[\s\S]*webtrade-compiled\.js/.test(out.html));
   // 실패는 닫힌 쪽으로: 전제가 어긋나면 던진다 (깨진 화면을 싣지 않는다)
   const throws = (h) => { try { bs.precompilePage(h, 'vendor/x.js'); return false; } catch (e) { return true; } };
   ok('B. JSX 블록이 없으면 빌드 실패', throws(src.replace(/<script type="text\/babel"[^>]*>[\s\S]*?<\/script>/, '')));
