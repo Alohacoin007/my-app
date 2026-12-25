@@ -441,7 +441,9 @@ function stockOpenET(at){ // US cash session 09:30–16:00 ET (반일 13:00), �
 // 채우는 곳이 전 코드베이스에 없었다**(2026-08-15 grep 확인) = 죽은 분기. 살려두면 나중에 누가
 // 채우는 순간 락스텝 밖으로 새므로 제거한다. 판정 경로는 아래 하나뿐.
 function symOpen(s, at){ if(s.cls==='CRYPTO')return true;
-  if(s.cls==='STOCK'||s.cls==='INDEX')return stockOpenET(at); return fxOpenUTC(at); }
+  if(s.cls==='STOCK'||s.cls==='INDEX')return stockOpenET(at);
+  if(/^X(AU|AG|PT|PD)/.test(s.sym||'')){ var m=trEtWall(at!=null?new Date(at):new Date()).min; if(m>=17*60&&m<18*60+2)return false; }   // 금·은 매일 휴식 17:00~18:02 ET (서버 fx_symbol_open 과 락스텝)
+  return fxOpenUTC(at); }
 /* ══ /SESSION-CALENDAR ══ */
 function genSeries(base,n){
   let p=base*(1-0.008);const arr=[];

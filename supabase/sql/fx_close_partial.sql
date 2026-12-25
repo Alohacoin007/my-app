@@ -55,7 +55,7 @@ begin
   if v_cls is null then return jsonb_build_object('ok',false,'error','no spec for '||v_sym); end if;
 
   -- 세션 게이트 (fx_open/fx_close 와 같은 함수 — 마감 중 청산 불가)
-  if not public.fx_market_open(v_cls, now()) then
+  if not public.fx_symbol_open(v_sym, v_cls) then
     return jsonb_build_object('ok',false,'error','Market closed','code','MARKET_CLOSED');
   end if;
 

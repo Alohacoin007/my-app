@@ -10,7 +10,7 @@
 //
 // 계약
 //  P1. 서버 `fx_close` 가 **진짜 관문** — 장 닫힌 심볼이면 MARKET_CLOSED 로 거절.
-//  P2. 판정은 `fx_open` 과 **같은 함수** `fx_market_open(cls, at)` 재사용 (새 캘린더 금지 —
+//  P2. 판정은 `fx_open` 과 **같은 함수** `fx_symbol_open(종목, cls)` 재사용 (안에서 fx_market_open 을 부른다) (새 캘린더 금지 —
 //      두 벌이 되면 반드시 어긋난다).
 //  P3. 서버 리스크 엔진(fx_modify SL/TP · fx_stopout)은 **영향받지 않는다** — 이 RPC 를 호출하지
 //      않고 자체적으로 정산을 기록한다. 마감 중에도 리스크 관리는 돌아야 한다.
@@ -25,15 +25,15 @@ const bad = (m) => { console.error('🔴 ' + m); fail++; };
 
 // ── P1/P2 · 서버 게이트 ──
 const sql = read('supabase/sql/fx_close.sql');
-if (!/fx_market_open\(v_cls,\s*now\(\)\)/.test(sql))
+if (!/fx_symbol_open\(v_sym,\s*v_cls\)/.test(sql))
   bad('fx_close 에 세션 게이트가 없다 — 장 마감 중에도 청산이 통과한다 (정지가 차익거래)');
 if (!/'MARKET_CLOSED'/.test(sql)) bad('fx_close 의 거절 코드가 MARKET_CLOSED 가 아니다');
-if (!/if not public\.fx_market_open/.test(sql)) bad('세션 게이트는 fx_close 안에서 **거절**해야 한다 (경고만으론 안 된다)');
+if (!/if not public\.fx_symbol_open/.test(sql)) bad('세션 게이트는 fx_close 안에서 **거절**해야 한다 (경고만으론 안 된다)');
 // 새 캘린더를 만들면 fx_open 과 어긋난다 — 같은 함수만 허용
 if (/fx_is_us_holiday|extract\(dow/.test(sql))
-  bad('fx_close 가 자체 캘린더를 만들었다 — fx_open 과 어긋난다. fx_market_open() 재사용할 것');
+  bad('fx_close 가 자체 캘린더를 만들었다 — fx_open 과 어긋난다. fx_symbol_open() 재사용할 것');
 // 게이트는 가격 조회/손익 계산보다 **앞**에 있어야 한다 (거절이 부작용을 남기면 안 됨)
-const iGate = sql.indexOf('fx_market_open(v_cls');
+const iGate = sql.indexOf('fx_symbol_open(v_sym');
 const iPrice = sql.indexOf('select mid, updated_at into v_mid');
 if (iGate < 0 || iPrice < 0 || iGate > iPrice)
   bad('세션 게이트가 가격 조회보다 뒤에 있다 — 거절 전에 불필요한 작업이 돈다');
@@ -63,4 +63,4 @@ if (!/fx_market_open/.test(read('supabase/sql/fx_open_session.sql')))
   bad('fx_open 의 세션 게이트가 사라졌다 — 열기/닫기는 항상 같은 규칙이어야 한다');
 
 if (fail) { console.error(`\n🔴 FAIL — ${fail}건.`); process.exit(1); }
-console.log('🟢 PASS: 장 마감 중 청산은 서버 fx_close 가 MARKET_CLOSED 로 거절(열기와 동일한 fx_market_open 재사용), 리스크 엔진은 무영향, 클라 3종은 호출 전에 차단.');
+console.log('🟢 PASS: 장 마감 중 청산은 서버 fx_close 가 MARKET_CLOSED 로 거절(열기와 동일한 fx_symbol_open 재사용), 리스크 엔진은 무영향, 클라 3종은 호출 전에 차단.');

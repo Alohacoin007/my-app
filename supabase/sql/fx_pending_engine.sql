@@ -134,7 +134,7 @@ begin
   if v_acct is null then return jsonb_build_object('ok',false,'error','no fx account'); end if;
   select cls into v_cls from public.fx_specs where symbol = p_symbol;
   if v_cls is null then return jsonb_build_object('ok',false,'error','no spec for '||p_symbol); end if;
-  if not public.fx_market_open(v_cls) then
+  if not public.fx_symbol_open(p_symbol, v_cls) then
     return jsonb_build_object('ok',false,'error','market closed','code','MARKET_CLOSED','symbol',p_symbol);
   end if;
   return public.fx_fill_internal(v_cust, v_acct, p_local_id, p_symbol, p_side, p_size,
@@ -219,7 +219,7 @@ begin
     select fp.*, s.cls from public.fx_pending fp join public.fx_specs s on s.symbol = fp.symbol
      where fp.status = 'pending' limit p_max
   loop
-    if not public.fx_market_open(r.cls) then continue; end if;              -- 장마감 → 스킵
+    if not public.fx_symbol_open(r.symbol, r.cls) then continue; end if;              -- 장마감 → 스킵
     select mid, updated_at, coalesce(tick_lo, mid), coalesce(tick_hi, mid)
       into v_mid, v_pts, v_lo, v_hi from public.prices where symbol = r.symbol limit 1;
     if v_mid is null or v_mid <= 0 then continue; end if;

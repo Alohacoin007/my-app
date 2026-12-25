@@ -64,10 +64,11 @@ function etOf(t) {                                   // UTC epoch → 뉴욕 벽
   const h = p.hour === '24' ? 0 : +p.hour;
   return { ymd: p.year + '-' + p.month + '-' + p.day, dow: DOW[p.weekday], min: h * 60 + (+p.minute) };
 }
-function serverOpen(cls, t) {
+function serverOpen(cls, t, sym) {
   if (cls === 'CRYPTO') return true;
   const e = etOf(t);
   if (cls === 'FX') {
+    if (/^X(AU|AG|PT|PD)/.test(sym || '') && e.min >= 17 * 60 && e.min < 18 * 60 + 2) return false;   // fx_symbol_open
     const md = e.ymd.slice(5);
     if ((md === '12-24' || md === '12-31') && e.min >= 13 * 60) return false;
     if ((md === '12-25' || md === '01-01') && e.min < 18 * 60) return false;
@@ -87,6 +88,12 @@ const halfSql = sqlDates(/create or replace function public\.fx_is_us_half_day[\
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 const depFn = (read('supabase/sql/fx_holiday_session.sql').match(/create or replace function public\.fx_market_open\([\s\S]*?end;\s*\$\$/i) || [''])[0];
 ok('배포용 fx_holiday_session.sql 의 함수 == 원본 (글자 하나까지)', !!depFn && depFn === mktFn);
+{ // 금·은 휴식 (2026-12-25): 고객 주문 4곳이 전부 종목 단위 관문을 부른다 — 한 곳이라도 빠지면 그 길로 정지가 체결
+  const g = read('supabase/sql/fx_metals_break.sql'), body = (f, n) => (read('supabase/sql/' + f).match(new RegExp('create or replace function public\\.' + n + '\\([\\s\\S]*?end;\\s*\\$\\$', 'i')) || [''])[0];
+  ok('fx_symbol_open = fx_market_open + 귀금속 17:00~18:02 ET', /if not public\.fx_market_open\(p_cls, p_at\) then return false/.test(g) && /p_symbol ~ '\^X\(AU\|AG\|PT\|PD\)' and v_min >= 17\*60 and v_min < 18\*60\+2/.test(g));
+  for (const [f, n, call] of [['fx_pending_engine.sql', 'fx_open', 'fx_symbol_open(p_symbol, v_cls)'], ['fx_pending_engine.sql', 'fx_pending_fill', 'fx_symbol_open(r.symbol, r.cls)'], ['fx_close.sql', 'fx_close', 'fx_symbol_open(v_sym, v_cls)'], ['fx_contract_size.sql', 'fx_close', 'fx_symbol_open(v_sym, v_cls)'], ['fx_close_partial.sql', 'fx_close_partial', 'fx_symbol_open(v_sym, v_cls)']]) {
+    const b = body(f, n); ok(`${f} ${n}: 종목 단위 관문 · 옛 관문 0`, b.includes('if not public.' + call + ' then') && !/if not public\.fx_market_open/.test(b) && g.includes('public.' + call)); }
+}
 ok('SQL 휴일 목록 == 테스트 미러', sameSet(holSql, HOLIDAYS), [...holSql].join(','));
 ok('SQL 반일 목록 == 테스트 미러', sameSet(halfSql, HALF_DAYS), [...halfSql].join(','));
 
@@ -145,7 +152,7 @@ if (clients.length === 3) {
     let n = 0, mism = 0, firstBad = null;
     for (let t = from; t < to; t += 15 * 60e3) {
       for (const sym of Object.keys(CLS)) {
-        const want = serverOpen(CLS[sym], t);
+        const want = serverOpen(CLS[sym], t, sym);
         for (const [name, fn] of clients) {
           n++;
           const got = fn(sym, t);
@@ -171,12 +178,18 @@ if (clients.length === 3) {
     ['2026-12-31T19:00:00Z', 'EURUSD', false, '섣달그믐 14:00 ET — 구버전은 열어뒀다'],
     ['2025-12-25T23:00:00Z', 'EURUSD', true,  '평일 성탄 18:00 ET — 재개'],
     ['2026-12-25T15:00:00Z', 'BTCUSD', true,  '성탄 크립토 — 24/7 그대로'],
+    ['2026-12-28T21:59:00Z', 'XAUUSD', true,  '월 16:59 ET 금 — 휴식 직전(과잉 차단 반례)'],
+    ['2026-12-28T22:30:00Z', 'XAUUSD', false, '월 17:30 ET 금 — 매일 휴식. 구버전은 열어뒀다(정지가 체결)'],
+    ['2026-12-28T23:01:00Z', 'XAUUSD', false, '월 18:01 ET 금 — 첫 시세가 나오는 분'],
+    ['2026-12-28T23:02:00Z', 'XAUUSD', true,  '월 18:02 ET 금 — 재개'],
+    ['2026-12-28T22:30:00Z', 'EURUSD', true,  '월 17:30 ET 통화쌍 — 계속 열림(과잉 차단 반례)'],
+    ['2026-07-20T21:30:00Z', 'XAUUSD', false, '여름 17:30 ET 금 — 서머타임 자동 추종'],
     ['2026-08-15T20:00:00Z', 'XAUUSD', false, '토요일 금 시장 — 클라 휴리스틱이 /USD$/→Crypto(24/7)로 새면 안 된다'],
     ['2026-08-15T20:00:00Z', 'BTCUSD', true,  '토요일 크립토 — 24/7 이므로 열림'],
   ];
   for (const [iso, sym, want, why] of CASES) {
     const t = Date.parse(iso);
-    if (serverOpen(CLS[sym], t) !== want) { ok('미러 자체 반례: ' + iso + ' ' + sym, false, why); continue; }
+    if (serverOpen(CLS[sym], t, sym) !== want) { ok('미러 자체 반례: ' + iso + ' ' + sym, false, why); continue; }
     let allOk = true, who = '';
     for (const [name, fn] of clients) if (fn(sym, t) !== want) { allOk = false; who += ' ' + name; }
     ok(iso + ' ' + sym + ' → ' + (want ? '열림' : '닫힘') + ' (' + why + ')', allOk, '어긋난 클라:' + who);

@@ -1420,6 +1420,7 @@ function marketOpen(symbol, at){
   if(cat==='Crypto') return true;                                  // 24/7 — never closed
   const e = etWall(at!=null ? new Date(at) : new Date());
   if(cat==='Forex'){
+    if(/^X(AU|AG|PT|PD)/.test(symbol) && e.min>=17*60 && e.min<18*60+2) return false;   // 금·은 매일 휴식 17:00~18:02 ET (서버 fx_symbol_open 과 락스텝)
     const md=e.ymd.slice(5);                                    // 성탄·신정: 전날 13:00 ET ~ 당일 18:00 ET 휴장 (서버 fx_market_open 과 락스텝)
     if((md==='12-24'||md==='12-31')&&e.min>=13*60) return false;
     if((md==='12-25'||md==='01-01')&&e.min<18*60) return false;

@@ -91,7 +91,7 @@ begin
   --   · 이 게이트는 **고객이 직접 부르는 이 RPC 에만** 걸린다. 서버 리스크 엔진(fx_modify 의 SL/TP
   --     집행, fx_stopout)은 이 RPC 를 호출하지 않고 자체적으로 settlements 를 기록하므로 영향 없다
   --     — 마감 중에도 리스크 관리는 계속 돌아야 한다.
-  if not public.fx_market_open(v_cls, now()) then
+  if not public.fx_symbol_open(v_sym, v_cls) then
     return jsonb_build_object('ok',false,'error','Market closed','code','MARKET_CLOSED');
   end if;
 

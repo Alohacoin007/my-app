@@ -22,7 +22,7 @@ ok('fx_open v4 = 얇은 래퍼 (fx_fill_internal 호출, 마진 코드 없음)',
 ok('fx_pending_fill도 같은 코어 호출 (단일 체결 엔진)', /fx_fill_internal\(/.test(fillBody));
 ok('원자적 선점: pending→filled 후 not found면 스킵', /set status = 'filled'[\s\S]*?if not found then continue/.test(fillBody));
 ok('체결 실패 → rejected + reason 보존 (조용히 안 사라짐)', /'rejected'[\s\S]*?'reason', v_res->>'error'/.test(fillBody));
-ok('장마감/신선도 fail-safe 스킵', /fx_market_open\(r\.cls\)[\s\S]*?continue/.test(fillBody) && /120 seconds[\s\S]*?continue/.test(fillBody));
+ok('장마감/신선도 fail-safe 스킵', /fx_symbol_open\(r\.symbol, r\.cls\)[\s\S]*?continue/.test(fillBody) && /120 seconds[\s\S]*?continue/.test(fillBody));
 ok('SL/TP 이식 → positions.meta (fx_sltp가 발동)', /jsonb_build_object\('sl', r\.sl, 'tp', r\.tp\)/.test(fillBody));
 ok('fx_fill_internal·fx_pending_fill 클라 호출 불가 (revoke)',
    /revoke all on function public\.fx_fill_internal[\s\S]*?from public, anon, authenticated/.test(sql) &&
