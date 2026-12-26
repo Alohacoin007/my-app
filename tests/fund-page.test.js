@@ -113,7 +113,7 @@ else (async () => {
     const D = { fund: { status: 'paused' }, health: { status: 'paused', open_positions: 0, join_leave_locked: false, nav: 1.01, nav_trade: 1.01, float_pct: 0 } }, d = await open(1440, 900, false, D); const d1 = await until(d.page, (x) => x.status !== '' && x.nav === '1.0100');
     ok('펀드가 일시정지면 그대로 적는다 (열려 있다고 하지 않는다)', /paused/i.test(d1.status) && !/open/.test(d1.status), d1.status);
     await d.page.close();
-    const E = { delay: 700, noGL: true }, e = await open(1440, 900, false, E); await e.page.waitForTimeout(250); const e0 = await S(e.page); const c0 = await CUBE(e.page); await until(e.page, (x) => x.nav === '5.0055'); await e.page.waitForTimeout(700); const e1 = await S(e.page);
+    const E = { delay: 2500, noGL: true }, e = await open(1440, 900, false, E); await e.page.waitForTimeout(250); const e0 = await S(e.page); const c0 = await CUBE(e.page); await until(e.page, (x) => x.nav === '5.0055', 10000); await e.page.waitForTimeout(700); const e1 = await S(e.page);
     ok('큐브: 서버 값을 받기 전에는 금액 · 비율이 보이지 않는다', !c0.on && c0.tag === '', JSON.stringify(c0));
     ok('받기 전에는 숫자 칸이 비어 있다 — 눈에 보인 값은 실제 값뿐 (대기용 숫자 없음)', e0.seen === '' && e1.nav === '5.0055' && !/—/.test(e1.seen) && /5\.0055/.test(e1.seen), JSON.stringify({ seen0: e0.seen, seen1: e1.seen }));
     await e.page.close();

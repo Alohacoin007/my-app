@@ -55,7 +55,7 @@
     cv.addEventListener('pointermove',function(ev){ if(drag!==null){ var d=ev.clientX-drag; moved+=Math.abs(d); drag=ev.clientX; if(moved>5){ vel=d*.006; rot+=vel; } } else if(ev.pointerType==='mouse'){ over=pick(ev); cv.style.cursor=over?'pointer':'grab'; } });
     cv.addEventListener('pointerleave',function(){ over=null; });
     cv.addEventListener('pointercancel',function(){ drag=null; });
-    cv.addEventListener('pointerup',function(ev){ if(drag===null) return; drag=null; if(moved>=8) return; var q=pick(ev); if(q){ used=true; if(trade(q)) trades++; next=Math.max(next,clock+2.4); } }); }
+    cv.addEventListener('pointerup',function(ev){ if(drag===null) return; drag=null; if(moved>=8) return; var q=pick(ev); if(q){ used=true; if(hint) hint.style.opacity=0; if(trade(q)) trades++; next=Math.max(next,clock+2.4); } }); }
   if(!still) window.addEventListener('pointermove',function(ev){ if(ev.pointerType==='mouse'){ tx=ev.clientX/innerWidth-.5; ty=ev.clientY/innerHeight-.5; } },{passive:true});
   cv.addEventListener('webglcontextlost',function(){ dead=true; stage.classList.remove('live'); [plus,you,hint].forEach(function(t){ if(t){ t.style.opacity=''; t.style.transform=''; } }); });   // 포스터로 되돌아간다
   seat(STILL); stage.appendChild(cv);
