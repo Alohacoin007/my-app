@@ -25,7 +25,11 @@ ok('스크립트가 쓰는 요소가 전부 있다', ['wrap', 'errBar', 'errTxt'
   .every((id) => new RegExp('id="' + id + '"').test(html)) && (html.match(/class="srv-opt"/g) || []).length === 3 && ['wordmark', 'overline', 'h1'].every((c) => new RegExp('class="[^"]*\\b' + c + '\\b').test(html)));
 ok('디자인 토큰 = 모바일 FX 앱 다크 (순검정 · 주황 #FF9F0A · 오름 파랑 · 내림 빨강) · 옛 파랑 버튼 · 네모 A 표식 없음', /--bg:#000/.test(html) && /--acc:#FF9F0A/.test(html) && /--up:#0A6CFF/.test(html) && /--down:#FF3B30/.test(html) && !/class="amark"/.test(html) && !/linear-gradient\(160deg,#3a5bf0/.test(html));
 ok('큰 숫자는 실제 시세만: prices 를 읽고 · 난수 없음 · 스프레드 식은 서버 청산과 같다 · 터미널 스킨에서는 읽지 않는다', /rest\/v1\/prices\?symbol=in\./.test(html) && !/Math\.random/.test(html) && /Math\.max\(0\.1,\s*s\+mk\)/.test(html) && /get\('skin'\)==='wt'/.test(html));
-ok('터미널 스킨 유지: body.wt-skin 카드 · FX 서버 고정 · 서버 고르기 숨김', /body\.wt-skin #wrap\{/.test(html) && /selectServer\(0\)/.test(html) && /seg\.parentElement\.style\.display='none'/.test(html));
+ok('터미널 스킨 유지: body.wt-skin 겉옷 · FX 서버 고정 · 서버 고르기 숨김', /body\.wt-skin #wrap\{/.test(html) && /selectServer\(0\)/.test(html) && /seg\.parentElement\.style\.display='none'/.test(html));
+// 터미널 로그인 = 실제 스페이스X 가격과 1시간봉 (2026-12-26 사장님 "A로 진행해"). 그림이 로그인을 막거나 숫자를 지어내면 안 된다.
+const candles = (() => { try { return fs.readFileSync(path.join(REPO, 'assets/login-candles.js'), 'utf8'); } catch (_) { return ''; } })();
+ok('터미널 그림: 봉은 서버 실봉(stock-prices) · 가격은 prices — 난수 · 견본 숫자 없음 · 외부 CDN 없음 · 터미널 스킨에서만 받는다', /stock-prices\?candles=SPACEX/.test(candles) && /rest\/v1\/prices\?symbol=eq\.SPACEX/.test(candles) && !/Math\.random/.test(candles) && !/https:\/\/(?!grxnbgtfnaayeluenvqh\.supabase\.co)/.test(candles) && /js\('assets\/login-candles\.js/.test(html) && !/<script[^>]+src="(assets\/login-candles|vendor\/three-lite)/.test(html));
+ok('터미널 그림: 로그인과 분리 — 계정 · 비밀번호 · 세션 · 로컬 저장을 만지지 않는다', candles.length > 500 && !/loginInput|pwInput|doLogin|_db\b|localStorage|sessionStorage|auth\b/.test(candles));
 
 function findChromium() { const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
   try { for (const d of fs.readdirSync(base).filter((x) => /chromium/.test(x))) for (const c of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) { const p = path.join(base, d, c); if (fs.existsSync(p)) return p; } } catch (_) {} return null; }
@@ -40,8 +44,9 @@ else (async () => {
     r.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'text/plain' }); r.end(fs.readFileSync(fp)); });
   await new Promise((z) => server.listen(0, z));
   const ORIGIN = () => 'http://localhost:' + server.address().port;
-  const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
-  const PX = { EURUSD: 1.0975, GBPUSD: 1.31229, USDJPY: 159.3215, BTC: 61983.78, ETH: 1739.15, SOL: 73.5 };
+  const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const PX = { EURUSD: 1.0975, GBPUSD: 1.31229, USDJPY: 159.3215, BTC: 61983.78, ETH: 1739.15, SOL: 73.5, SPACEX: 155.15 };
+  const BARS = Array.from({ length: 40 }, (_, i) => { const o = 150 + Math.sin(i / 4) * 4, c = 150 + Math.sin((i + 1) / 4) * 4; return { t: 1797000000000 + i * 36e5, o, c, h: Math.max(o, c) + 1, l: Math.min(o, c) - 1 }; });
   const open = async (url, vw, vh, mobile, st, opt) => {
     const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, isMobile: !!mobile, hasTouch: !!mobile });
     const page = await ctx.newPage();
@@ -52,6 +57,7 @@ else (async () => {
     await page.routeWebSocket(/.*/, ws => ws.close());
     if (!st.noFeed) await page.route(/rest\/v1\/prices/, async (r) => { st.calls = (st.calls || 0) + 1; if (st.delay) await new Promise((z) => setTimeout(z, st.delay)); const at = new Date(Date.now() - (st.ageMs || 0)).toISOString();
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify(Object.entries(Object.assign({}, PX, st.px || {})).map(([symbol, mid]) => ({ symbol, mid, spr_pts: st.spr == null ? 0.5 : st.spr, updated_at: at }))) }); });
+    if (!st.noFeed) await page.route(/stock-prices\?candles=/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, candles: BARS }) }));
     if (st.mk !== undefined) await page.route(/rest\/v1\/pricing_marks/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify([{ markup_pts: st.mk }]) }));
     await page.goto(ORIGIN() + '/' + url, Object.assign({ waitUntil: 'load' }, (opt && opt.from) ? { referer: ORIGIN() + '/' + opt.from } : {}));
     return { page, errs, ctx };
@@ -107,11 +113,32 @@ else (async () => {
     await f.ctx.close();
 
     // ── 터미널 스킨 · 재설정 화면 ──
-    const G = { mk: 0 }, g = await open('login.html?skin=wt', 1440, 900, false, G); await g.page.waitForTimeout(500); const g1 = await S(g.page);
-    ok('터미널 스킨(?skin=wt): 어두운 카드 · "Connect to Trade Server" · 서버 고르기 숨김 · FX 고정 · 큰 숫자 · 사이트 메뉴 없음 · 시세 읽지 않음', g1.h1 === 'Connect to Trade Server' && !g1.srvVis && g1.selServer === 0 && g1.wrapBg === 'rgb(18, 21, 28)' && !g1.faceVis && !g1.menu && !G.calls && g1.btnIn && g.errs.length === 0, JSON.stringify({ h1: g1.h1, seg: g1.srvVis, srv: g1.selServer, bg: g1.wrapBg, face: g1.faceVis, calls: G.calls, errs: g.errs }));
+    const G = { mk: 0 }, g = await open('login.html?skin=wt', 1440, 900, false, G); const g1 = await until(g.page, (x) => x.num === '155.15' && x.faceOp > 0.98);
+    ok('터미널(?skin=wt): 제목 WebTrade · 브랜드 Alpexa-FX · 라임 버튼 · 상자 없음 · 서버 고르기 숨김 · FX 고정 · 사이트 메뉴 없음', g1.h1 === 'WebTrade' && g1.brand === 'Alpexa-FX' && g1.btnBg === 'rgb(205, 241, 56)' && g1.wrapBg === 'rgba(0, 0, 0, 0)' && !g1.srvVis && g1.selServer === 0 && !g1.menu && g1.btnIn && g.errs.length === 0, JSON.stringify({ h1: g1.h1, brand: g1.brand, btn: g1.btnBg, wrap: g1.wrapBg, seg: g1.srvVis, errs: g.errs }));
+    ok('터미널: 스페이스X 실제 가격만 — 받기 전에는 비어 있다', g1.num === '155.15' && g1.lbl === 'SpaceX' && g1.seen === '155.15', JSON.stringify({ num: g1.num, lbl: g1.lbl, seen: g1.seen }));
+    G.px = { SPACEX: 156.2 }; const g2 = await until(g.page, (x) => x.num === '156.20'); ok('터미널: 가격이 바뀌면 숫자가 따라간다', g2.num === '156.20', g2.num);
+    const words = await g.page.evaluate(() => document.querySelector('#wrap').innerText.replace(/\s+/g, ' ').trim());
+    ok('터미널: 글은 꼭 필요한 것만 · Create account 와 Forgot password? 는 버튼 아래 한 줄', words === 'WebTrade Account Password Log in Create account Forgot password?', words);
+    const line = await g.page.evaluate(() => { const b = [...document.querySelectorAll('.create-line button')].map((x) => x.getBoundingClientRect()), s = document.querySelector('#signinBtn').getBoundingClientRect(); return b.length === 2 && Math.abs(b[0].top - b[1].top) < 2 && b[0].top > s.bottom && b[0].left < b[1].left; });
+    ok('터미널: 두 링크가 같은 줄 · 로그인 버튼 아래', line);
+    const c3 = await g.page.waitForFunction(() => window.LoginCandles && window.LoginCandles.count === 28, null, { timeout: 15000 }).then(() => g.page.evaluate(() => ({ n: window.LoginCandles.count, cv: document.querySelectorAll('.wt-stage canvas').length, pe: getComputedStyle(document.querySelector('.wt-stage')).pointerEvents, cap: document.querySelector('.wt-cap').textContent })), () => null);
+    ok('터미널: 봉차트 = 서버가 준 마지막 28개 · 캔버스 1개 · 마우스를 가로채지 않는다', !!c3 && c3.n === 28 && c3.cv === 1 && c3.pe === 'none' && c3.cap === 'Hourly', JSON.stringify(c3));
+    await g.page.click('#signinBtn'); const g3 = await until(g.page, (x) => x.err !== ''); ok('터미널: 빈칸으로 누르면 안내가 보인다', g3.err === 'Please enter your account number or email.', g3.err);
     await g.page.evaluate(() => openResetSheet()); await g.page.waitForTimeout(300);
     ok('비밀번호 재설정 화면이 열린다 (어두운 바탕 위 읽히는 글)', await g.page.evaluate(() => { const r = document.getElementById('resetScreen'), c = getComputedStyle(r), t = getComputedStyle(r.querySelector('.suc-title')); return c.display === 'flex' && c.backgroundColor !== 'rgb(255, 255, 255)' && t.color === 'rgb(255, 255, 255)'; }));
     await g.ctx.close();
+
+    const H = await open('login.html?skin=wt', 1440, 900, false, { noFeed: true }); await H.page.waitForTimeout(900); const h1 = await S(H.page);
+    ok('터미널 · 시세와 봉을 못 받으면: 그림 없이 로그인만 (3D 파일도 받지 않는다 · 에러 0)', h1.num === '' && h1.btnIn && h1.h1 === 'WebTrade' && H.errs.length === 0 && await H.page.evaluate(() => !document.querySelector('.wt-stage canvas') && !window.T3), JSON.stringify({ num: h1.num, errs: H.errs }));
+    await H.ctx.close();
+    const P = await open('login.html?skin=wt', 390, 844, true, { mk: 0 }); const p1 = await until(P.page, (x) => x.num === '155.15');
+    ok('터미널 · 폰: 가로 스크롤 없음 · 로그인 버튼이 스크롤 없이 보인다 · 에러 0', p1.overflow <= 0 && p1.btnIn && P.errs.length === 0, JSON.stringify({ overflow: p1.overflow, btn: p1.btnIn, errs: P.errs }));
+    await P.ctx.close();
+    for (const [w, h] of [[1366, 650], [1024, 768], [2560, 1300]]) { const Z = await open('login.html?skin=wt', w, h, false, { mk: 0 }); const z = await until(Z.page, (x) => x.num === '155.15');
+      const hit = await Z.page.evaluate(() => { const a = document.querySelector('#face .num').getBoundingClientRect(), b = document.querySelector('#wrap').getBoundingClientRect(); return !(a.right <= b.left || a.bottom <= b.top); });
+      await Z.page.waitForSelector('.wt-stage canvas', { state: 'attached', timeout: 15000 }).catch(() => {}); const clear = await Z.page.evaluate(() => { const c = document.querySelector('.wt-stage canvas'); return !!c && c.getBoundingClientRect().right <= document.querySelector('#wrap').getBoundingClientRect().left + 1; });
+      ok(`터미널 · ${w}×${h}: 봉차트가 로그인 칸 뒤로 들어가지 않는다`, clear);
+      ok(`터미널 · ${w}×${h}: 가격이 로그인 칸과 겹치지 않는다 · 버튼이 화면 안 · 가로 스크롤 없음`, !hit && z.btnIn && z.overflow <= 0, JSON.stringify({ hit, btn: z.btnIn, overflow: z.overflow })); await Z.ctx.close(); }
 
     // ── 모바일 ──
     const M = { mk: 0 }, m = await open('login.html', 390, 844, true, M, { ls: { 'alpexa.lastServer': 'fx' } }); const m1 = await until(m.page, (x) => x.num === '1.09750');

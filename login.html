@@ -510,44 +510,71 @@ async function quickLogin(){
 })();
 </script>
 <!-- ── WebTrade TERMINAL SKIN (?skin=wt) ─────────────────────────────────────────────────
-     Same ONE proven auth path (sign-in / profile / cache-wipe / sessionStorage — untouched),
-     different clothes: dark MT5 card, "Terminal Access" branding, FX server fixed + picker
-     hidden. Zero effect without the query param, so the app login stays exactly as-is. -->
+     Same ONE proven auth path (sign-in / profile / cache-wipe / sessionStorage — untouched), different clothes.
+     2026-12-26 사장님 시안 A 승인: 사이트와 같은 검정 · 흰색 · 라임, 제목은 WebTrade 하나, 왼쪽은 실제 스페이스X 가격과 3D 봉차트
+     (assets/login-candles.js 가 페이지가 다 뜬 뒤에 붙는다 — 실패해도 로그인은 그대로). FX server fixed + picker hidden.
+     Zero effect without the query param, so the app login stays exactly as-is. -->
 <style>
-  body.wt-skin{background:#0b0d12}
-  body.wt-skin .lg-menu,body.wt-skin .lg-open,body.wt-skin .face,body.wt-skin .lg-foot{display:none}
-  body.wt-skin .lg-head{justify-content:center;padding-bottom:0}
-  body.wt-skin .lg-main{grid-template-columns:1fr;justify-items:center;padding-top:28px}
-  body.wt-skin #wrap{background:#12151c;border:1px solid #2a3550;box-shadow:0 10px 44px rgba(0,0,0,.65);justify-self:center;max-width:430px;padding:30px 28px 28px}
-  body.wt-skin .wordmark,body.wt-skin .h1{color:#eaf2ff}
-  body.wt-skin .h1{font-size:26px}
-  body.wt-skin .overline{display:block;color:#3095ff}
-  body.wt-skin .field-label{color:#8890a0}
-  body.wt-skin .list,body.wt-skin .field-inner{border-color:#3c4049}
-  body.wt-skin .field-inner:focus-within{border-bottom-color:#3095ff}
-  body.wt-skin .field-inner input{color:#fff}
-  body.wt-skin .signin-btn{background:#1B3955;border:1px solid #2E6FB0;color:#fff;border-radius:8px}
-  body.wt-skin .spinner{border-color:rgba(255,255,255,.4);border-top-color:#fff}
-  body.wt-skin .create-line,body.wt-skin .forgot{color:#8890a0}
-  body.wt-skin .link-btn,body.wt-skin .field-inner .eye{color:#3095ff}
-  body.wt-skin :focus-visible{outline-color:#3095ff}
-  /* 크롬 autofill 이 입력칸을 다른 색으로 칠하는 버그 (2026-07-15) — 카드 색으로 덮어쓴다 */
+  body.wt-skin{--bg:#0a0a0b;--surface:#1a1a1c;--line:rgba(255,255,255,.18);--dim:#c2c2c7;--mute:#8b8b8f;--acc:#CDF138;--on-acc:#0a0a0b;--side:max(var(--gut),calc((100vw - 1400px)/2));background:var(--bg);font-family:'Inter',-apple-system,system-ui,sans-serif;overflow-x:clip}
+  body.wt-skin .lg-menu,body.wt-skin .lg-open,body.wt-skin .lg-foot,body.wt-skin .overline,body.wt-skin .face .kv{display:none}
+  body.wt-skin .lg-head{padding-left:var(--side);padding-right:var(--side);position:relative;z-index:2}
+  body.wt-skin .lg-main{position:relative;max-width:none;grid-template-columns:minmax(0,1fr) 400px;gap:40px;padding:0 var(--side) 90px}
+  .wt-stage{position:absolute;inset:0;right:calc(var(--side) + 424px);pointer-events:none;overflow:hidden}
+  .wt-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .wt-cap{position:absolute;left:var(--side);bottom:26px;font-size:14px;color:var(--mute)}
+  body.wt-skin .face{position:absolute;left:var(--side);top:8px;z-index:1}
+  body.wt-skin .face .lbl{font-size:18px}
+  body.wt-skin .face .num{margin-top:0;font-weight:300;font-size:clamp(52px,5.6vw,84px);letter-spacing:-.04em}
+  body.wt-skin .face .num em{font-style:normal;color:var(--acc)}
+  body.wt-skin #wrap{grid-column:2;max-width:none;z-index:1}
+  body.wt-skin .h1{font-weight:300;font-size:clamp(46px,5vw,72px);line-height:1;letter-spacing:-.035em}
+  body.wt-skin .form{margin-top:20px}
+  body.wt-skin .list{margin:0;border:0}
+  body.wt-skin .field-inner{flex-wrap:wrap;gap:4px 12px;padding:14px 0 12px}
+  body.wt-skin .field-inner .field-label{width:100%;font-size:14px;color:var(--mute)}
+  body.wt-skin .field-inner input{font-size:19px}
+  body.wt-skin .field-inner input::placeholder{color:#77777c}
+  body.wt-skin .field-inner .eye{color:var(--dim);min-height:32px}
+  body.wt-skin .error-bar{border-radius:0}
+  body.wt-skin .actions{margin-top:34px}
+  body.wt-skin .signin-btn{height:60px;border-radius:0;padding:0 24px;font-size:18px;justify-content:space-between}
+  body.wt-skin .signin-btn::after{content:"\2192";transition:transform .18s ease}
+  body.wt-skin .signin-btn:hover::after{transform:translateX(6px)}
+  body.wt-skin .bio-btn{width:60px;height:60px;border-radius:0;background:none;border:1px solid var(--line)}
+  body.wt-skin .create-line{display:flex;justify-content:space-between;margin-top:14px}
+  body.wt-skin .create-line .link-btn{margin:0;font-weight:400;color:var(--dim);min-height:36px}
+  body.wt-skin .create-line .link-btn:hover,body.wt-skin .field-inner .eye:hover{color:#fff}
+  body.wt-skin .suc-btn{border-radius:0}
+  /* 크롬 autofill 이 입력칸을 다른 색으로 칠하는 버그 (2026-07-15) — 바탕색으로 덮어쓴다 */
   body.wt-skin input:-webkit-autofill,body.wt-skin input:-webkit-autofill:hover,
   body.wt-skin input:-webkit-autofill:focus,body.wt-skin input:-webkit-autofill:active{
-    -webkit-text-fill-color:#fff !important;-webkit-box-shadow:0 0 0 1000px #12151c inset !important;
-    box-shadow:0 0 0 1000px #12151c inset !important;caret-color:#fff}
+    -webkit-text-fill-color:#fff !important;-webkit-box-shadow:0 0 0 1000px #0a0a0b inset !important;
+    box-shadow:0 0 0 1000px #0a0a0b inset !important;caret-color:#fff}
+  @media (max-width:900px){
+    body.wt-skin .lg-main{grid-template-columns:minmax(0,1fr);align-items:start;align-content:start;padding-top:272px;padding-bottom:40px}
+    body.wt-skin #wrap{grid-column:1;max-width:440px;justify-self:start}
+    .wt-stage{right:0;bottom:auto;top:10px;height:270px}
+    .wt-cap{display:none}
+    body.wt-skin .face{top:0}
+    body.wt-skin .face .lbl{font-size:15px}
+  }
+  @media (prefers-reduced-motion:reduce){body.wt-skin .signin-btn::after{transition:none}}
 </style>
 <script>
 (function(){ try{
   var p=new URLSearchParams(location.search);
   if(p.get('skin')!=='wt') return;
   document.body.classList.add('wt-skin');
-  document.title='ALPEXA WebTrade — Terminal Access';
-  var wm=document.querySelector('.wordmark'); if(wm) wm.textContent='ALPEXA WebTrade';
-  var ov=document.querySelector('.overline'); if(ov) ov.textContent='TERMINAL ACCESS';
-  var h1=document.querySelector('.h1'); if(h1) h1.textContent='Connect to Trade Server';
+  document.title='Alpexa-FX WebTrade';
+  var wm=document.querySelector('.wordmark'); if(wm) wm.textContent='Alpexa-FX';
+  var h1=document.querySelector('.h1'); if(h1) h1.textContent='WebTrade';
+  var cl=document.querySelector('.create-line'), fg=document.querySelector('.forgot .link-btn');            // 두 링크를 로그인 버튼 아래 한 줄로 (버튼 자체는 그대로 옮긴다)
+  if(cl&&fg){ if(cl.firstChild&&cl.firstChild.nodeType===3) cl.removeChild(cl.firstChild); fg.parentElement.style.display='none'; cl.appendChild(fg); }
   try{ selectServer(0); }catch(e){}                      // terminal = the FX trade server, fixed
   var seg=document.getElementById('srvSeg'); if(seg&&seg.parentElement) seg.parentElement.style.display='none';
+  function js(src){ var e=document.createElement('script'); e.src=src; document.body.appendChild(e); }
+  function pic(){ js('assets/login-candles.js?v=1'); }                                                     // 로그인 칸이 다 뜬 뒤에 그림
+  if(document.readyState==='complete') setTimeout(pic,0); else window.addEventListener('load',function(){ setTimeout(pic,0); });
 }catch(e){} })();
 </script>
 <script>

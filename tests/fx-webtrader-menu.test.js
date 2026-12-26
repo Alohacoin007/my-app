@@ -31,9 +31,9 @@ if (!/auth:\{storage:_ss,persistSession:true/.test(lg)) bad('login.html must sta
 // ── login.html: the wt skin — applied ONLY under ?skin=wt, FX server fixed, picker hidden ──
 if (!/get\('skin'\)!=='wt'\) return;/.test(lg)) bad('the terminal skin must key off ?skin=wt (early return keeps the app login untouched)');
 if (!/classList\.add\('wt-skin'\)/.test(lg)) bad('the skin must be a body class (zero effect on the normal app login)');
-if (!/ALPEXA WebTrade — Terminal Access/.test(lg)) bad('the skinned page must retitle to Terminal Access');
+if (!/document\.title='Alpexa-FX WebTrade'/.test(lg)) bad('the skinned page must retitle to Alpexa-FX WebTrade');
 if (!/selectServer\(0\)/.test(lg) || !/srvSeg/.test(lg)) bad('the skin must fix the FX server and hide the server picker');
-if (!/body\.wt-skin #wrap\{/.test(lg)) bad('the dark terminal card style must exist under body.wt-skin');
+if (!/body\.wt-skin #wrap\{/.test(lg)) bad('the terminal look must exist under body.wt-skin');
 
 // ── webtrade: the gate round-trips through the SAME skinned login ──
 if (!/login\.html\?skin=wt/.test(wt)) bad('webtrade LoginGate must send users to the skinned terminal login');
