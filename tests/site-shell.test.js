@@ -94,6 +94,11 @@ else (async () => {
       if (went === 'signup.html') { await d.page.waitForLoadState('load'); await d.page.evaluate(() => document.querySelector('.hdr-back').click()); await d.page.waitForURL((u) => !/signup\.html/.test(String(u)), { timeout: 5000 }).catch(() => {}); }
       ok(`${f} @${vw}: Open account 를 누르면 같은 창이 가입 화면으로 · 새 창 0 · ← 는 보던 페이지로`, clicked && pops.length === 0 && went === 'signup.html' && at() === f, JSON.stringify({ clicked, pops: pops.length, went, back: at() }));
       await d.page.close(); })));
+    // 메뉴 오른쪽 = My Account 글자 + 흰 테두리 Open account 버튼 (2026-12-26 사장님 "A시안으로 해" — 연두는 첫 화면 가운데 버튼 하나) — 글자 높이가 맞고, 좁은 화면에서도 안 넘친다
+    await Promise.all(['fx.html', ...PAGES.filter((f) => f !== 'fx.html')].map(async (f) => { for (const vw of [1440, 1000, 900, 390, 360]) { const d = await open(f, vw, 800);
+      const g = await d.page.evaluate(() => { const q = (s) => document.querySelector('header.nav .nav-r ' + s), a = q('a[href="signup.html"]'), me = q('a[href^="login"]'), T = (e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.width ? (b.top + b.bottom) / 2 : null; }, b = a.getBoundingClientRect(), c = getComputedStyle(a), logo = document.querySelector('header.nav .logo').getBoundingClientRect(), bg = q('.burger').getBoundingClientRect(), menu = document.querySelector('header.nav .menu').getBoundingClientRect();
+        return { line: c.boxShadow, bg: c.backgroundColor, color: c.color, r: parseFloat(c.borderRadius) >= b.height / 2, h: b.height, arrow: getComputedStyle(a, '::after').content, dy: me && T(me) != null ? Math.abs(T(me) - T(a)) : 0, logoDy: Math.abs((logo.top + logo.bottom) / 2 - T(a)), gapL: b.left - Math.max(logo.right, menu.width ? menu.right : 0), hit: bg.width > 0 && bg.left < b.right, over: document.documentElement.scrollWidth - innerWidth }; });
+      ok(`${f} @${vw}: 메뉴의 Open account = 흰 테두리 둥근 버튼 · My Account · 로고와 글자 높이가 같다 · 안 겹친다`, g.bg === 'rgba(0, 0, 0, 0)' && /^rgba\(255, 255, 255, 0\.\d+\) 0px 0px 0px 1px inset$/.test(g.line) && g.color === 'rgb(255, 255, 255)' && g.r && g.h >= 36 && g.h <= 42 && g.arrow === 'none' && g.dy <= 0.6 && g.logoDy <= 1.5 && g.gapL >= 10 && !g.hit && g.over <= 0, JSON.stringify(g)); await d.page.close(); } }));
     for (const f of PAGES) {
       for (const [vw, vh] of [[1440, 900], [1920, 1080]]) {
         const d = await open(f, vw, vh), m = await measure(d.page);
@@ -104,8 +109,9 @@ else (async () => {
           const want = ['markets.html', 'ib.html', 'about.html', 'support.html'].includes(f) ? [f] : [];
           ok(`${f}: 메뉴에 지금 페이지 표시 (${want[0] || '홈은 표시 없음'})`, JSON.stringify(m.current) === JSON.stringify(want), JSON.stringify(m.current));
           const spots = () => d.page.evaluate(() => [...document.querySelectorAll('header.nav .logo, header.nav .menu > *, header.nav .nav-r > a')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left * 10) / 10, Math.round(b.width * 10) / 10]; }));
-          const before = await spots(); await d.page.hover('header.nav .nav-r .link'); await d.page.waitForTimeout(300); const after = await spots();
+          const before = await spots(); await d.page.hover('header.nav .nav-r a[href="signup.html"]'); await d.page.waitForTimeout(300); const after = await spots();
           ok(`${f}: 메뉴의 Open account 에 올려도 메뉴 줄이 움직이지 않는다`, before.length >= 7 && JSON.stringify(before) === JSON.stringify(after), JSON.stringify({ before, after }));
+          ok(`${f}: 올리면 흰 버튼 · 검은 글자로 바뀐다`, JSON.stringify(await d.page.evaluate(() => { const c = getComputedStyle(document.querySelector('header.nav .nav-r a[href="signup.html"]')); return [c.backgroundColor, c.color]; })) === '["rgb(255, 255, 255)","rgb(10, 10, 11)"]');
           await d.page.hover('header.nav .menu .has-dd');
           ok(`${f}: What We Offer 하위 메뉴가 열린다`, await d.page.evaluate(() => { const e = document.querySelector('header.nav .dd'); return getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; }));
         }

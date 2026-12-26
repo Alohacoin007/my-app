@@ -25,7 +25,7 @@ ok('agent.html: 옛 CODE|PIN 세션 저장값을 만들지 않고 지운다', !/
 ok('agent.html: 세션 토큰은 sessionStorage (탭별) · localStorage 안 씀', /sessionStorage\.setItem\(KEY/.test(js) && !/localStorage/.test(js));
 ok('agent.html: 출금 신청 = 버튼마다 새 키(p_ref) + busy 잠금', /p_ref:\s*ref/.test(js) && /const ref = 'AP-'/.test(js) && /if \(busy\) return;[\s\S]{0,200}const amt/.test(js));
 ok('agent.html: 서버 값을 글자로만 넣는다 (innerHTML 없음 — 이름 등 XSS 차단)', !/innerHTML/.test(js));
-ok('agent.html: 사이트 컨셉 (site.css · Inter) · 보안 문구 주석', /assets\/site\.css\?v=2/.test(agent) && /family=Inter/.test(agent) && /서버 RPC 만/.test(agent));
+ok('agent.html: 사이트 컨셉 (site.css · Inter) · 보안 문구 주석', /assets\/site\.css\?v=\d+/.test(agent) && /family=Inter/.test(agent) && /서버 RPC 만/.test(agent));
 
 // 2026-11-30 사장님 스크린샷: 저장된 이메일/PIN 을 브라우저가 자동완성하면 칸을 하늘색(흰 바탕)으로 칠한다 → 사이트 컨셉 깨짐.
 // login.html 과 같은 방법으로 덮는다: 로그인 칸 = 잉크 바탕·흰 글자 · 출금 칸(종이 구역) = 종이 바탕·잉크 글자.

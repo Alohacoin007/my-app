@@ -47,7 +47,7 @@ const hoverRules = (all.match(/[^{}]*:hover[^{}]*\{[^}]*\}/g) || []);
 const LAYOUT = /(^|[;{\s])(gap|padding[a-z-]*|margin[a-z-]*|width|height|font-size|font-weight|letter-spacing|border[a-z-]*-width|top|left|right|bottom|display)\s*:/;
 const badHover = hoverRules.filter((r) => LAYOUT.test(r.slice(r.indexOf('{'))) && !/\.dd\{display:block\}/.test(r.replace(/\s+/g, '')));
 ok('올림(hover) 효과가 자리를 바꾸지 않는다 — gap·padding·margin·크기 변경 없음 (하위 메뉴 열기 제외)', hoverRules.length >= 4 && badHover.length === 0, badHover.join(' | ').slice(0, 220));
-ok('본문은 밑줄 링크 (btn-lg 없음) · 둥근 버튼은 첫 화면 Open account 하나뿐', !has('btn-lg') && count(/class="link"/g) >= 7 && count(/class="pill"/g) === 1 && /<a class="pill" href="signup\.html">Open account<\/a>/.test(heroSec));
+ok('본문은 밑줄 링크 (btn-lg 없음) · 둥근 버튼은 첫 화면과 메뉴의 Open account 둘뿐', !has('btn-lg') && count(/class="link"/g) >= 6 && count(/class="go"/g) === 1 && count(/class="pill"/g) === 1 && /<a class="pill" href="signup\.html">Open account<\/a>/.test(heroSec));
 
 // ── ① 정적: 기존 것 보존 ──
 ok('앵커 유지: #top · #crypto · #vip · #trust (다른 페이지가 fx.html#vip 로 들어온다)', ['top', 'crypto', 'vip', 'trust'].every((i) => count(new RegExp('id="' + i + '"', 'g')) === 1));
@@ -162,7 +162,7 @@ else (async () => {
     // 실제로 올려 본다: 메뉴 줄의 모든 항목과 첫 화면 버튼들의 자리가 1px 도 안 움직여야 한다
     const spots = () => d.page.evaluate(() => [...document.querySelectorAll('header.nav .logo, header.nav .menu > *, header.nav .nav-r > a, .hero-cta a')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left * 10) / 10, Math.round(b.width * 10) / 10]; }));
     const before = await spots();
-    await d.page.hover('header.nav .nav-r .link'); await d.page.waitForTimeout(350); const navHover = await spots();
+    await d.page.hover('header.nav .nav-r a[href="signup.html"]'); await d.page.waitForTimeout(350); const navHover = await spots();
     await d.page.hover('.hero-cta a'); await d.page.waitForTimeout(350); const ctaHover = await spots();
     await d.page.mouse.move(5, 500); await d.page.waitForTimeout(250);
     const same = (x) => JSON.stringify(x) === JSON.stringify(before);
