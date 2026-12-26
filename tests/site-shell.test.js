@@ -41,6 +41,10 @@ for (const f of PAGES) {
   ok('What We Offer = AI Signal Engine · WebTrade · Managed Fund (Markets 는 위 메뉴에 그대로 · 2026-11-30 사장님 "실제 사이트에 올리자")', JSON.stringify(hrefs) === JSON.stringify(['signals.html', 'login.html?skin=wt', 'fund.html']) && /<nav class="menu"[\s\S]*<a href="markets\.html">Markets<\/a>/.test(ref.nav), JSON.stringify(hrefs)); }
 ok('공용 파일에 페이지 고유 규칙이 섞이지 않았다 (홈 전용 .hero/.panel/.quote 등은 홈에)', !/\.(hero|panel|quote|accounts|cmp|state|letter-card|pillar)[\s{.:,]/.test(css.replace(/\.hero-(sub|cta)/g, '')));
 
+// 가입은 같은 창에서 (2026-12-26 사장님 "새로운 팝업 페이지가 열리는데… 클릭시 다른 페이지로 가는 형태")
+for (const f of [...PAGES, 'fx-risk.html']) { const h = read(f), all = h.match(/<(?:a|button) [^>]*signup\.html[^>]*>/g) || [];
+  ok(`${f}: 가입 링크는 전부 같은 창 (새 창 0)`, all.length >= 1 && all.every((a) => !/target=/.test(a)) && !/window\.open\(['"]signup/.test(h), all.filter((a) => /target=/.test(a)).length + '개가 새 창'); }
+
 // ── 실브라우저 ──
 function findChromium() {
   const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
@@ -80,6 +84,14 @@ else (async () => {
       current: [...document.querySelectorAll('header.nav .menu>a[aria-current="page"]')].map((a) => a.getAttribute('href')), h1: (q('h1') || {}).textContent || '' };
   });
   try {
+    await Promise.all([...PAGES, 'fx-risk.html'].flatMap((f) => [[1440, 900], [390, 844]].map(async ([vw, vh]) => {   // 진짜로 눌러 본다
+      const d = await open(f, vw, vh), pops = []; d.page.context().on('page', (p) => pops.push(p));
+      const at = () => new URL(d.page.url()).pathname.slice(1);
+      const clicked = await d.page.evaluate(() => { const a = [...document.querySelectorAll('a[href="signup.html"],button[onclick*="signup.html"]')].find((e) => e.getBoundingClientRect().width > 0); if (a) a.click(); return !!a; });
+      await d.page.waitForURL(/signup\.html/, { timeout: 5000 }).catch(() => {}); const went = at();
+      if (went === 'signup.html') { await d.page.waitForLoadState('load'); await d.page.evaluate(() => document.querySelector('.hdr-back').click()); await d.page.waitForURL((u) => !/signup\.html/.test(String(u)), { timeout: 5000 }).catch(() => {}); }
+      ok(`${f} @${vw}: Open account 를 누르면 같은 창이 가입 화면으로 · 새 창 0 · ← 는 보던 페이지로`, clicked && pops.length === 0 && went === 'signup.html' && at() === f, JSON.stringify({ clicked, pops: pops.length, went, back: at() }));
+      await d.page.close(); })));
     for (const f of PAGES) {
       for (const [vw, vh] of [[1440, 900], [1920, 1080]]) {
         const d = await open(f, vw, vh), m = await measure(d.page);

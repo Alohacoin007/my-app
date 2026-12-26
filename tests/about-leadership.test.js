@@ -66,7 +66,7 @@ const TEXT = [
 ];
 ok('글 내용 유지: 첫 화면 소개 · 구역 설명 2개 · 원칙 4개 · 마지막 권유 · 위험 안내', TEXT.every(has), TEXT.filter((x) => !has(x)).join(' | ').slice(0, 200));
 ok('원칙 4개의 선 그림 유지 (지구본 · 저울 · 금고 · 겹친 원) — 색은 currentColor', ['Wireframe globe line art', 'Balanced beam line art', 'Vault cube line art', 'Overlapping circles line art'].every((a) => has('aria-label="' + a + '"')) && (html.match(/<div class="pillar">/g) || []).length === 4 && !/stroke="#16191F"/.test(html));
-ok('이니셜 네모(CR/HK) 없음 · 가입 링크는 새 창 1개', !/class="avatar"/.test(html) && (html.match(/href="signup\.html" target="_blank" rel="noopener">Open account<\/a>/g) || []).length >= 2);
+ok('이니셜 네모(CR/HK) 없음 · 가입 링크는 같은 창', !/class="avatar"/.test(html) && (html.match(/href="signup\.html">Open account<\/a>/g) || []).length >= 2);
 ok('나머지 구역은 그대로: 헤드라인 · What we stand for · 계좌 개설', has('<h1>The broker we always wished we had.</h1>') && has('<h2>What we stand for</h2>') && has('href="signup.html"'));
 ok('치환 사고 없음: 같은 문단이 두 번 들어가지 않았다', (html.match(/When we started Alpexa/g) || []).length === 1 && (html.match(/\$5,000 account/g) || []).length === 1);
 

@@ -23,7 +23,7 @@ ok('숫자를 페이지에 박아 두지 않는다 — 서버에서 읽는다 (p
 ok('라벨과 숫자의 짝이 서버 정의와 같다: marked to market = nav(Equity÷units) · realised = nav_trade(잔고÷units)', /h\.nav!=null&&nav!=null\)\{ put\('nav',nav\.toFixed\(4\)\); put\('navLabel','NAV per unit, marked to market/.test(html) && /real=h\?num\(h\.nav_trade\)/.test(html) && /else if\(real!=null\)\{ put\('nav',real\.toFixed\(4\)\); put\('navLabel','NAV per unit, realised/.test(html) &&
   /as nav,\s*\n\s*-- 거래용 NAV = 잔고 \/ units/.test(health) && /\(coalesce\(a\.balance,0\) \+ p\.flt\) \/ f\.total_units, 6\) end as nav/.test(health));
 ok('구조 설명이 엔진 규칙과 같다: 최초 NAV 1.0 · HWM 초과분에만 보수 · 관리보수 없음(엔진에 항목 없음)', /최초 1\.0에서 시작/.test(core) && /v_nav > v_m\.hwm_nav/.test(core) && !/mgmt_fee|management_fee/i.test(core) && /high&#8209;water mark|high-water mark/.test(html) && /Management fee<\/dt><dd>None/.test(html));
-ok('가입 = 로그인(같은 창) · 계좌 개설(새 창) 링크', /href="login\.html\?switch=1"[^>]*>Log in to join</.test(html) && /href="signup\.html" target="_blank" rel="noopener">Open account</.test(html));
+ok('가입 = 로그인(같은 창) · 계좌 개설(같은 창) 링크', /href="login\.html\?switch=1"[^>]*>Log in to join</.test(html) && /href="signup\.html">Open account</.test(html));
 // 메뉴: Account Tiers → Managed Fund (모든 페이지 공용 틀)
 for (const f of ['fx.html', 'about.html', 'ib.html', 'support.html', 'markets.html', 'fund.html']) { const h = rd(f);
   ok(`${f}: What We Offer 3번째 = Managed Fund → fund.html (메뉴 · 모바일 메뉴 2곳) · Account Tiers 항목 없음`, (h.match(/<a href="fund\.html">Managed Fund<small>/g) || []).length === 2 && !/>Account Tiers</.test(h)); }

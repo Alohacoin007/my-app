@@ -32,8 +32,12 @@ const ACCT = [["  acctType: 'self',   // 기본 = Self Trading (2026-12-02 사�
 // 승인된 변경 넷째 (2026-12-05 사장님 "화면 정리 진행해"): 안 쓰이는 레버리지·통화·PIN 질문 제거 · 완료 카드 Sports/Crypto 번호 제거 ·
 // "계좌번호가 있어야 로그인" → 이메일 로그인 · PC 착지 = WebTrade(로그인과 같은 규칙) · +82 예시 제거. [새 글자, 옛 글자] 9쌍 (앞뒤 2줄 문맥 포함).
 const SIMPLE = require('./signup-simple.pairs.json');
-const engS = SIMPLE.reduce((s, p) => s.split(p[0]).join(p[1]), engine(html));
+// 승인된 변경 다섯째 (2026-12-26 사장님 "새로운 팝업 페이지가 열리는데… 클릭시 다른 페이지로 가는 형태"): 가입이 같은 창으로 열리니
+// 첫 단계의 ← 는 보던 페이지로 돌아간다. 화면 이동 한 줄 — 검증 · 계정 생성 0 변경.
+const BACK = "  if (cur === 0 && history.length > 1 && document.referrer && document.referrer.indexOf(location.origin + '/') === 0) { history.back(); return; }   // 같은 창으로 왔으니 보던 페이지로 (2026-12-26)\n";
+const engS = SIMPLE.reduce((s, p) => s.split(p[0]).join(p[1]), engine(html).split(BACK).join(''));
 const eng = engS, engBack = FX_ONLY.reduce((s, p) => s.split(p[0]).join(p[1]), ACCT.reduce((s, p) => s.split(p[0]).join(p[1]), eng.split(REF_NEW).join(REF_OLD)));
+if (before) ok('승인된 ← 한 줄은 정확히 한 곳', engine(html).split(BACK).length === 2);
 if (before) ok('가입 스크립트가 새 디자인 전과 글자 하나까지 같다 (흐름 · 검증 · 계정 생성 — 승인된 추천코드 RPC · FX 고정 · 계좌 고르기 외 0 변경)', SIMPLE.length === 9 && SIMPLE.every((p) => engine(html).split(p[0]).length === 2) && eng.length > 20000 && eng.split(REF_NEW).length === 2 && FX_ONLY.every((p) => eng.split(p[0]).length === 2) && ACCT.every((p) => eng.split(p[0]).length === 2) && engBack === engine(before), eng.length + ' vs ' + engine(before).length + ' · 승인 블록 ' + (eng.split(REF_NEW).length - 1) + '곳');
 else console.log('  ⏭️  옛 파일 대조 생략 (얕은 복제)');
 ok('세션 저장 = sessionStorage (3곳 락스텝 유지) · 스크립트가 쓰는 요소가 전부 있다', /auth:\{storage:_ss,persistSession:true/.test(html.replace(/\s+/g, '')) || /storage:_ss/.test(html) && ['wrap', 'hdrTtl', 'progress', 'body', 'foot', 'csheetBg', 'csheetSearch', 'csheetList', 'toast'].every((id) => new RegExp('id="' + id + '"').test(html)));

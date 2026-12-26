@@ -57,7 +57,7 @@ ok('둥근 형광 버튼 대신 밑줄 링크 (btn-lg 없음)', !has('btn-lg') &
 // ── ① 정적: 기존 것 보존 ──
 ok('앵커 유지: #top · #crypto · #vip · #trust (다른 페이지가 fx.html#vip 로 들어온다)', ['top', 'crypto', 'vip', 'trust'].every((i) => count(new RegExp('id="' + i + '"', 'g')) === 1));
 ok('시장 3면 링크 유지: markets.html?tab=fx · stock · crypto', ['fx', 'stock', 'crypto'].every((t) => has('href="markets.html?tab=' + t + '"')));
-ok('가입 링크는 전부 새 창 (target=_blank rel=noopener) · 6개 이상', count(/href="signup\.html" target="_blank" rel="noopener"/g) >= 6 && count(/href="signup\.html"/g) === count(/href="signup\.html" target="_blank" rel="noopener"/g));
+ok('가입 링크는 전부 같은 창 (새 창 0) · 6개 이상 (2026-12-26 사장님 "클릭시 다른 페이지로 가는 형태")', count(/href="signup\.html">/g) >= 6 && count(/href="signup\.html"/g) === count(/href="signup\.html">/g));
 // 2026-11-27 사장님: "my account 를 클릭하면 새로운 페이지가 뜨는데… 연결된 전체 페이지로 넘어가게" → 같은 창에서 이동 (가입 링크는 종전대로 새 창)
 ok('My Account → login.html?switch=1 · 같은 창에서 이동 (새 창 아님) · 메뉴와 모바일 메뉴 2곳', count(/href="login\.html\?switch=1"[^>]*>My Account</g) === 2 && !/href="login\.html\?switch=1"[^>]*target=/.test(html));
 // 2026-11-27 사장님: What We Offer 3번째 = Account Tiers → Managed Fund(fund.html). 홈의 #vip 구역은 그대로.
