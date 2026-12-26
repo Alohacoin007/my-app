@@ -87,6 +87,8 @@ else (async () => {
     await page.goto('http://localhost:' + server.address().port + '/ib.html', { waitUntil: 'load' });
     return { page, errs };
   };
+  // 정해진 시간 뒤에 재지 않고 끝날 때까지 기다린다 (최대 10초 · 끝내 안 되면 아래 검사가 빨강). 2026-12-26: 3D 가 도는 페이지 + 느린 CI 에서 스크롤 중에 재서 배포가 막혔다
+  const till = (page, fn) => page.waitForFunction(fn, null, { timeout: 10000 }).catch(() => {});
   const ui = (page) => page.evaluate(() => { const g = (i) => document.getElementById(i), vis = (e) => !!e && getComputedStyle(e).display !== 'none';
     return { err: vis(g('apErr')) ? g('apErr').textContent : '', form: vis(g('apForm')), okPanel: vis(g('apOk')), okText: g('apOk').textContent.replace(/\s+/g, ' ').trim(), btn: g('apSend').textContent, disabled: g('apSend').disabled }; });
   try {
@@ -98,25 +100,25 @@ else (async () => {
     ok('PC: 가로 스크롤 0 · 페이지 에러 0 · 제목이 크고 가늘다 (≥ 80px · 300)', lay.overflow <= 0 && a.errs.length === 0 && lay.h1px >= 80 && lay.h1w === 300, JSON.stringify({ o: lay.overflow, e: a.errs, px: lay.h1px, w: lay.h1w }));
     ok('PC: 제원 3칸이 한 줄 · 양식은 설명과 나란히 2칸', lay.specs.length === 3 && lay.specs.every((s) => s.t === lay.specs[0].t) && lay.cols.length === 2 && lay.cols[0].t === lay.cols[1].t && lay.cols[1].l > lay.cols[0].r, JSON.stringify({ specs: lay.specs, cols: lay.cols }));
     ok('PC: 입력칸은 밑줄만 (위 테두리 0 · 아래 1px) · 봇 덫은 화면 밖', lay.inputBorder === '0px/1px' && lay.hpHidden, JSON.stringify({ b: lay.inputBorder, hp: lay.hpHidden }));
-    await a.page.click('#apOpen'); await a.page.waitForTimeout(700);
+    await a.page.click('#apOpen'); await till(a.page, () => document.activeElement.id === 'apName' && Math.abs(document.getElementById('apply').getBoundingClientRect().top) <= 40);
     const jump = await a.page.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, top: Math.round(document.getElementById('apply').getBoundingClientRect().top) }));
     ok('"Become a partner" 를 누르면 양식 구역으로 가고 이름 칸에 커서', jump.focus === 'apName' && Math.abs(jump.top) <= 40, JSON.stringify(jump));
     await a.page.click('#apSend'); let u = await ui(a.page);
     ok('이름이 비면: "Please enter your name." · 전송 안 함', u.err === 'Please enter your name.' && A.posts.length === 0, JSON.stringify(u));
     await a.page.fill('#apName', '  Jane Doe  '); await a.page.fill('#apMail', 'not-an-email'); await a.page.click('#apSend'); u = await ui(a.page);
     ok('이메일이 틀리면: "Please enter a valid email." · 전송 안 함', u.err === 'Please enter a valid email.' && A.posts.length === 0, JSON.stringify(u));
-    await a.page.fill('#apMail', ' jane@example.com '); await a.page.fill('#apNotes', '  40 clients in Seoul  '); await a.page.click('#apSend'); await a.page.waitForTimeout(400); u = await ui(a.page);
+    await a.page.fill('#apMail', ' jane@example.com '); await a.page.fill('#apNotes', '  40 clients in Seoul  '); await a.page.click('#apSend'); await till(a.page, () => getComputedStyle(document.getElementById('apOk')).display !== 'none'); u = await ui(a.page);
     const body = A.posts[0] ? JSON.parse(A.posts[0].body || '{}') : {};
     ok('올바르면: broker-apply 로 POST 1회 — 앞뒤 공백을 뗀 name · email · notes + 빈 company', A.posts.length === 1 && A.posts[0].method === 'POST' && JSON.stringify(body) === JSON.stringify({ name: 'Jane Doe', email: 'jane@example.com', notes: '40 clients in Seoul', company: '' }), JSON.stringify(A.posts));
     ok('성공하면: 양식이 사라지고 "Application received" 안내가 보인다', !u.form && u.okPanel && /^✓ Application received Thanks — our partnership team will contact you ?at your email within one business day\.$/.test(u.okText), JSON.stringify(u));
     await a.page.close();
 
     const B = { mode: 'fail', posts: [] }, b = await open(1440, 900, false, B);
-    await b.page.fill('#apName', 'Jane'); await b.page.fill('#apMail', 'j@e.co'); await b.page.click('#apSend'); await b.page.waitForTimeout(400); u = await ui(b.page);
+    await b.page.fill('#apName', 'Jane'); await b.page.fill('#apMail', 'j@e.co'); await b.page.click('#apSend'); await till(b.page, () => getComputedStyle(document.getElementById('apErr')).display !== 'none'); u = await ui(b.page);
     ok('서버 오류면: "Something went wrong — please try again." · 버튼이 다시 눌린다 · 양식 유지', u.err === 'Something went wrong — please try again.' && !u.disabled && u.btn === 'Submit application' && u.form && !u.okPanel, JSON.stringify(u));
     await b.page.close();
     const C = { mode: 'net', posts: [] }, c = await open(1440, 900, false, C);
-    await c.page.fill('#apName', 'Jane'); await c.page.fill('#apMail', 'j@e.co'); await c.page.click('#apSend'); await c.page.waitForTimeout(400); u = await ui(c.page);
+    await c.page.fill('#apName', 'Jane'); await c.page.fill('#apMail', 'j@e.co'); await c.page.click('#apSend'); await till(c.page, () => getComputedStyle(document.getElementById('apErr')).display !== 'none'); u = await ui(c.page);
     ok('통신 오류면: "Network error — please try again." · 버튼이 다시 눌린다', u.err === 'Network error — please try again.' && !u.disabled && u.btn === 'Submit application', JSON.stringify(u));
     await c.page.close();
 
@@ -136,7 +138,7 @@ else (async () => {
     await toVid(d.page); let played = true; try { await d.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.4; }, null, { timeout: 12000 }); } catch (e) { played = false; }
     let v1 = await V(d.page);
     ok('PC: 화면에 들어오면 가로 영상(ib-portal.mp4 또는 .webm)을 받아 **실제로 재생된다** · 16:9', played && /^assets\/video\/ib-portal\.(mp4|webm)\?v=\d+$/.test(v1.src) && v1.err === 0 && Math.abs(v1.box[0] / v1.box[1] - 16 / 9) < 0.02 && d.page.vids.length >= 1 && d.page.vids.every((x) => /^ib-portal\.(mp4|webm)/.test(x)), JSON.stringify([played, v1, d.page.vids.slice(0, 3)]));
-    await d.page.evaluate(() => window.scrollTo(0, 0)); await d.page.waitForTimeout(600); const v2 = await V(d.page);
+    await d.page.evaluate(() => window.scrollTo(0, 0)); await till(d.page, () => scrollY === 0 && document.getElementById('pvVid').paused); const v2 = await V(d.page);
     ok('PC: 화면에서 벗어나면 멈춘다 · 페이지 에러 0 · 가로 스크롤 0', v2.paused && d.errs.length === 0 && (await d.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, JSON.stringify([v2.paused, d.errs]));
     await d.page.close();
     const ph = await open(390, 844, true); await toVid(ph.page); let playedM = true; try { await ph.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.4; }, null, { timeout: 12000 }); } catch (e) { playedM = false; }
@@ -145,7 +147,7 @@ else (async () => {
     await ph.page.close();
     const q = await open(1440, 900, false, null, true); await toVid(q.page); await q.page.waitForTimeout(900); const c0 = await V(q.page);
     await q.page.click('#pvBtn'); let playedC = true; try { await q.page.waitForFunction(() => { const v = document.getElementById('pvVid'); return !v.paused && v.currentTime > 0.3; }, null, { timeout: 12000 }); } catch (e) { playedC = false; } const c1 = await V(q.page);
-    await q.page.click('#pvBtn'); await q.page.waitForTimeout(200); const c2 = await V(q.page);
+    await q.page.click('#pvBtn'); await till(q.page, () => document.getElementById('pvVid').paused); const c2 = await V(q.page);
     ok('움직임 줄이기 설정: 자동 재생 안 함(요청 0 · 멈춘 그림) · Play 를 누르면 재생 → Pause 를 누르면 멈춤', c0.src === '' && c0.btn === 'Play' && playedC && c1.btn === 'Pause' && c2.paused && c2.btn === 'Play' && q.errs.length === 0, JSON.stringify([c0, playedC, c1.btn, c2.paused, c2.btn]));
     await q.page.close();
 
@@ -165,11 +167,11 @@ else (async () => {
     for (const mob of [false, true]) { const n = mob ? '휴대폰' : 'PC', t = mob ? await open(390, 844, true, null, false, false, true) : await open(1440, 900, false); await live(t.page);
       if (mob) { await t.page.evaluate(() => document.getElementById('ibStage').scrollIntoView({ block: 'center' })); await t.page.waitForTimeout(150); }
       const poke = (x, y) => mob ? t.page.touchscreen.tap(x, y) : t.page.mouse.click(x, y), i0 = await I(t.page), box = await t.page.evaluate(() => { const b = document.getElementById('ibStage').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
-      await poke(box[0] + box[2] * 0.94, box[1] + box[3] * 0.12); const i1 = await I(t.page);                                // 빈 곳
-      let i2 = i1; for (let k = 0; k < 4 && i2.trades === 0; k++) { const s = await t.page.evaluate((k) => IbPeople.spot([1, 6, 3, 4][k]), k); await poke(s[0], s[1]); await t.page.waitForTimeout(120); i2 = await I(t.page); }
+      await poke(box[0] + box[2] * 0.94, box[1] + box[3] * 0.12); await t.page.waitForTimeout(150); const i1 = await I(t.page);                                // 빈 곳
+      let i2 = i1; for (let k = 0; k < 4 && i2.trades === 0; k++) { const s = await t.page.evaluate((k) => IbPeople.spot([1, 6, 3, 4][k]), k); await poke(s[0], s[1]); await t.page.waitForFunction(() => IbPeople.trades > 0, null, { timeout: 1500 }).catch(() => {}); i2 = await I(t.page); }
       const plus = await t.page.waitForFunction(() => +document.getElementById('ibPlus').style.opacity > 0.5, null, { timeout: 10000 }).then(() => true, () => false);
       ok(`3D(${n}) 누르기: 빈 곳은 아무 일 없음 · 사람을 누르면 거래 1번 → "+$5" 가 뜬다 · 안내 글은 처음에 보이고 누르면 사라진다 · 에러 0`, i0.trades === 0 && i0.hint === '1' && i1.trades === 0 && i2.trades === 1 && plus && i2.hint === '0' && t.errs.length === 0, JSON.stringify([i0, i1, i2, plus, t.errs]));
-      if (!mob) { const y = box[1] + box[3] * 0.5, x = box[0] + box[2] * 0.4, r0 = await I(t.page); await t.page.mouse.move(x, y); await t.page.mouse.down(); await t.page.mouse.move(x + 160, y, { steps: 8 }); await t.page.mouse.up(); const r1 = await I(t.page);
+      if (!mob) { const y = box[1] + box[3] * 0.5, x = box[0] + box[2] * 0.4, r0 = await I(t.page); await t.page.mouse.move(x, y); await t.page.mouse.down(); await t.page.mouse.move(x + 160, y, { steps: 8 }); await t.page.mouse.up(); await t.page.waitForFunction((v) => IbPeople.turn - v > 0.6, r0.turn, { timeout: 5000 }).catch(() => {}); const r1 = await I(t.page);
         ok('3D(PC) 옆으로 밀면 돌아간다 · 미는 것은 거래로 치지 않는다', r1.turn - r0.turn > 0.6 && r1.trades === r0.trades, JSON.stringify([r0, r1])); }
       else { const y0 = await t.page.evaluate(() => scrollY), c = await t.page.context().newCDPSession(t.page), X = box[0] + box[2] / 2, Y = box[1] + box[3] * 0.7, touch = (type, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: X, y }] });
         await touch('touchStart', Y); for (let i = 1; i <= 10; i++) { await touch('touchMove', Y - i * 20); await t.page.waitForTimeout(16); } await touch('touchEnd');
@@ -178,7 +180,7 @@ else (async () => {
       await t.page.close(); }
     const cp = await open(1440, 900, false, null, true); await live(cp.page); await cp.page.waitForTimeout(300); const s0 = await G(cp.page); await cp.page.waitForTimeout(500); const s1 = await G(cp.page);
     ok('3D · 움직임 줄이기 설정: 정지 그림 한 장 (계속 그리지 않는다)', !!s1 && s1.live && s1.frames === s0.frames && await cp.page.evaluate(() => document.getElementById('ibHint').style.opacity === '0'), JSON.stringify([s0, s1])); await cp.page.close();
-    const np = await open(1440, 900, false, null, false, true); await np.page.waitForTimeout(500); const n1 = await G(np.page);
+    const np = await open(1440, 900, false, null, false, true); await np.page.waitForTimeout(500); await till(np.page, () => document.querySelector('#ibStage img').naturalWidth > 0); const n1 = await G(np.page);
     ok('3D 가 안 되는 기기: 포스터 그림이 남는다 · 3D 파일을 받지 않는다 · 에러 0', !!n1 && !n1.live && n1.poster && !np.page.got.some((u) => /three-lite|ib-people\.js/.test(u)) && np.errs.length === 0, JSON.stringify([n1, np.errs])); await np.page.close();
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 220)); }
   await browser.close(); server.close(); done();
