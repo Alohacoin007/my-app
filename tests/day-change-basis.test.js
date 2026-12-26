@@ -25,6 +25,7 @@ if (prevOf && fold) {
   ok('봉이 모자라거나 비면 값을 지어내지 않는다', prevOf([], true) === null && prevOf([STOCK[0]], false) === null && prevOf([D(23, 1, 1, 1, NaN), STOCK[2]], false) === null);
   for (const [n, rows, fx] of [['주식', STOCK, false], ['FX 월요일', MON, true], ['FX 일요일', SUN, true]]) ok(`앱 = 로그인 화면 (${n})`, prevOf(rows, fx) === fold(rows, fx).prev, prevOf(rows, fx) + ' vs ' + fold(rows, fx).prev);
 }
+ok('홈 첫 화면의 일봉 함수 = 로그인 화면과 글자 하나까지 같다', grab(fs.readFileSync(path.join(REPO, 'fx.html'), 'utf8'), 'fold').replace(/\s+/g, ' ') === grab(login, 'fold').replace(/\s+/g, ' '));
 ok('앱에 당일 시가 기준이 남아 있지 않다', !/dayOpen/i.test(app));
 ok('앱의 변동 % 두 곳(종목 화면 · 종목 고르기)이 모두 전일 종가를 읽는다', (app.match(/\(S\.prevClose\[sym\]\|\|\{\}\)\.v/g) || []).length === 2);
 // 받아 오는 길: 주식은 로그인 화면과 같은 서버 일봉 → 안 되면 앱의 기존 출처

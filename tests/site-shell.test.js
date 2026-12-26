@@ -32,7 +32,7 @@ for (const f of PAGES) {
   ok(`${f}: 공용 스타일을 같은 버전으로 불러온다 (site.css?v=${ver(home)})`, !!ver(h) && ver(h) === ver(home), 'v=' + ver(h));
   for (const k of Object.keys(block)) ok(`${f}: ${k} 가 홈과 글자 하나까지 같다`, norm(block[k](h)) === ref[k], norm(block[k](h)).slice(0, 80));
   ok(`${f}: 옛 틀이 남아 있지 않다 (검정 바 헤더 · 알약 버튼 · 네모 A 표식 · 옛 글꼴)`, !/class="(cmenu|acctpill|mark)"|<header class="site"|<footer class="site"|Space\+Grotesk|Source\+Serif|Roboto\+Mono/.test(h));
-  ok(`${f}: 글꼴 = Inter(가는 굵기 포함) · 제목 h1 은 하나`, /family=Inter:opsz,wght@14\.\.32,300\.\.700/.test(h) && (h.match(/<h1[\s>]/g) || []).length === 1);
+  ok(`${f}: 글꼴 = Inter(가는 굵기 포함) · 제목 h1 은 하나`, /family=Inter:opsz,wght@14\.\.32,[23]00\.\.700/.test(h) && (h.match(/<h1[\s>]/g) || []).length === 1);
   const hover = ((h + css).match(/[^{}]*:hover[^{}]*\{[^}]*\}/g) || []).filter((r) => LAYOUT.test(r.slice(r.indexOf('{'))) && !/\.dd\{display:block\}/.test(r.replace(/\s+/g, '')));
   ok(`${f}: 올림(hover) 효과가 자리를 바꾸지 않는다`, hover.length === 0, hover.join(' | ').slice(0, 200));
 }

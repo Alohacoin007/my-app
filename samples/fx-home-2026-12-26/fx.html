@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>
+  /* Always open the landing at the TOP (header) — even via the browser Back arrow,
+     bfcache restore, or refresh. Stops the page from restoring the old footer scroll. */
+  try{ if('scrollRestoration' in history) history.scrollRestoration='manual'; }catch(e){}
+  window.addEventListener('pageshow', function(){ try{ window.scrollTo(0,0); }catch(e){} });
+</script>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alpexa-FX</title>
+<meta name="description" content="Alpexa-FX — FX, stocks and crypto on one account. Spreads from 0.0 pips, leverage up to 500:1, accounts from $5,000.">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=2">
+<style>
+  /* 홈 고유 모양만 (2026-11-27 홈 v3). 메뉴·푸터·링크·제원 줄 등 공용은 assets/site.css — 계약: tests/fx-home.test.js · tests/site-shell.test.js */
+  /* 첫 화면 — 화면 전체 · 실제 터미널 차트 */
+  .hero{position:relative;height:100vh;min-height:720px;background:var(--ink);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+  .hero img.art{position:absolute;top:0;right:0;width:82%;height:100%;object-fit:cover;object-position:right center;opacity:0;transition:opacity .6s ease}   /* 캡처는 대기용이 아니다 — 시세를 못 받았을 때만 보인다 */
+  /* 라이브 차트 — 실제 시세가 들어올 때만 캡처 이미지 위로 나타난다 (못 받으면 캡처가 그대로 남는다) */
+  .hero canvas.chart{position:absolute;top:0;right:0;width:82%;height:100%;opacity:0;transition:opacity .6s ease}
+  .hero.has-chart canvas.chart{opacity:1}
+  .hero.no-feed img.art{opacity:1}
+  .hero.instant canvas.chart{transition:none}   /* 새로고침: 방금 본 실제 봉으로 바로 — 서서히 나타나지 않는다 */
+  @media (prefers-reduced-motion:reduce){.hero img.art,.hero canvas.chart,.shot-label,#heroSpread,#heroSpreadL{transition:none}}
+  .shade{position:absolute;inset:0;background:linear-gradient(90deg,#0a0a0b 0%,#0a0a0b 30%,rgba(10,10,11,.93) 44%,rgba(10,10,11,.3) 63%,rgba(10,10,11,0) 80%),linear-gradient(0deg,#0a0a0b 0%,rgba(10,10,11,.92) 17%,rgba(10,10,11,0) 40%),linear-gradient(180deg,rgba(10,10,11,.94) 0%,rgba(10,10,11,.6) 9%,rgba(10,10,11,0) 17%)}
+  .shot-label{position:absolute;right:calc(var(--gut) + 64px);top:104px;font-size:13px;color:#d0d0d4;display:flex;align-items:center;gap:9px;opacity:0;transition:opacity .4s ease}
+  .hero.has-chart .shot-label,.hero.no-feed .shot-label{opacity:1}
+  /* 스프레드 칸: 실제 값인지 원래 글인지 정해지기 전에는 보이지 않는다 ("0.0" 이 먼저 보였다가 바뀌지 않게). 자리는 그대로라 밀림 없음 */
+  #heroSpread,#heroSpreadL{transition:opacity .3s ease}
+  .hero:not(.spr-ready) #heroSpread,.hero:not(.spr-ready) #heroSpreadL{opacity:0}
+  .shot-label::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .hero-copy{position:relative;padding:0 var(--gut) 56px}
+  .hero h1{font-size:clamp(46px,8.2vw,124px)}
+
+  /* 시장 3면 — 상자 없이 가장자리까지 */
+  .lineup{background:var(--paper);color:var(--ink);padding:120px 0 0}
+  .panels{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+  .panel{position:relative;height:660px;background:var(--ink);color:#fff;padding:36px 36px 40px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+  .panel:first-child{padding-left:var(--gut)}
+  .panel:nth-child(2){background:#18181b}
+  .panel:nth-child(3){background:#222226}
+  .panel-art{position:absolute;right:4%;top:9%;width:62%;height:auto;opacity:.5;transition:opacity .25s ease,transform .25s ease}
+  .panel:hover .panel-art{opacity:.85;transform:translateY(-6px)}
+  @media (prefers-reduced-motion:reduce){.panel-art{transition:none}.panel:hover .panel-art{transform:none}}
+  .panel h3{font-size:clamp(40px,4.4vw,66px);letter-spacing:-.03em;line-height:1}
+  .panel p{margin:16px 0 26px;max-width:21em;color:var(--soft);font-size:17px;line-height:1.45}
+  .panel .link{align-self:flex-start}
+
+  /* CEO 의 한 문장 — 화면 전체 */
+  .quote{background:var(--ink);padding:170px var(--gut) 150px}
+  .quote figure{margin:0}
+  .quote blockquote{margin:0}
+  .quote blockquote p{font-size:clamp(32px,5.4vw,84px);font-weight:300;line-height:1.06;letter-spacing:-.03em;max-width:15em;text-wrap:balance}
+  .quote figcaption{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-top:64px;padding-top:26px;border-top:1px solid var(--line)}
+  .quote figcaption b{display:block;font-weight:500;font-size:19px}
+  .quote figcaption span{font-size:15px;color:var(--mute)}
+
+  /* 계좌 비교 — 가는 선만 */
+  .accounts{background:var(--paper);color:var(--ink);padding:150px var(--gut) 140px;scroll-margin-top:0}
+  .accounts h2{margin-bottom:64px}
+  .cmp{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink)}
+  .col{padding:30px 40px 0 0;border-right:1px solid var(--line-l);display:flex;flex-direction:column}
+  .col + .col{padding-left:40px}
+  .col:last-child{border-right:0;padding-right:0}
+  .col h3{font-weight:400;font-size:30px;letter-spacing:-.02em}
+  .col .from{margin:34px 0 4px;font-weight:300;font-size:clamp(40px,4.6vw,64px);letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+  .col .from-l{font-size:14px;color:var(--mute-d)}
+  .col dl{margin:36px 0 34px}
+  .col dl div{display:flex;justify-content:space-between;gap:20px;padding:15px 0;border-top:1px solid var(--line-l);font-size:16px}
+  .col dl div:last-child{border-bottom:1px solid var(--line-l)}
+  .col dt{color:var(--mute-d)} .col dd{margin:0;font-weight:500;text-align:right}
+  .col .link{align-self:flex-start;margin-top:auto}
+
+  /* 한 문장 — 화면 전체 */
+  .state{background:var(--ink);padding:190px var(--gut) 180px}
+  .state h2{max-width:11em;font-size:clamp(40px,7vw,108px);line-height:1}
+  .state .rc-sub{margin:44px 0 0;max-width:30em;color:#e4e4e7;font-size:20px}
+  .state .rc-fn{margin:16px 0 0;max-width:38em;color:var(--mute);font-size:15px;line-height:1.6}
+
+  @media (max-width:820px){
+    .hero{min-height:680px}.hero img.art,.hero canvas.chart{width:100%;height:39%;top:20px}
+    .shade{background:linear-gradient(0deg,#0a0a0b 0%,#0a0a0b 57%,rgba(10,10,11,0) 70%),linear-gradient(180deg,rgba(10,10,11,.85) 0%,rgba(10,10,11,0) 12%)}
+    .shot-label{top:66px;left:var(--gut);right:auto;font-size:11.5px}
+    .hero-copy{padding-bottom:34px}
+    .lineup{padding-top:72px}
+    .panels{grid-template-columns:1fr}.panel,.panel:first-child{height:440px;padding:28px var(--gut) 32px}
+    .quote{padding:92px var(--gut) 84px}.quote figcaption{margin-top:40px}
+    .accounts{padding:84px var(--gut) 80px}.accounts h2{margin-bottom:36px}
+    .cmp{grid-template-columns:1fr;border-top:0}.col,.col + .col{padding:28px 0 44px;border-right:0;border-top:1px solid var(--ink)}
+    .state{padding:96px var(--gut) 92px}.state .rc-sub{font-size:18px;margin-top:28px}
+  }
+  /* Meet Alpi (2026-11-30 사장님 "메인페이지 알피 홍보 기능 넣어줘") — 엔진 연결 전: 로봇은 방별 옷만 바뀌는 데모, 신호·성적 숫자 0. 계약 tests/fx-home.test.js */
+  .alpi-new{display:inline-flex;align-items:center;gap:10px;margin-bottom:22px;font-size:15px;color:#fff;opacity:.92}
+  .alpi-new b{font-weight:600;color:var(--ink);background:var(--accent);border-radius:99px;padding:3px 10px;font-size:12.5px}
+  .alpi-new span{border-bottom:1px solid currentColor}
+  .alpi-new::after{content:"\2192";transition:transform .18s ease}
+  .alpi-new:hover::after{transform:translateX(5px)}
+  .alpi{background:var(--ink);border-top:1px solid var(--line);padding:130px var(--gut);display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center}
+  .alpi .eyebrow{display:block;margin-bottom:22px;font-size:15px;color:var(--soft)}
+  .alpi h2{max-width:11em}
+  .alpi .hero-sub{max-width:31em}
+  .alpi-rooms{display:grid;grid-template-columns:repeat(3,1fr);margin-top:44px;border-top:1px solid var(--line)}
+  .alpi-rooms div{padding:20px 20px 0 0}
+  .alpi-rooms div + div{padding-left:20px;border-left:1px solid var(--line)}
+  .alpi-rooms b{display:block;font-size:20px;font-weight:500}
+  .alpi-rooms span{display:block;margin-top:4px;font-size:14px;color:var(--mute)}
+  .alpi-go{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-top:40px}
+  .alpi-go small{font-size:14px;color:var(--mute)}
+  .alpi-bot{display:flex;flex-direction:column;align-items:center}
+  .alpi-bot svg{width:min(330px,70vw);height:auto}
+  .alpi.on .alpi-bot svg{animation:alpiFloat 4s ease-in-out infinite}
+  .alpi-bot .eye{transform-box:fill-box;transform-origin:center}
+  .alpi.on .alpi-bot .eye{animation:alpiBlink 5s infinite}
+  .alpi-bot .outfit{transform-box:view-box;transform-origin:120px 150px}
+  .alpi-bot .outfit.pop{animation:alpiPop .45s cubic-bezier(.3,1.6,.5,1)}
+  .alpi-bot p{margin-top:14px;font-size:13px;color:var(--mute)}
+  @keyframes alpiFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes alpiBlink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+  @keyframes alpiPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.alpi.on .alpi-bot svg,.alpi.on .alpi-bot .eye,.alpi-bot .outfit.pop,.alpi-new::after{animation:none;transition:none}}
+  @media (max-width:820px){
+    .alpi{grid-template-columns:1fr;gap:36px;padding:76px var(--gut)}.alpi-bot{order:-1}.alpi-bot svg{width:min(220px,56vw)}
+    .alpi-rooms{grid-template-columns:1fr}.alpi-rooms div,.alpi-rooms div + div{padding:16px 0;border-left:0;border-bottom:1px solid var(--line)}
+  }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="/">Alpexa-FX</a>
+    <nav class="menu" aria-label="Main">
+      <div class="has-dd">
+        <button class="dd-t" type="button" aria-haspopup="true" aria-expanded="false">What We Offer</button>
+        <div class="dd">
+          <a href="signals.html">AI Signal Engine<small>Alpi the robot &middot; every call on the record</small></a>
+          <a href="login.html?skin=wt">WebTrade Terminal<small>Pro desktop trading</small></a>
+          <a href="fund.html">Managed Fund<small>Alpha &middot; traded by our desk</small></a>
+        </div>
+      </div>
+      <a href="markets.html">Markets</a>
+      <a href="ib.html">IB</a>
+      <a href="about.html">About</a>
+      <a href="support.html">Support</a>
+    </nav>
+    <div class="nav-r">
+      <a href="login.html?switch=1">My Account</a>
+      <a class="link" href="signup.html">Open account</a>
+      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sheet"></button>
+    </div>
+  </header>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="sheet-top"><a class="logo" href="/">Alpexa-FX</a><button class="sheet-x" type="button" aria-label="Close menu"></button></div>
+    <nav aria-label="Mobile">
+      <a href="signals.html">AI Signal Engine<small>Alpi the robot &middot; every call on the record</small></a>
+      <a href="login.html?skin=wt">WebTrade Terminal<small>Pro desktop trading</small></a>
+      <a href="fund.html">Managed Fund<small>Alpha &middot; traded by our desk</small></a>
+      <a href="markets.html">Markets<small>FX · Metals · Indices · Stocks · Crypto</small></a>
+      <a href="ib.html">IB</a>
+      <a href="about.html">About</a>
+      <a href="support.html">Support</a>
+    </nav>
+    <div class="sheet-cta">
+      <a class="link" href="login.html?switch=1">My Account</a>
+      <a class="link" href="signup.html">Open account</a>
+    </div>
+  </div>
+
+  <section class="hero" id="top">
+    <!-- 실제 Alpexa WebTrade 화면 캡처(2026-11-27, EUR/USD H1). **대기용이 아니다** — 시세를 못 받았을 때만 스크립트가 불러와 보여 준다
+         (처음부터 그려 두면 새로고침 때 "다른 차트가 먼저 보였다가 바뀐다" — 결함-로그 2026-11-27). 정지 이미지라 "Live" 라고 쓰지 않는다. tests/fx-home.test.js -->
+    <img class="art" data-src="assets/img/home-hero-chart.jpg" data-srcset="assets/img/home-hero-chart-1000.jpg 1000w, assets/img/home-hero-chart.jpg 2000w" sizes="(max-width:820px) 100vw, 82vw" width="2000" height="897" alt="EUR/USD one-hour candlestick chart on the Alpexa WebTrade terminal">
+    <noscript><img class="art" style="opacity:1" src="assets/img/home-hero-chart.jpg" width="2000" height="897" alt="EUR/USD one-hour candlestick chart on the Alpexa WebTrade terminal"><style>.shot-label,#heroSpread,#heroSpreadL{opacity:1!important}</style></noscript>
+    <canvas class="chart" id="heroChart" aria-hidden="true"></canvas>
+    <div class="shade"></div>
+    <div class="shot-label" id="heroLabel">EUR/USD · H1 · Alpexa WebTrade</div>
+    <div class="hero-copy">
+      <a class="alpi-new" href="signals.html"><b>New</b><span>Meet Alpi, our AI signal robot</span></a>
+      <h1>Tight spreads.<br>Nothing hidden.</h1>
+      <p class="hero-sub">You see the same price our engine sees. FX, stocks and crypto on one account, filled at the market.</p>
+      <div class="hero-cta">
+        <a class="link" href="signup.html">Open account</a>
+      </div>
+    </div>
+    <div class="specs">
+      <div class="spec"><b id="heroSpread">0.0<i>pips</i></b><span id="heroSpreadL">Spreads from</span></div>
+      <div class="spec"><b>500:1</b><span>Leverage up to</span></div>
+      <div class="spec"><b>$5,000</b><span>Minimum deposit</span></div>
+      <div class="spec"><b>3<i>asset classes</i></b><span>One account, one platform</span></div>
+    </div>
+  </section>
+
+  <!-- Markets (multi-asset) -->
+  <section class="lineup" id="crypto">
+    <div class="sec-head"><h2>Trade the world&rsquo;s markets</h2><p>Three asset classes, priced live and held in a single account. Choose where to start.</p></div>
+    <div class="panels">
+      <a class="panel" href="markets.html?tab=fx">
+        <svg class="panel-art" viewBox="0 0 240 180" role="img" aria-label="Isometric coin stack line art">
+        <g fill="none" stroke="#fff" stroke-width="1.1">
+        <ellipse cx="120" cy="132" rx="55" ry="26"/>
+        <ellipse cx="120" cy="112" rx="55" ry="26"/>
+        <ellipse cx="120" cy="92" rx="55" ry="26"/>
+        <ellipse cx="120" cy="72" rx="55" ry="26"/>
+        <line x1="65" y1="72" x2="65" y2="132"/><line x1="175" y1="72" x2="175" y2="132"/>
+        <ellipse cx="120" cy="72" rx="34" ry="15.5"/>
+        </g>
+        </svg>
+        <h3>Forex</h3>
+        <p>Majors, minors and exotics — deep ECN liquidity aggregated from 80 tier&#8209;1 banks, spreads from 0.0 pips.</p>
+        <span class="link">Explore FX</span>
+      </a>
+      <a class="panel" href="markets.html?tab=stock">
+        <svg class="panel-art" viewBox="0 0 240 180" role="img" aria-label="Isometric rising bars line art">
+        <g fill="none" stroke="#fff" stroke-width="1.1">
+        <path d="M50 130 L76 145 L50 160 L24 145 Z"/><path d="M50 85 L76 100 L50 115 L24 100 Z"/>
+        <line x1="50" y1="130" x2="50" y2="85"/><line x1="76" y1="145" x2="76" y2="100"/>
+        <line x1="50" y1="160" x2="50" y2="115"/><line x1="24" y1="145" x2="24" y2="100"/>
+        <path d="M120 118 L146 133 L120 148 L94 133 Z"/><path d="M120 43 L146 58 L120 73 L94 58 Z"/>
+        <line x1="120" y1="118" x2="120" y2="43"/><line x1="146" y1="133" x2="146" y2="58"/>
+        <line x1="120" y1="148" x2="120" y2="73"/><line x1="94" y1="133" x2="94" y2="58"/>
+        <path d="M190 106 L216 121 L190 136 L164 121 Z"/><path d="M190 11 L216 26 L190 41 L164 26 Z"/>
+        <line x1="190" y1="106" x2="190" y2="11"/><line x1="216" y1="121" x2="216" y2="26"/>
+        <line x1="190" y1="136" x2="190" y2="41"/><line x1="164" y1="121" x2="164" y2="26"/>
+        </g>
+        </svg>
+        <h3>Stocks</h3>
+        <p>US blue chips and high&#8209;momentum names, priced live — trade the moves that make the headlines.</p>
+        <span class="link">Explore stocks</span>
+      </a>
+      <a class="panel" href="markets.html?tab=crypto">
+        <svg class="panel-art" viewBox="0 0 240 180" role="img" aria-label="Isometric cube cluster line art">
+        <g fill="none" stroke="#fff" stroke-width="1.1">
+        <path d="M120 100 L168 128 L120 156 L72 128 Z"/><path d="M120 44 L168 72 L120 100 L72 72 Z"/>
+        <line x1="120" y1="100" x2="120" y2="44"/><line x1="168" y1="128" x2="168" y2="72"/>
+        <line x1="120" y1="156" x2="120" y2="100"/><line x1="72" y1="128" x2="72" y2="72"/>
+        <path d="M144 46 L168 60 L144 74 L120 60 Z"/><path d="M144 18 L168 32 L144 46 L120 32 Z"/>
+        <line x1="144" y1="46" x2="144" y2="18"/><line x1="168" y1="60" x2="168" y2="32"/>
+        <line x1="144" y1="74" x2="144" y2="46"/><line x1="120" y1="60" x2="120" y2="32"/>
+        </g>
+        </svg>
+        <h3>Crypto</h3>
+        <p>Bitcoin, Ethereum and the majors — 24/7, on the same account and the same platform as FX.</p>
+        <span class="link">Explore crypto</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Meet Alpi — AI Signal Engine 홍보 (엔진 연결 전: 옷만 바뀌는 데모 · 숫자 0) -->
+  <section class="alpi" id="alpi">
+    <div>
+      <span class="eyebrow">New &middot; AI Signal Engine</span>
+      <h2>Meet Alpi. Our robot watches the market for you.</h2>
+      <p class="hero-sub">Every day Alpi looks at stocks, crypto and forex and says one thing for each: Buy, Sell or Wait. It writes every call down before the price moves &mdash; wrong calls included.</p>
+      <div class="alpi-rooms">
+        <div><b>Stocks</b><span>NVIDIA &middot; SpaceX &middot; Anthropic</span></div>
+        <div><b>Crypto</b><span>Bitcoin &middot; Ethereum &middot; Solana</span></div>
+        <div><b>Forex</b><span>Euro &middot; Yen &middot; Gold</span></div>
+      </div>
+      <div class="alpi-go"><a class="link" href="signals.html">Meet Alpi</a><small>Calls are live &mdash; see what Alpi says today. Not financial advice.</small></div>
+    </div>
+    <div class="alpi-bot" aria-hidden="true">
+      <svg viewBox="0 0 250 280"><defs>
+      <g id="hAlpiBody">
+        <line x1="120" y1="20" x2="120" y2="52" stroke="#6d6d72" stroke-width="5" stroke-linecap="round"/>
+        <rect x="40" y="50" width="160" height="118" rx="44" fill="#f3f2ef"/>
+        <rect x="60" y="72" width="120" height="76" rx="30" fill="#0a0a0b"/>
+        <ellipse class="eye" cx="96" cy="108" rx="10" ry="13" fill="#CDF138"/>
+        <ellipse class="eye" cx="144" cy="108" rx="10" ry="13" fill="#CDF138"/>
+        <path d="M106 130 Q120 139 134 130" stroke="#CDF138" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <rect x="106" y="166" width="28" height="12" rx="4" fill="#6d6d72"/>
+        <rect x="56" y="176" width="128" height="92" rx="34" fill="#f3f2ef"/>
+        <circle cx="120" cy="222" r="27" fill="#0a0a0b"/>
+        <rect x="30" y="188" width="22" height="62" rx="11" fill="#6d6d72"/>
+        <rect x="188" y="188" width="22" height="62" rx="11" fill="#6d6d72"/>
+      </g>
+      <!-- 방마다 옷 한 벌: 모자 + 목 + 손에 든 것 (가슴 불은 가리지 않는다) -->
+      <g id="hOutfit-stocks">
+        <rect x="78" y="40" width="84" height="12" rx="5" fill="#2a2a2d"/>
+        <rect x="92" y="6" width="56" height="38" rx="6" fill="#2a2a2d"/>
+        <rect x="92" y="32" width="56" height="8" fill="#CDF138"/>
+        <path d="M120 186 L100 176 L100 196 Z M120 186 L140 176 L140 196 Z" fill="#CDF138"/><circle cx="120" cy="186" r="5" fill="#CDF138"/>
+        <rect x="196" y="236" width="40" height="30" rx="6" fill="#c2c2c7" stroke="#0a0a0b" stroke-width="3"/>
+        <rect x="208" y="229" width="16" height="9" rx="3" fill="none" stroke="#c2c2c7" stroke-width="4"/>
+        <line x1="196" y1="249" x2="236" y2="249" stroke="#0a0a0b" stroke-width="3"/>
+      </g>
+      <g id="hOutfit-crypto">
+        <path d="M44 104 C44 30 196 30 196 104" fill="none" stroke="#CDF138" stroke-width="10" stroke-linecap="round"/>
+        <rect x="28" y="88" width="26" height="44" rx="12" fill="#CDF138" stroke="#0a0a0b" stroke-width="3"/>
+        <rect x="186" y="88" width="26" height="44" rx="12" fill="#CDF138" stroke="#0a0a0b" stroke-width="3"/>
+        <circle cx="214" cy="244" r="24" fill="#CDF138" stroke="#0a0a0b" stroke-width="4"/>
+        <text x="214" y="254" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="27" fill="#0a0a0b">&#8383;</text>
+      </g>
+      <g id="hOutfit-forex">
+        <path d="M66 52 C66 18 174 18 174 52 Z" fill="#c2c2c7"/>
+        <path d="M60 50 H196 C196 58 186 62 170 60 H60 Z" fill="#c2c2c7"/>
+        <circle cx="120" cy="34" r="7" fill="#CDF138"/>
+        <path d="M100 178 H140 L136 190 H104 Z" fill="#CDF138"/>
+        <circle cx="214" cy="244" r="24" fill="#0a0a0b" stroke="#c2c2c7" stroke-width="3"/>
+        <ellipse cx="214" cy="244" rx="10" ry="24" fill="none" stroke="#CDF138" stroke-width="2.5"/>
+        <line x1="190" y1="244" x2="238" y2="244" stroke="#CDF138" stroke-width="2.5"/>
+        <path d="M196 232 H232 M196 256 H232" stroke="#CDF138" stroke-width="2"/>
+      </g>
+    </defs><use href="#hAlpiBody"/><circle cx="120" cy="222" r="18" fill="#CDF138"/><circle cx="120" cy="18" r="13" fill="#CDF138"/><g class="outfit" id="homeOutfit"><use href="#hOutfit-stocks"/></g></svg>
+      <p id="homeOutfitL">Alpi the banker &middot; Stocks</p>
+    </div>
+  </section>
+
+  <!-- CEO 의 한 문장 — About 인사말에서 그대로 (tests/fx-home.test.js 가 about.html 과 락스텝) -->
+  <section class="quote">
+    <figure>
+      <blockquote><p>&ldquo;Your orders are filled at the market, not at a number invented to work against you.&rdquo;</p></blockquote>
+      <figcaption>
+        <div><b>Christian Rossi</b><span>Chief Executive Officer, Alpexa-FX</span></div>
+        <a class="link" href="about.html#ceo">Read the full letter</a>
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Account tiers -->
+  <section class="accounts" id="vip">
+    <h2>An account for every trader</h2>
+    <div class="cmp">
+      <div class="col"><h3>Standard</h3><div class="from">$5,000</div><div class="from-l">Minimum deposit</div>
+        <dl><div><dt>Spreads from</dt><dd>0.8 pips</dd></div><div><dt>Commission</dt><dd>None</dd></div><div><dt>Markets</dt><dd>All three asset classes</dd></div></dl>
+        <a class="link" href="signup.html">Open Standard</a></div>
+      <div class="col"><h3>Raw ECN</h3><div class="from">0.0</div><div class="from-l">Raw spreads from, in pips</div>
+        <dl><div><dt>Spreads from</dt><dd>0.0 pips</dd></div><div><dt>Commission</dt><dd>$3.50 per lot</dd></div><div><dt>Execution</dt><dd>Priority</dd></div><div><dt>Support</dt><dd>Priority, 24/5</dd></div></dl>
+        <a class="link" href="signup.html">Open Raw ECN</a></div>
+      <div class="col"><h3>Pro</h3><div class="from">$100,000</div><div class="from-l">Minimum deposit</div>
+        <dl><div><dt>Liquidity</dt><dd>Deepest tier</dd></div><div><dt>Leverage</dt><dd>Custom</dd></div><div><dt>Manager</dt><dd>Dedicated</dd></div><div><dt>Tools</dt><dd>VPS &amp; API</dd></div></dl>
+        <a class="link" href="signup.html">Open Pro</a></div>
+    </div>
+  </section>
+
+  <!-- Trust / safety -->
+  <section class="state" id="trust">
+    <h2>You can never lose more than you deposit.</h2>
+    <p class="rc-sub">Negative balance protection resets any negative equity to zero — automatically, on every account.</p>
+    <p class="rc-fn">Client funds are segregated at tier&#8209;1 banks, every session uses 256&#8209;bit encryption,
+      and balances and execution are independently audited.</p>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="cta">
+    <div><h2>Start trading</h2>
+      <p>Your details, a code we email you, a password &mdash; then fund your account.</p></div>
+    <div class="cta-links">
+      <a class="link" href="signup.html">Open account</a>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div class="fb-top">
+          <a class="logo foot-logo" href="/">Alpexa-FX</a>
+          <div class="award" title="Best Forex Broker 2026" aria-label="Best Forex Broker 2026">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2026</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+          <div class="award" title="Best Forex Broker 2025" aria-label="Best Forex Broker 2025">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2025</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+          <div class="award" title="Best Forex Broker 2024" aria-label="Best Forex Broker 2024">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2024</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+          <div class="award" title="Best Forex Broker 2023" aria-label="Best Forex Broker 2023">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2023</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+          <div class="award" title="Best Forex Broker 2022" aria-label="Best Forex Broker 2022">
+            <svg viewBox="12 8 84 112" xmlns="http://www.w3.org/2000/svg" role="img" fill="none" stroke="currentColor">
+              <path d="M16 12 H92 V72 C92 96 66 110 54 116 C42 110 16 96 16 72 Z" stroke-width="1.1" stroke-linejoin="round"/>
+              <path d="M54 23 L55.9 28.4 L61.6 28.5 L57 32 L58.7 37.5 L54 34.2 L49.3 37.5 L51 32 L46.4 28.5 L52.1 28.4 Z" fill="currentColor" stroke="none"/>
+              <text x="54" y="62" text-anchor="middle" font-family="Inter,sans-serif" font-size="23" font-weight="300" letter-spacing="-.6" fill="currentColor" stroke="none">2022</text>
+              <path d="M36 70 H72" stroke-width=".7" opacity=".45"/>
+              <text x="54" y="82" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.4" font-weight="600" letter-spacing="1.1" fill="currentColor" stroke="none">BEST FOREX</text>
+              <text x="54" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="5.6" font-weight="500" letter-spacing=".7" fill="currentColor" stroke="none" opacity=".7">ECN/STP BROKER</text>
+            </svg>
+          </div>
+        </div>
+        <div class="cpy">© 2026, Alpexa-FX<br><a href="fx-risk.html">Risk Disclosure</a></div>
+      </div>
+      <div class="foot-col">
+        <h4>Menu</h4>
+        <a href="markets.html">Markets</a><a href="ib.html">IB</a><a href="about.html">About</a>
+      </div>
+      <div class="foot-col">
+        <h4>Account</h4>
+        <a href="login.html?skin=wt">Log in</a><a href="signup.html">Open account</a><a href="agent.html" rel="noopener">IB Portal</a><a href="pamm-desk.html">PAMM</a>
+      </div>
+    </div>
+    <div class="wordmark" aria-hidden="true"><span>ALPEXA</span></div>
+    <div class="resp-bar">Trading forex and CFDs on margin carries a high level of risk and may not be suitable for all investors. Leverage can work against you — only trade with capital you can afford to lose.</div>
+  </footer>
+  <script>
+  /* 첫 화면 라이브 차트 (2026-11-27 사장님 "시세가 위로 움직이면 초록, 내려가면 빨강… 심플한 액션").
+     원칙: **실제 시세만.** 봉 = 우리 fx-prices 의 실제 EUR/USD 1시간봉, 현재가 = prices 테이블의 실제 mid (터미널과 같은 피드).
+     난수·가짜 움직임 없음. 시세가 30초 넘게 안 바뀌면(휴장·피드 정지) "Live" 표시와 색 반응을 끈다.
+     화면에 보일 때만 3초 간격으로 읽는다. 계약: tests/fx-home.test.js
+     깜빡임 없음 (같은 날 사장님 "새로 고침 하면 다른 챠트가 보인후에 이게 나타나"): 봉이 오기 전엔 아무 차트도 그리지 않는다.
+     새로고침 때는 방금 받은 실제 봉(이 탭 안 sessionStorage, 2시간까지 — 공개 시세라 돈 아님)으로 바로 그리고 새 봉으로 이어 간다.
+     캡처 이미지는 봉을 못 받았을 때만 불러와 보여 준다.
+     실시간 스프레드 (같은 날 사장님 "스프레드가 실시간으로 움직이게"): 제원 줄 첫 칸 = EUR/USD 의 **고객이 실제로 내는** 스프레드.
+     식은 서버 청산(fx_close.sql v_half)과 같다 — max(0.1, prices.spr_pts + pricing_marks.markup_pts) 핍. 시세와 같은 응답에서 읽는다(추가 요청 0).
+     시세가 멈췄거나 마크업을 못 받았으면 추측하지 않고 원래 글("0.0 pips · Spreads from")로 돌아간다. */
+  (function(){
+    var hero=document.getElementById('top'), cv=document.getElementById('heroChart'), label=document.getElementById('heroLabel');
+    if(!hero) return;
+    function fallback(){ hero.classList.add('spr-ready'); if(hero.classList.contains('has-chart')) return;       // 못 받았을 때만: 캡처 그림을 그제야 불러와 보여 준다
+      var im=hero.querySelector('img.art'); if(im&&!im.getAttribute('src')){ var ss=im.getAttribute('data-srcset'); if(ss) im.setAttribute('srcset',ss); im.setAttribute('src',im.getAttribute('data-src')); }
+      hero.classList.add('no-feed'); }
+    if(!cv||!cv.getContext||!window.fetch){ fallback(); return; }
+    var BASE='https://grxnbgtfnaayeluenvqh.supabase.co', KEY='sb_publishable_ow1DihBdAAvNtnb1H0Kojw_7vbeMKFu';
+    var SYM='EURUSD', HOUR=3600e3, POLL=+window.__HERO_POLL_MS||3000, FRESH=30000, FLASH=900;
+    var UP='#22c55e', DOWN='#ef4444', CAPTURE=label?label.textContent:'';
+    var bars=[], price=null, live=false, flash=null, raf=0, timer=0, inView=true, fails=0;
+    var HEAD={headers:{apikey:KEY,Authorization:'Bearer '+KEY}}, sprB=document.getElementById('heroSpread'), sprL=document.getElementById('heroSpreadL');
+    var SPR0=sprB?sprB.firstChild.nodeValue:'', SPRL0=sprL?sprL.textContent:'', mk=null, mkFail=false, polls=0, sprRow=null, sprFresh=false, sprAsked=false;
+    function get(url,opt){ var c=('AbortController' in window)?new AbortController():null, t=c&&setTimeout(function(){ c.abort(); },6000);
+      return fetch(url,Object.assign({signal:c?c.signal:undefined},opt||{})).then(function(r){ if(t) clearTimeout(t); return r.ok?r.json():null; },function(){ if(t) clearTimeout(t); return null; }); }
+    function mix(a,b,k){ var p=function(h,i){ return parseInt(h.substr(1+i*2,2),16); }, o='#';
+      for(var i=0;i<3;i++){ var v=Math.round(p(a,i)+(p(b,i)-p(a,i))*k).toString(16); o+=v.length<2?'0'+v:v; } return o; }
+    function draw(){
+      var dpr=Math.min(window.devicePixelRatio||1,2), W=cv.clientWidth, H=cv.clientHeight; if(!W||!H||!bars.length) return;
+      if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+      var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+      var small=W<700, axisW=small?58:78, step=small?7:10, body=Math.max(3,Math.round(step*.55));
+      var x1=W-axisW-(small?14:Math.round(W*.07)), y0=H*(small?.30:.14), y1=H*(small?.93:.78);
+      var n=Math.min(bars.length,Math.floor(x1/step)), view=bars.slice(bars.length-n);
+      var lo=Infinity, hi=-Infinity; view.forEach(function(b){ if(b.l<lo) lo=b.l; if(b.h>hi) hi=b.h; });
+      if(price!=null){ lo=Math.min(lo,price); hi=Math.max(hi,price); }
+      var pad=(hi-lo)*.08||1e-4; lo-=pad; hi+=pad;
+      var Y=function(p){ return y0+(hi-p)/(hi-lo)*(y1-y0); };
+      // 가로 눈금 + 가격축
+      var rough=(hi-lo)/7, pow=Math.pow(10,Math.floor(Math.log(rough)/Math.LN10)), m=rough/pow, tick=(m<1.5?1:m<3.5?2:m<7.5?5:10)*pow;
+      g.font='12px Inter,system-ui,sans-serif'; g.textBaseline='middle'; g.textAlign='left';
+      for(var p=Math.ceil(lo/tick)*tick; p<=hi; p+=tick){ var y=Math.round(Y(p))+.5;
+        g.strokeStyle='rgba(255,255,255,.06)'; g.lineWidth=1; g.setLineDash([2,4]); g.beginPath(); g.moveTo(0,y); g.lineTo(W-axisW,y); g.stroke(); g.setLineDash([]);
+        if(price==null||Math.abs(y-Y(price))>16){ g.fillStyle='rgba(255,255,255,.55)'; g.fillText(p.toFixed(5),W-axisW+12,y); } }   // 가격표에 가려지는 눈금 숫자는 생략
+      g.strokeStyle='rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(W-axisW+.5,0); g.lineTo(W-axisW+.5,H); g.stroke();
+      // 봉
+      view.forEach(function(b,i){ var x=Math.round(x1-(n-1-i)*step)+.5, up=b.c>=b.o, c=up?UP:DOWN, yo=Y(b.o), yc=Y(b.c);
+        g.strokeStyle=c; g.lineWidth=1; g.beginPath(); g.moveTo(x,Y(b.h)); g.lineTo(x,Y(b.l)); g.stroke();
+        g.fillStyle=c; g.fillRect(x-body/2,Math.min(yo,yc),body,Math.max(1,Math.abs(yc-yo))); });
+      // 현재가 선 + 가격표 (오르면 초록 · 내리면 빨강으로 잠깐 물든다)
+      if(price!=null){ var py=Math.round(Y(price))+.5, k=flash?Math.max(0,1-(Date.now()-flash.t)/FLASH):0, base='#2b2f36';
+        var bg=k>0?mix(base,flash.dir>0?UP:DOWN,k):base;
+        g.strokeStyle=k>0?mix('#8a8f98',flash.dir>0?UP:DOWN,k):'rgba(255,255,255,.4)'; g.setLineDash([2,3]); g.beginPath(); g.moveTo(Math.max(0,x1-n*step),py); g.lineTo(W-axisW,py); g.stroke(); g.setLineDash([]);
+        g.fillStyle=bg; g.fillRect(W-axisW,py-11,axisW,22); g.fillStyle='#fff'; g.font='600 12px Inter,system-ui,sans-serif'; g.fillText(price.toFixed(5),W-axisW+12,py); }
+    }
+    function loop(){ draw(); if(flash&&Date.now()-flash.t<FLASH) raf=requestAnimationFrame(loop); else { flash=null; raf=0; draw(); } }
+    function paint(){ if(!raf) raf=requestAnimationFrame(loop); }
+    function setLive(on){ live=on; hero.classList.toggle('has-chart',bars.length>0);
+      hero.setAttribute('data-live',on?'1':'0'); if(label&&bars.length) label.textContent=(on?'Live · ':'')+'EUR/USD · H1 · '+(on?'Alpexa price feed':'last price'); }
+    function marks(){ get(BASE+'/rest/v1/pricing_marks?symbol=eq.'+SYM+'&select=markup_pts',HEAD).then(function(j){
+      if(Array.isArray(j)){ mk=j[0]?(+j[0].markup_pts||0):0; mkFail=false; } else if(mk==null) mkFail=true;   // 행 없음 = 0 (서버 coalesce 와 같게)
+      if(sprAsked) setSpread(sprRow,sprFresh); }); }                                                           // 시세가 먼저 와 있었으면 바로 반영 (다음 3초를 기다리지 않는다)
+    function setSpread(row,fresh){ if(!sprB||!sprL) return; sprRow=row; sprFresh=fresh; sprAsked=true;
+      var s=(row&&row.spr_pts!=null)?+row.spr_pts:NaN, on=!!fresh&&mk!=null&&s>=0, v=on?Math.max(0.1, s+mk).toFixed(1):'';
+      if(!on&&fresh&&s>=0&&mk==null&&!mkFail) return;                          // 마크업 답을 기다리는 중 — 아직 아무것도 보이지 않는다
+      hero.classList.add('spr-ready');
+      sprB.firstChild.nodeValue=on?v:SPR0; sprL.textContent=on?'EUR/USD spread · live':SPRL0;
+      if(on) hero.setAttribute('data-spread',v); else hero.removeAttribute('data-spread'); }
+    function onPrice(row){
+      if(!row||!(+row.mid>0)){ if(++fails>=3){ setLive(false); setSpread(null,false); } return; } fails=0;
+      var mid=+(+row.mid).toFixed(5), ts=Date.parse(row.updated_at)||0, fresh=Date.now()-ts<FRESH, prev=price;
+      price=mid; hero.setAttribute('data-price',mid.toFixed(5));
+      var last=bars[bars.length-1], slot=Math.floor(ts/HOUR)*HOUR;
+      if(fresh&&last){ if(slot>last.t) bars.push({t:slot,o:mid,h:mid,l:mid,c:mid}); else { last.c=mid; if(mid>last.h) last.h=mid; if(mid<last.l) last.l=mid; } }
+      var dir=(fresh&&prev!=null&&mid!==prev)?(mid>prev?1:-1):0;
+      if(dir){ flash={dir:dir,t:Date.now()}; hero.setAttribute('data-tick',dir>0?'up':'down'); }
+      setLive(fresh); setSpread(row,fresh); paint();
+    }
+    function poll(){ if(document.hidden||!inView) return;
+      if(++polls%(mk==null?10:100)===0) marks();                             // 마크업: 못 받았으면 30초마다 다시, 받았으면 5분마다 새로
+      get(BASE+'/rest/v1/prices?symbol=eq.'+SYM+'&select=mid,spr_pts,updated_at',HEAD).then(function(j){ onPrice(j&&j[0]); }); }
+    var CK='alpexa.heroBars', KEEP=2*HOUR, begun=false;
+    function clean(c){ return (c&&c.length?[].slice.call(c):[]).map(function(b){ return {t:+b.t,o:+b.o,h:+b.h,l:+b.l,c:+b.c}; }).filter(function(b){ return b.t&&b.o>0&&b.h>=b.l; }); }
+    function kept(){ try{ var c=JSON.parse(sessionStorage.getItem(CK)||'null'), age=c?Date.now()-c.at:-1; if(!(age>=0&&age<KEEP)) return null; var b=clean(c.bars); return b.length>=20?b:null; }catch(e){ return null; } }
+    function keep(){ try{ sessionStorage.setItem(CK,JSON.stringify({at:Date.now(),bars:bars})); }catch(e){} }
+    function begin(){ if(begun) return; begun=true;
+      setLive(false); paint(); marks(); poll(); timer=setInterval(poll,POLL);
+      document.addEventListener('visibilitychange',function(){ if(!document.hidden) poll(); });
+      if('IntersectionObserver' in window) new IntersectionObserver(function(e){ inView=e[0].isIntersecting; if(inView) poll(); }).observe(hero);
+      window.addEventListener('resize',paint);
+      if(document.fonts&&document.fonts.ready) document.fonts.ready.then(paint);   // 글꼴이 늦게 와도 눈금 글자를 다시 그린다
+    }
+    function start(){
+      var old=kept(); if(old){ hero.classList.add('instant'); bars=old; begin(); }   // 새로고침: 방금 본 실제 봉으로 바로
+      get(BASE+'/functions/v1/fx-prices?candles='+SYM+'&tf=H1&n=160').then(function(j){
+        var b=clean(j&&j.candles); if(b.length<20){ if(!bars.length) fallback(); return; }   // 못 받음: 보관한 봉도 없을 때만 캡처로
+        bars=b; keep();
+        if(live&&price!=null){ var l=bars[bars.length-1]; l.c=price; if(price>l.h) l.h=price; if(price<l.l) l.l=price; }
+        if(begun) paint(); else begin();
+      });
+    }
+    start();   // 페이지 load 를 기다리지 않는다 — 스크립트가 문서 끝에 있어 필요한 요소는 이미 있다
+  })();
+  </script>
+  <script>
+  (function(){
+    // 하위 메뉴: 마우스는 CSS(:hover)로, 터치·키보드는 버튼으로 연다
+    var dd=document.querySelector('.has-dd'), t=dd&&dd.querySelector('.dd-t');
+    if(t){ t.addEventListener('click',function(e){ e.stopPropagation(); var o=dd.classList.toggle('open'); t.setAttribute('aria-expanded',o?'true':'false'); });
+      document.addEventListener('click',function(){ dd.classList.remove('open'); t.setAttribute('aria-expanded','false'); }); }
+    // 지금 보고 있는 페이지를 메뉴에 표시 (aria-current)
+    try{ var here=location.pathname.split('/').pop(); document.querySelectorAll('header.nav .menu>a').forEach(function(a){ if(here&&a.getAttribute('href')===here) a.setAttribute('aria-current','page'); }); }catch(e){}
+    // 모바일 메뉴
+    var sheet=document.getElementById('sheet'), burger=document.querySelector('.burger'), x=sheet&&sheet.querySelector('.sheet-x');
+    function set(open){ if(!sheet||!burger) return; sheet.classList.toggle('open',open); burger.setAttribute('aria-expanded',open?'true':'false');
+      document.documentElement.style.overflow=open?'hidden':''; if(open&&x) x.focus(); else burger.focus(); }
+    if(burger) burger.addEventListener('click',function(){ set(true); });
+    if(x) x.addEventListener('click',function(){ set(false); });
+    if(sheet) sheet.addEventListener('click',function(e){ if(e.target.closest('a')) set(false); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&sheet&&sheet.classList.contains('open')) set(false); });
+  })();
+  </script>
+  <script>
+  {
+    // Meet Alpi: 방별 옷을 돌아가며 입는다 (데모 — 신호 아님). 움직임 줄이기면 멈춤 · 화면 밖이면 안 돈다.
+    const g = document.getElementById('homeOutfit'), lab = document.getElementById('homeOutfitL');
+    const SEQ = [['stocks', 'Alpi the banker \u00b7 Stocks'], ['crypto', 'Alpi the gamer \u00b7 Crypto'], ['forex', 'Alpi the pilot \u00b7 Forex']];
+    const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    // 화면에 보일 때만 움직인다 (.on) — 첫 화면 시세 그리기와 프레임을 다투지 않게
+    let i = 0, seen = false; const sec = g && g.closest('section');
+    if (sec && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { seen = es[0].isIntersecting; sec.classList.toggle('on', seen); }); io.observe(sec); }
+    else if (sec) { seen = true; sec.classList.add('on'); }
+    if (g && lab && !still) setInterval(() => {
+      if (!seen || document.hidden) return;
+      i = (i + 1) % SEQ.length; g.firstElementChild.setAttribute('href', '#hOutfit-' + SEQ[i][0]); lab.textContent = SEQ[i][1];
+      g.classList.remove('pop'); void g.getBoundingClientRect(); g.classList.add('pop');
+    }, 2600);
+  }
+  </script>
+<!-- Alpi 버튼식 도움말 (AI 아님 · 서버 호출 0) · assets/alpi-chat.js -->
+<script defer src="assets/alpi-chat.js?v=6"></script>
+</body>
+</html>
