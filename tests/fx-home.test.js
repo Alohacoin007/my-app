@@ -225,10 +225,13 @@ else (async () => {
     ok('변동 % = 전일 종가 대비 (1.09030 ÷ 1.10000 = −0.88% · 내림 표시) · 고가 · 저가는 지금 가격을 포함한다', s1.chg === '\u22120.88%' && s1.chgCls === 'dn' && s1.hi === '1.09880' && s1.lo === '1.09030', JSON.stringify(s1));
     A.mid = 1.09042; let mid = await until(la.page, (x) => x.num === '1.09042' && x.see.includes('~'), 1500); const s2 = await until(la.page, (x) => x.see === '1.09042');
     ok('시세가 바뀌면 바뀐 자리만 돌아간다 (롤링) — 앞자리 1.090 은 가만히', /^1\.090[~\d]{2}$/.test(mid.see) && mid.see.includes('~') && s2.see === '1.09042', JSON.stringify({ mid: mid.see, end: s2.see }));
-    await la.page.click('.hero .tabs button:nth-child(2)'); mid = await until(la.page, (x) => x.see.includes('~'), 1500); const s3 = await until(la.page, (x) => x.see === '3,632.06');
-    ok('종목을 누르면 바로 바뀐다: Gold 3,632.06 · 전일 = 금요일 종가(일요일 짧은 봉은 월요일에 합침) +0.89% · 고저 3,640.00 / 3,599.00', s3.see === '3,632.06' && s3.on === 'Gold' && s3.chg === '+0.89%' && s3.chgCls === 'up' && s3.hi === '3,640.00' && s3.lo === '3,599.00', JSON.stringify(s3));
+    await la.page.click('.hero .tabs button:nth-child(2)'); mid = await until(la.page, (x) => x.see.includes('~'), 1500); const s3 = await until(la.page, (x) => x.see === '$3,632.06');
+    ok('종목을 누르면 바로 바뀐다: Gold 3,632.06 · 전일 = 금요일 종가(일요일 짧은 봉은 월요일에 합침) +0.89% · 고저 3,640.00 / 3,599.00', s3.see === '$3,632.06' && s3.on === 'Gold' && s3.chg === '+0.89%' && s3.chgCls === 'up' && s3.hi === '3,640.00' && s3.lo === '3,599.00', JSON.stringify(s3));
+    { await la.page.click('.hero .tabs button:nth-child(3)'); const sx = await until(la.page, (x) => x.see === '$155.15'); const g = await la.page.evaluate(() => { const e = document.querySelector('#heroNum > *'), r = e.getBoundingClientRect(), b = e.nextElementSibling.getBoundingClientRect(); return { t: e.textContent, grey: e.classList.contains('g'), w: r.width, gap: b.left - r.right }; });
+      await la.page.click('.hero .tabs button:nth-child(1)'); const eu = await until(la.page, (x) => x.see === '1.09042'); await la.page.click('.hero .tabs button:nth-child(2)'); await until(la.page, (x) => x.see === '$3,632.06');
+      ok('달러 표시: 금 · 주식에만, 회색으로 (2026-12-26 사장님 "금과 주식에만") — 환율에는 없다', sx.see === '$155.15' && g.t === '$' && g.grey && g.w > 40 && g.gap > -20 && eu.see === '1.09042' && !eu.num.includes('$'), JSON.stringify([sx.see, g, eu.see])); }
     ok('종목이 바뀌어도 아래가 밀리지 않는다', s3.top === s1.top && s3.h === s1.h && s3.below === s1.below, JSON.stringify([s1.top, s1.h, s1.below, s3.top, s3.h, s3.below]));
-    await la.page.click('.hero .tabs button:nth-child(4)'); const s3b = await state(la.page); ok('가격을 못 받은 종목은 눌러도 빈 숫자로 바뀌지 않는다', s3b.num === '3,632.06' && s3b.on === 'Gold', JSON.stringify(s3b));
+    await la.page.click('.hero .tabs button:nth-child(4)'); const s3b = await state(la.page); ok('가격을 못 받은 종목은 눌러도 빈 숫자로 바뀌지 않는다', s3b.num === '$3,632.06' && s3b.on === 'Gold', JSON.stringify(s3b));
     await la.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await la.page.waitForTimeout(400);
     const c0 = A.calls; await la.page.waitForTimeout(700);
     ok('첫 화면이 안 보이면 시세 읽기를 멈춘다 · 페이지 에러 0', A.calls - c0 <= 1 && c0 >= 4 && la.errs.length === 0, JSON.stringify({ before: c0, after: A.calls, errs: la.errs }));
@@ -236,7 +239,7 @@ else (async () => {
 
     const T = { mid: 1.0903, calls: 0, turn: 350, px: { XAUUSD: 3632.06, SPACEX: 155.15 } }, lt = await open(1440, 900, false, feed(T)); await lt.page.waitForTimeout(2000);
     const seen = await lt.page.evaluate(() => window.__numSeen);
-    ok('종목이 저절로 차례로 넘어간다 (가격 없는 종목은 건너뛴다)', seen.slice(0, 4).join(' ') === '1.09030 3,632.06 155.15 1.09030', seen.join(' '));
+    ok('종목이 저절로 차례로 넘어간다 (가격 없는 종목은 건너뛴다)', seen.slice(0, 4).join(' ') === '1.09030 $3,632.06 $155.15 1.09030', seen.join(' '));
     await lt.page.close();
     const rm = await open(1440, 900, false, async (page) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await feed({ mid: 1.0903, calls: 0, turn: 300, px: { XAUUSD: 3632.06 } })(page); }); await rm.page.waitForTimeout(1200);
     ok('움직임 줄이기 설정이면 저절로 넘어가지도 돌아가지도 않는다', (await rm.page.evaluate(() => window.__numSeen)).join() === '1.09030' && (await state(rm.page)).see === '1.09030');
@@ -251,9 +254,9 @@ else (async () => {
     ok('일봉을 못 받으면 변동 % · 고저는 — (지어내지 않는다)', n1.see === '1.09030' && [n1.chg, n1.hi, n1.lo].join('') === '\u2014\u2014\u2014', JSON.stringify(n1));
     await ln.page.close();
     for (const [w, h, mob] of [[1280, 720, false], [1366, 768, false], [1920, 1080, false], [390, 844, true], [360, 740, true]]) {
-      const v = await open(w, h, mob, feed({ mid: 1.0903, calls: 0, px: { XAUUSD: 13632.06 } })); await until(v.page, (x) => x.see === '1.09030'); await v.page.click('.hero .tabs button:nth-child(2)'); const v1 = await until(v.page, (x) => x.see === '13,632.06'), vm = await measure(v.page);
+      const v = await open(w, h, mob, feed({ mid: 1.0903, calls: 0, px: { XAUUSD: 13632.06 } })); await until(v.page, (x) => x.see === '1.09030'); await v.page.click('.hero .tabs button:nth-child(2)'); const v1 = await until(v.page, (x) => x.see === '$13,632.06'), vm = await measure(v.page);
       const over = await v.page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), nav = r('header.nav'), t = r('.hero .hero-top'), n = r('#heroNum'), u = r('.hero .under'); return t.top >= nav.bottom - 24 && n.top >= t.bottom - 1 && u.top >= n.bottom - 1; });
-      ok(`${w}×${h}: 긴 금 가격도 칸 안 · 메뉴 · 종목 · 숫자 · 제목 · 제원이 서로 안 겹친다 · 가로 스크롤 없음`, v1.see === '13,632.06' && v1.fit && vm.fits && over && vm.overflow <= 0 && v.errs.length === 0, JSON.stringify({ see: v1.see, fit: v1.fit, fits: vm.fits, over, o: vm.overflow, errs: v.errs })); await v.page.close(); }
+      ok(`${w}×${h}: 긴 금 가격도 칸 안 · 메뉴 · 종목 · 숫자 · 제목 · 제원이 서로 안 겹친다 · 가로 스크롤 없음`, v1.see === '$13,632.06' && v1.fit && vm.fits && over && vm.overflow <= 0 && v.errs.length === 0, JSON.stringify({ see: v1.see, fit: v1.fit, fits: vm.fits, over, o: vm.overflow, errs: v.errs })); await v.page.close(); }
     // ── 상패 5개: 한 줄에 나란히 (PC 1440 · 1920 · 모바일 390) ──
     for (const [vw, vh, mob] of [[1440, 900, false], [1920, 1080, false], [390, 844, true]]) {
       const pa = await open(vw, vh, mob);
