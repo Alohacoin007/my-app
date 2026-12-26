@@ -14,9 +14,10 @@
 <script src="vendor/supabase.min.js?v=2"></script>
 <script>
 /* Alpha Fund 투자자 화면 (2026-12-01 사장님 "알파 펀드 가입자는 아주 심플하게 볼 수 있는 플랫폼" → 시안 승인 "이대로 실제 사이트에 적용해줘").
-   1단계 = **읽기 전용**: 내 지분의 지금 가치 하나. 숫자는 전부 서버 값(pamm_investor_report · accounts.balance) — 페이지에 박아 둔 숫자·난수 0,
+   1단계 = **읽기 전용**: 내 지분의 지금 가치 하나. 숫자는 전부 서버 값(pamm_investor_report · pamm_health · accounts.balance) — 페이지에 박아 둔 숫자·난수 0,
    돈을 localStorage 에 두지 않는다(#5). 이 파일은 돈을 옮기는 RPC 를 부르지 않는다 — Add / Withdraw 는 승인된 기존 경로(FX 앱)로 보낸다.
-   로그인 관문 = fx-app.html 과 같은 규칙. 복귀 토큰 "alpha"(폐쇄 허용목록 · login.html fxDest 가 1회 소비). 계약: tests/alpha-page.test.js */
+   로그인 관문 = fx-app.html 과 같은 규칙. 복귀 토큰 "alpha"(폐쇄 허용목록 · login.html fxDest 가 1회 소비). 계약: tests/alpha-page.test.js
+   모양 = 로그인 화면과 같은 두 칸 (2026-12-26 사장님 시안 A "A로 진행해"): 참여 전 = 세 단계 안내 · 참여 후 = 큰 금액과 세 칸 · 열린 거래가 있으면 참여/환매가 닫혔다고 미리 알린다. */
 function alphaToLogin(q){ try{ sessionStorage.setItem("alpexa.dest2","alpha"); }catch(e){} location.replace("login.html"+(q||"")); }
 (function(){try{var m=JSON.parse(localStorage.getItem("alpexa.me")||"null");if(!(m&&m.accts&&(m.email||m.authId))){alphaToLogin("");}}catch(e){alphaToLogin("");}})();
 </script>
@@ -33,31 +34,53 @@ function alphaToLogin(q){ try{ sessionStorage.setItem("alpexa.dest2","alpha"); }
 })();
 </script>
 <style>
-:root{--bg:#000;--text:#fff;--dim:#AEAEB2;--mute:#8E8E93;--line:#2C2C2E;--surface:#1C1C1E;--surface-up:#2C2C2E;--acc:#FF9F0A;--acc-hi:#FFB340;--up:#4D9BFF;--down:#FF6961}
+:root{--bg:#000;--text:#fff;--dim:#98989F;--mute:#7C7C82;--line:#38383A;--surface:#1C1C1E;--surface-up:#2C2C2E;--acc:#FF9F0A;--acc-hi:#FFB340;--up:#4D9BFF;--down:#FF6961;--gut:clamp(20px,4.4vw,64px)}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,'SF Pro Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-body{min-height:100dvh;display:flex;justify-content:center}
-#app{width:100%;max-width:480px;min-height:100dvh;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom))}
-header{display:flex;justify-content:space-between;align-items:center;margin:0 -12px 0 0}
-.fund{font-size:15px;color:var(--dim)}
-.icon{border:0;background:transparent;color:var(--dim);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,'SF Pro Display','SF Pro Text','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#app{min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 20px) var(--gut) 20px}
+.fund{font-size:20px;font-weight:600;letter-spacing:-.3px}
+.icon{border:0;background:transparent;color:var(--dim);width:44px;height:44px;margin-right:-11px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .icon:hover,.icon:focus-visible{color:var(--text)}
-.hero{padding-top:clamp(56px,14vh,120px);display:flex;flex-direction:column;gap:12px;min-height:150px}
-.num{font-size:clamp(52px,16vw,76px);line-height:1;font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums;min-height:1em;margin:0}
-.num small{font-size:.5em;color:var(--dim);letter-spacing:-.02em}
-.chg{font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;min-height:1.3em;margin:0}
-.chg.up{color:var(--up)}.chg.down{color:var(--down)}.chg.flat{color:var(--dim)}
-.note{font-size:15px;line-height:1.5;color:var(--dim);margin:6px 0 0;max-width:36ch}
-.facts{margin:44px 0 0;padding:0;border-top:1px solid var(--line)}
-.facts div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:15px 0;border-bottom:1px solid var(--line);font-size:16px}
-.facts dt{color:var(--dim)}.facts dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
-.bottom{margin-top:auto;padding-top:40px;display:flex;flex-direction:column;gap:16px}
-.row{display:flex;gap:10px}
-.btn{flex:1;min-height:56px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.two{flex:1;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:clamp(40px,7vw,120px);width:100%;max-width:1320px;margin:0 auto;padding:30px var(--gut) 80px}
+.two>*{min-width:0}
+.numbox{font-size:clamp(60px,8.4vw,128px);height:1.14em;display:flex;align-items:flex-end}   /* 높이는 이 칸이 고정한다 — 큰 금액이라 글자가 작아져도 아래가 안 밀린다 */
+.num{font-size:1em;line-height:1.14;font-weight:200;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{font-size:.5em;color:var(--dim)}
+.facts{display:flex;margin:30px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts div{flex:1 1 0;min-width:0;padding:14px 0 16px}
+.facts div + div{padding-left:20px;border-left:1px solid var(--line)}
+.facts dt{font-size:14px;color:var(--dim);white-space:nowrap}
+.facts dd{margin:3px 0 0;font-size:24px;letter-spacing:-.02em;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.facts dd.long{font-size:18px;line-height:31px}
+.chg.up{color:var(--up)}.chg.down{color:var(--down)}
+.note{font-size:15px;line-height:1.5;color:var(--dim);margin:18px 0 0;max-width:44ch}
+.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.steps li{display:flex;align-items:center;gap:26px;padding:24px 0;border-bottom:1px solid var(--line);color:var(--mute)}
+.steps i{font-style:normal;font-weight:200;font-size:56px;line-height:1;width:44px;flex:none;letter-spacing:-.04em}
+.steps b{display:block;font-size:24px;font-weight:500;letter-spacing:-.02em}
+.steps span{display:block;margin-top:2px;font-size:15px;color:var(--dim)}
+.steps .on,.steps .done{color:var(--text)}.steps .on i{color:var(--acc)}
+.side{width:100%;max-width:420px;justify-self:end}
+.side h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.6px}
+.rows{margin:22px 0 0;border-top:1px solid var(--line)}
+.rows div{display:flex;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid var(--line);font-size:16px}
+.rows dt{color:var(--dim)}.rows dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;margin-top:28px}
+.btn{flex:1;height:54px;border-radius:27px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;text-decoration:none;white-space:nowrap}
 .btn.a{background:var(--acc);color:#000}.btn.a:hover{background:var(--acc-hi)}
 .btn.b{background:var(--surface);color:var(--text)}.btn.b:hover{background:var(--surface-up)}
-.risk{font-size:12px;line-height:1.5;color:var(--dim);text-align:center;margin:0}
+.risk{font-size:12px;line-height:1.5;color:var(--dim);margin:18px 0 0}
 .risk a{color:var(--dim)}
+@media (max-width:820px){
+  header{padding:calc(env(safe-area-inset-top,0px) + 12px) 20px 12px}
+  .two{grid-template-columns:1fr;gap:30px;align-content:start;padding:6px 20px calc(env(safe-area-inset-bottom,0px) + 28px)}
+  .numbox{font-size:64px}
+  .facts{margin-top:14px}.facts div{padding:10px 0 12px}.facts div + div{padding-left:12px}.facts dt{font-size:13px}.facts dd{font-size:17px}.facts dd.long{font-size:14px;line-height:22px}
+  .steps li{gap:16px;padding:14px 0}.steps i{font-size:38px;width:30px}.steps b{font-size:19px}
+  .side{max-width:none}.side h1{font-size:26px}.rows{margin-top:14px}.rows div{padding:12px 0}.row{margin-top:20px}
+}
 #menu{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
 #menu.open{display:flex}
 .sheet{width:100%;max-width:480px;background:var(--surface);border-radius:22px 22px 0 0;padding:10px 24px max(22px,env(safe-area-inset-bottom))}
@@ -66,9 +89,9 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
 .sheet .who{font-size:13px;color:var(--dim);padding:14px 0 6px}
 .sheet .out{color:var(--down)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-@media (min-width:821px){ #app{padding-top:40px} .sheet{border-radius:22px;margin-bottom:24px} #menu{align-items:center} }
-@media (prefers-reduced-motion:no-preference){ .num,.chg{transition:opacity .25s} }
-.wait .num,.wait .chg{opacity:0}
+@media (min-width:821px){ .sheet{border-radius:22px;margin-bottom:24px} #menu{align-items:center} }
+@media (prefers-reduced-motion:no-preference){ .two{transition:opacity .25s} }
+.wait .two{opacity:0}
 </style>
 </head>
 <body>
@@ -80,23 +103,36 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
     </button>
   </header>
 
-  <section class="hero" aria-live="polite">
-    <h1 class="num" id="num" aria-label="Your share"></h1>
-    <p class="chg" id="chg"></p>
-    <p class="note" id="note" hidden></p>
-  </section>
-
-  <dl class="facts" id="facts" hidden>
-    <div><dt>You put in</dt><dd id="fBasis"></dd></div>
-    <div><dt>Ready to add</dt><dd id="fCash"></dd></div>
-  </dl>
-
-  <div class="bottom">
-    <div class="row">
-      <a class="btn a" id="addBtn" href="fx-app.html">Add</a>
-      <a class="btn b" id="outBtn" href="fx-app.html">Withdraw</a>
-    </div>
-    <p class="risk">You can lose money in this fund. Past results do not predict future returns. <a href="fx-risk.html">Risk disclosure</a></p>
+  <div class="two">
+    <section id="L" aria-live="polite">
+      <div id="share" hidden>
+        <div class="numbox"><div class="num" id="num"></div></div>
+        <dl class="facts" id="facts" hidden>
+          <div><dt>Profit</dt><dd class="chg" id="chg"></dd></div>
+          <div><dt>You put in</dt><dd id="fBasis"></dd></div>
+          <div><dt>Ready to add</dt><dd id="fCash"></dd></div>
+        </dl>
+      </div>
+      <ol class="steps" id="steps" hidden>
+        <li><i>1</i><div><b>Add money</b><span id="step1"></span></div></li>
+        <li><i>2</i><div><b>Join the fund</b><span id="step2"></span></div></li>
+        <li><i>3</i><div><b>See your share here</b><span>Any time</span></div></li>
+      </ol>
+      <p class="note" id="note" hidden></p>
+    </section>
+    <section class="side" id="R">
+      <h1 id="sideT">Your share</h1>
+      <dl class="rows" id="rows" hidden>
+        <div id="rMinRow"><dt>Minimum to join</dt><dd id="rMin"></dd></div>
+        <div><dt>Performance fee</dt><dd id="rFee"></dd></div>
+        <div><dt id="rLockT">Joins</dt><dd id="rLock"></dd></div>
+      </dl>
+      <div class="row">
+        <a class="btn a" id="addBtn" href="fx-app.html">Add</a>
+        <a class="btn b" id="outBtn" href="fx-app.html">Withdraw</a>
+      </div>
+      <p class="risk">You can lose money in this fund. Past results do not predict future returns. <a href="fx-risk.html">Risk disclosure</a></p>
+    </section>
   </div>
 </main>
 
@@ -114,7 +150,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
 (function(){
   var $=function(id){ return document.getElementById(id); };
   var app=$('app'), num=$('num'), chg=$('chg'), note=$('note'), facts=$('facts'), menu=$('menu'), menuBtn=$('menuBtn');
-  var POLL=+window.__ALPHA_POLL_MS||30000, fails=0, seen=false, last={fund:null,cash:null};
+  var POLL=+window.__ALPHA_POLL_MS||30000, fails=0, seen=false, last={fund:null,cash:null}, locks=null;   // locks = 펀드 계좌별 참여/환매 잠김(pamm_health) · 모르면 null
   function db(){ return (window.AlpexaSync&&AlpexaSync.db)?AlpexaSync.db:null; }
   function me(){ try{ var m=JSON.parse(localStorage.getItem('alpexa.me')||'null'); return (m&&m.accts)?m:null; }catch(e){ return null; } }
   function n(v){ return (v!=null&&isFinite(+v))?+v:null; }
@@ -124,31 +160,46 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
     var sm=document.createElement('small'); sm.textContent='.'+s[1]; num.appendChild(sm); }
   function timeout(p,ms){ return Promise.race([p,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('timeout')); },ms); })]); }
 
+  function short(v){ return money(v,Math.round(Math.abs(v)*100)%100===0?0:2); }                    // $10,000 · $2,500.37 — 센트가 있으면 숨기지 않는다
+  function put(id,t){ var e=$(id); e.textContent=t; e.classList.toggle('long',t.length>10); }
+  function fit(){ num.style.fontSize=''; var w=$('L').clientWidth, r=num.getBoundingClientRect().width; if(w>0&&r>w) num.style.fontSize=(Math.floor(w/r*98)/100)+'em'; }
+  function minOf(f){ var m=f?n(f.min_join):null; return m!=null?Math.max(m,10000):null; }          // fund.html 과 같은 표시 하한 (FUND_MIN_FLOOR)
+  function enough(){ var m=minOf(last.fund); return !!last.fund&&last.fund.status==='active'&&m!=null&&last.cash!=null&&last.cash>=m; }
+  function lockText(f){ if(f.status&&f.status!=='active') return f.status.charAt(0).toUpperCase()+f.status.slice(1);
+    var k=locks?locks[f.fund_acct]:null; return k===true?'Closed now':k===false?'Open':'—'; }
+  function view(share,t){ $('share').hidden=!share; $('steps').hidden=share; $('sideT').textContent=t; }
+
   function paint(fund,cash){ last={fund:fund,cash:cash};
-    var mine=fund&&fund.mine, value=mine?n(mine.value):null, basis=mine?n(mine.basis):null, pnl=mine?n(mine.pnl):null;
+    var mine=fund&&fund.mine, value=mine?n(mine.value):null, basis=mine?n(mine.basis):null, pnl=mine?n(mine.pnl):null, fee=fund?n(fund.perf_fee_pct):null, min=minOf(fund);
     $('fundName').textContent=(fund&&fund.name?fund.name:'Alpha')+' Fund';
-    chg.className='chg'; chg.textContent='';
-    if(!fund){ num.textContent='—'; setNote('The fund is not available right now.'); facts.hidden=true; }
-    else if(!mine){                                                       // 아직 참여 전: 지분 0 은 사실이다 (서버가 mine=null 을 준다)
-      bigMoney(0); var min=n(fund.min_join); if(min!=null) min=Math.max(min,10000);   // fund.html 과 같은 표시 하한 (FUND_MIN_FLOOR)
-      setNote('You have not joined the fund yet.'+(min!=null?' Minimum to join is '+money(min,0)+'.':''));
-      facts.hidden=(cash==null); $('fBasis').textContent=money(0);
+    chg.className='chg'; chg.textContent='—'; $('rows').hidden=!fund; facts.hidden=!mine; $('outBtn').hidden=!!fund&&!mine&&cash===0;
+    if(fund){ $('rMinRow').hidden=!!mine||min==null; if(min!=null) $('rMin').textContent=money(min,0); $('rFee').textContent=fee!=null?fee+'% of new profit':'—';
+      $('rLockT').textContent=mine?'Joins and withdrawals':'Joins'; $('rLock').textContent=lockText(fund); }
+    if(!fund){ view(true,'Alpha Fund'); num.textContent='—'; setNote('The fund is not available right now.'); }
+    else if(!mine){                                                       // 아직 참여 전: 지금 할 일을 보여 준다
+      var ready=enough(), li=$('steps').children, lt=lockText(fund); view(false,'Start here'); num.textContent=''; setNote('');
+      li[0].className=ready?'done':'on'; li[1].className=ready?'on':'';
+      $('step1').textContent=ready?short(cash)+' ready':cash!=null&&min!=null?short(cash)+' of '+money(min,0):'';
+      $('step2').textContent=lt==='—'?'':lt;
     } else if(value==null){                                               // 지분은 있는데 지금 값을 모른다(미가격): 0 으로 접지 않는다
-      num.textContent='—'; setNote('Your share cannot be priced right now. Your units are unchanged.'); facts.hidden=false; $('fBasis').textContent=basis!=null?money(basis):'—';
+      view(true,'Your share'); num.textContent='—'; setNote('Your share cannot be priced right now. Your units are unchanged.');
     } else {
-      bigMoney(value); setNote(fund.status&&fund.status!=='active'?'The fund is '+fund.status+'.':'');
-      if(pnl!=null){ var pct=(basis!=null&&basis>0)?(pnl/basis*100):null, dir=pnl>0?'up':pnl<0?'down':'flat';
-        chg.className='chg '+dir; chg.textContent=(pnl>0?'+':'')+money(pnl)+(pct!=null?' · '+(pct>0?'+':pct<0?'−':'')+Math.abs(pct).toFixed(2)+'%':''); }
-      facts.hidden=false; $('fBasis').textContent=basis!=null?money(basis):'—';
+      view(true,'Your share'); bigMoney(value); setNote('');
+      if(pnl!=null&&basis!=null&&basis>0){ var pct=pnl/basis*100; chg.className='chg '+(pnl>0?'up':pnl<0?'down':'flat'); chg.textContent=(pct>0?'+':pct<0?'−':'')+Math.abs(pct).toFixed(2)+'%'; }
     }
-    $('fCash').textContent=cash!=null?money(cash):'—';
-    app.setAttribute('data-value',value!=null?value.toFixed(2):(mine?'unknown':'0')); app.classList.remove('wait'); seen=true;
+    if(mine){ put('fBasis',basis!=null?short(basis):'—'); put('fCash',cash!=null?short(cash):'—'); }
+    $('addBtn').textContent=!fund||mine?'Add':enough()?'Join the fund':'Add money';
+    app.setAttribute('data-value',value!=null?value.toFixed(2):(mine?'unknown':'0')); app.classList.remove('wait'); seen=true; fit();
   }
   function failed(){ if(++fails<2&&seen) return;                          // 한 번 놓친 것은 넘어간다 · 계속 못 받으면 지어내지 않고 — 로
-    num.textContent='—'; chg.className='chg'; chg.textContent=''; setNote('Could not reach the server. Trying again.'); facts.hidden=true; app.removeAttribute('data-value'); app.classList.remove('wait'); }
+    view(true,'Alpha Fund'); num.textContent='—'; fit(); setNote('Could not reach the server. Trying again.'); facts.hidden=true; $('rows').hidden=true; $('outBtn').hidden=false; app.removeAttribute('data-value'); app.classList.remove('wait'); }
+  // 참여/환매가 지금 열려 있나 (열린 거래가 있으면 서버가 둘 다 거절한다 — pamm_core.sql). 읽기 전용 · 못 받으면 '—'. 금액 표시를 기다리게 하지 않는다.
+  async function loadLocks(){ var d=db(), m=null; try{ var h=await timeout(d.rpc('pamm_health'),8000); if(h&&!h.error&&h.data&&h.data.ok&&Array.isArray(h.data.funds)){ m={}; h.data.funds.forEach(function(f){ m[f.fund_acct]=f.join_leave_locked; }); } }catch(e){}
+    locks=m; if(last.fund&&!app.classList.contains('wait')&&!fails) paint(last.fund,last.cash); }
 
   async function load(){
     if(document.hidden) return; var d=db(), m=me(); if(!d||!m){ failed(); return; }
+    loadLocks();
     try{
       var rep=await timeout(d.rpc('pamm_investor_report'),8000);          // 읽기 전용 스냅샷 (돈 이동 0)
       if(!rep||rep.error||!rep.data||rep.data.ok!==true) throw new Error('report');
@@ -165,9 +216,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
   //   Withdraw = 펀드 지분이 있으면 펀드 화면(pamm · Redeem), 없으면 출금 화면(withdraw)
   // 값은 폐쇄 허용목록 3개뿐이고 fx-app.html 이 1회 소비한다.
   function go(which){ try{ sessionStorage.setItem('alpexa.go',which); }catch(e){} }
-  $('addBtn').addEventListener('click',function(){ var f=last.fund, min=f?n(f.min_join):null, c=last.cash; if(min!=null) min=Math.max(min,10000);   // 화면에 적은 최소 금액과 같은 기준
-    var enough=!!f&&f.status==='active'&&min!=null&&c!=null&&c>=min;
-    go(enough ? 'pamm' : 'deposit'); });
+  $('addBtn').addEventListener('click',function(){ go(enough() ? 'pamm' : 'deposit'); });                // 화면에 적은 최소 금액과 같은 기준
   $('outBtn').addEventListener('click',function(){ go(last.fund&&last.fund.mine ? 'pamm' : 'withdraw'); });
 
   function setMenu(open){ menu.classList.toggle('open',open); menuBtn.setAttribute('aria-expanded',open?'true':'false'); if(open){ var f=menu.querySelector('a'); if(f) f.focus(); } else menuBtn.focus(); }
@@ -190,7 +239,8 @@ header{display:flex;justify-content:space-between;align-items:center;margin:0 -1
   });
   var m0=me(); $('who').textContent=m0?((m0.name||m0.email||'')+(m0.custId?' · '+m0.custId:'')):'';
 
-  load(); setInterval(load,POLL);
+  load(); setInterval(load,POLL); window.addEventListener('resize',fit);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) load(); });
 })();
 </script>
