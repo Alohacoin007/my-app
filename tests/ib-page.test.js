@@ -6,9 +6,11 @@
 //   ② 신청 양식의 동작 그대로 — 같은 주소(broker-apply)로 같은 내용(name·email·notes·company)을 보낸다.
 //      이름·이메일 검사 문구, 서버 오류·통신 오류 문구, 완료 화면까지 예전과 같다. 봇 덫(company)은 사람 눈에 안 보인다.
 //   ③ 예전엔 팝업이었고 지금은 페이지 안 구역 — "Become a partner" 를 누르면 그 구역으로 가고 이름 칸에 커서가 간다.
-//   ④ 2026-12-10 (사장님: 영상 샘플 확인 → "진행해" → "IB 페이지에 알피를 넣지마... 영상만 넣어"): 첫 화면은 그대로(궤도 그림 유지 · **알피 없음**) ·
+//   ④ 2026-12-10 (사장님: 영상 샘플 확인 → "진행해" → "IB 페이지에 알피를 넣지마... 영상만 넣어"): 첫 화면에 **알피 없음** ·
 //      "포털 미리보기" 구역에 실제 포털 화면을 **예시 숫자**로 찍은 영상. 영상은 보일 때만 내려받아 재생하고, 벗어나면 멈춘다. 휴대폰은 세로 영상.
 //      움직임 줄이기 설정이면 자동 재생하지 않고 Play 버튼. 영상 옆에 "Example screens with sample numbers." 를 늘 적는다(실제 수익처럼 보이게 하지 않는다).
+//   ⑤ 2026-12-26 (사장님 시안 B "B 사람들로 진행해"): 첫 화면 오른쪽 = 3D 그림(나 + 내가 소개한 손님 · 거래마다 동전이 나에게). 예전 궤도 선 그림 자리.
+//      글·버튼과 겹치지 않는다 · 누르는 것을 막지 않는다 · 페이지가 다 뜬 뒤에만 받는다 · 3D 가 안 되면 포스터 · 움직임 줄이기면 정지 그림 · 합계나 손님 수를 지어내지 않는다.
 // 네트워크 0 (신청 주소는 스텁). 공용 틀(메뉴·푸터)은 tests/site-shell.test.js 가 본다.
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -28,7 +30,12 @@ ok('글 내용 그대로 (제목 · 소개 · 수수료 안내 · 양식 · 완�
 ok('제목은 h1 하나 · 머리말 태그(title · description · canonical) 유지', /<h1>Earn \$5 per lot on every referred trade<\/h1>/.test(html) && has('<title>Introducing Broker · Alpexa-FX</title>') && has('href="https://alpexa-sports.com/ib.html"') && /<meta name="description" content="Partner with Alpexa-FX/.test(html));
 // 2026-12-05 화면 정리: 실제 설정값 $5 · 지급은 요청 후 승인(최소 $50) — 예전 '$8 · Weekly'는 실제와 달랐다.
 ok('제원 줄 3칸은 실제 운영 사실만: $5 per lot · On request(from $50) · Real time', ['<b>$5<i>per lot</i></b><span>Commission</span>', '<b>On request</b><span>Payouts, from $50</span>', '<b>Real time</b><span>Commission on your dashboard</span>'].every(has));
-ok('궤도 선 그림 유지 (색은 currentColor)', has('aria-label="Orbital line illustration"') && (html.match(/<ellipse /g) || []).length === 6 && !/class="art"[\s\S]{0,200}stroke="#fff"/.test(html));
+const ppl = fs.existsSync(path.join(REPO, 'assets/ib-people.js')) ? fs.readFileSync(path.join(REPO, 'assets/ib-people.js'), 'utf8') : '', lite = fs.readFileSync(path.join(REPO, 'vendor/three-lite.js'), 'utf8');
+ok('첫 화면 그림 = 3D 사람들 (설명 글 · 포스터 파일 있음) · 예전 궤도 선 그림 없음', /id="ibStage" role="img" aria-label="You are in the middle, with the traders you referred around you\. [^"]+"><img src="assets\/ib-people\.webp"/.test(html) && fs.existsSync(path.join(REPO, 'assets/ib-people.webp')) && !/Orbital line|<ellipse /.test(html));
+ok('3D 파일은 우리 저장소에서 · 페이지가 다 뜬 뒤에만 받는다 (외부 주소 0)', /js\('vendor\/three-lite\.js\?v=\d+'/.test(html) && /js\('assets\/ib-people\.js\?v=\d+'/.test(html) && !/<script[^>]+(three-lite|ib-people)/.test(html) && ppl.length > 2000 && !/https?:/.test(ppl) && /LatheGeometry:\(\)=>/.test(lite));
+ok('그림에 지어낸 숫자 없음: 글자는 "+$5" 와 "You" 뿐 · 합계/난수 없음', /<b id="ibPlus" aria-hidden="true">\+\$5<\/b><span id="ibYou" aria-hidden="true">You<\/span><\/div>/.test(html) && !!ppl && !/Math\.random|textContent|innerHTML/.test(ppl));
+const TV = (f) => (fs.readFileSync(path.join(REPO, f), 'utf8').match(/three-lite\.js\?v=(\d+)/) || [])[1];
+ok('두 페이지(IB · 알파펀드)가 같은 번호의 3D 파일을 쓴다 (캐시에 옛 파일이 섞이지 않게)', !!TV('ib.html') && TV('ib.html') === TV('fund.html'), JSON.stringify([TV('ib.html'), TV('fund.html')]));
 // 2026-12-10 사장님 "IB 페이지에 알피를 넣지마": 이 페이지에 알피 그림을 두지 않는다 (챗봇 버튼은 공용 위젯이라 별개 — assets/alpi-chat.js).
 ok('IB 페이지에 알피 그림 없음 (hero-alpi · rise-bot · rb-* · riseLook 없음)', !/hero-alpi|rise-bot|rb-head|rb-torso|riseLook/.test(html));
 // 포털 미리보기 영상 (정적)
@@ -60,14 +67,15 @@ const exe = findChromium();
 const done = () => { console.log(`\n${fail ? '🔴' : '🟢'} ib-page — ${pass} pass, ${fail} fail`); process.exit(fail ? 1 : 0); };
 if (!chromium || !exe) { console.log('  ⏭️  실브라우저 확인 생략 (playwright/chromium 없음)'); done(); }
 else (async () => {
-  const MIME = { '.html': 'text/html', '.css': 'text/css', '.jpg': 'image/jpeg', '.js': 'application/javascript', '.png': 'image/png', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+  const MIME = { '.html': 'text/html', '.css': 'text/css', '.jpg': 'image/jpeg', '.js': 'application/javascript', '.png': 'image/png', '.mp4': 'video/mp4', '.webm': 'video/webm', '.webp': 'image/webp' };
   const server = http.createServer((q, r) => { const fp = path.join(REPO, decodeURIComponent(q.url.split('?')[0]));
     if (!fp.startsWith(REPO) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { r.writeHead(404); return r.end('nf'); }
     r.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'text/plain' }); r.end(fs.readFileSync(fp)); });
   await new Promise((z) => server.listen(0, z));
-  const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
-  const open = async (vw, vh, mobile, st, calm) => {
+  const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const open = async (vw, vh, mobile, st, calm, noGL) => {
     const page = await browser.newPage({ viewport: { width: vw, height: vh }, isMobile: !!mobile, reducedMotion: calm ? 'reduce' : 'no-preference' });
+    page.got = []; page.on('request', (q) => page.got.push(q.url().split('/').pop())); if (noGL) await page.addInitScript(() => { delete window.WebGLRenderingContext; });
     page.vids = []; page.on('request', (q) => { if (/\.(mp4|webm)(\?|$)/.test(q.url())) page.vids.push(q.url().split('/').pop()); });
     const errs = []; page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 120)));
     await page.route(u => !/^(http:\/\/localhost|data:|blob:)/.test(String(u)), r => r.abort());   // 네트워크 0
@@ -139,6 +147,23 @@ else (async () => {
     await q.page.click('#pvBtn'); await q.page.waitForTimeout(200); const c2 = await V(q.page);
     ok('움직임 줄이기 설정: 자동 재생 안 함(요청 0 · 멈춘 그림) · Play 를 누르면 재생 → Pause 를 누르면 멈춤', c0.src === '' && c0.btn === 'Play' && playedC && c1.btn === 'Pause' && c2.paused && c2.btn === 'Play' && q.errs.length === 0, JSON.stringify([c0, playedC, c1.btn, c2.paused, c2.btn]));
     await q.page.close();
+
+    // ── ⑤ 첫 화면 3D 그림 ──
+    const live = (page) => page.waitForFunction(() => window.IbPeople && document.getElementById('ibStage').classList.contains('live'), null, { timeout: 15000 }).catch(() => {});
+    const G = (page) => page.evaluate(() => { const st = document.getElementById('ibStage'); if (!st) return null; const f = st.getBoundingClientRect(), img = st.querySelector('img'), T = (s) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(s)); return r.getBoundingClientRect(); };
+      const txt = ['.page-hero h1', '.page-hero .hero-sub', '.page-hero .hero-cta'].map(T), specs = document.querySelector('.page-hero .specs').getBoundingClientRect(), you = document.getElementById('ibYou').getBoundingClientRect(), hit = [...document.querySelectorAll('.page-hero .hero-cta a, .nav a')].filter((a) => a.offsetWidth && getComputedStyle(a).visibility === 'visible').filter((a) => { const b = a.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return e && (e === st || st.contains(e)); }).length;
+      // over = 글자가 그림 상자 안으로 들어온 폭. 맨 왼쪽 사람은 상자 끝에서 11% 넘게 안쪽에 있다 → 9% 까지는 닿지 않는다 (여기 글꼴은 실제 Inter 보다 넓다)
+      return { live: st.classList.contains('live'), poster: img.offsetWidth > 0 && img.naturalWidth > 0, frames: window.IbPeople ? IbPeople.frames : -1, people: window.IbPeople ? IbPeople.people : -1, w: Math.round(f.width), h: Math.round(f.height), over: Math.max(...txt.map((r) => Math.min(r.right - f.left, r.bottom - f.top, f.bottom - r.top))), specs: Math.round(specs.top - f.bottom),
+        you: getComputedStyle(document.getElementById('ibYou')).opacity + '/' + (you.left > f.left && you.right < f.right && you.bottom < f.bottom), hit, x: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    for (const [n, vw, vh, mob] of [['PC 1440', 1440, 900, false], ['PC 1920', 1920, 1080, false], ['노트북 1100', 1100, 800, false], ['태블릿 900', 900, 1100, false], ['휴대폰 390', 390, 844, true], ['휴대폰 320', 320, 640, true]]) {
+      const t = await open(vw, vh, mob); await t.page.evaluate(() => { const s = document.getElementById('ibStage'); if (s && innerWidth <= 820) s.scrollIntoView({ block: 'center' }); }); await live(t.page); const g0 = await G(t.page); await t.page.waitForTimeout(500); const g1 = await G(t.page);
+      ok(`3D(${n}): 켜지고 스스로 움직인다 · 손님 8 · 글과 겹치지 않는다 · 제원 줄 위에서 끝난다 · 링크를 막지 않는다 · 가로 스크롤 0 · 에러 0`, !!g1 && g1.live && !g1.poster && g1.frames > g0.frames && g1.people === 8 && g1.over <= g1.w * 0.09 && g1.specs >= -1 && g1.you === '1/true' && g1.hit === 0 && g1.x <= 0 && g1.h >= 300 && t.errs.length === 0, JSON.stringify([g1, t.errs]));
+      await t.page.close();
+    }
+    const cp = await open(1440, 900, false, null, true); await live(cp.page); await cp.page.waitForTimeout(300); const s0 = await G(cp.page); await cp.page.waitForTimeout(500); const s1 = await G(cp.page);
+    ok('3D · 움직임 줄이기 설정: 정지 그림 한 장 (계속 그리지 않는다)', !!s1 && s1.live && s1.frames === s0.frames, JSON.stringify([s0, s1])); await cp.page.close();
+    const np = await open(1440, 900, false, null, false, true); await np.page.waitForTimeout(500); const n1 = await G(np.page);
+    ok('3D 가 안 되는 기기: 포스터 그림이 남는다 · 3D 파일을 받지 않는다 · 에러 0', !!n1 && !n1.live && n1.poster && !np.page.got.some((u) => /three-lite|ib-people\.js/.test(u)) && np.errs.length === 0, JSON.stringify([n1, np.errs])); await np.page.close();
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 220)); }
   await browser.close(); server.close(); done();
 })();
