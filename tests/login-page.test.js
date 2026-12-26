@@ -3,7 +3,7 @@
 //
 // 디자인 = 모바일 FX 앱(fx-app.html)의 다크 문법: 순검정 바탕 · 주황 한 색 · 크고 가는 숫자 · 가는 선 · 알약 버튼.
 // **인증 경로는 0 변경** — 로그인 · 계좌번호 로그인 · 프로필 · 캐시 정리 · 세션 저장(sessionStorage) · 기기별 착지 · 비밀번호 재설정 · Face ID.
-// 새로 지키는 것: 왼쪽 큰 숫자는 실제 시세만(받기 전 = 비움 · 멈추면 live 꺼짐) · 고른 서버를 따라간다 · FX 사이트에서 왔을 때만 사이트 메뉴.
+// 새로 지키는 것: 왼쪽 숫자는 실제 시세만(받기 전 = 비움) · 문 셋(바로 · My Account · WebTrade)의 디자인은 하나, 제목만 다르다 (2026-12-26 사장님 "디자인도 방금만들걸로 동일하게").
 // 스텁 피드 · 네트워크 0.
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
@@ -24,11 +24,11 @@ ok('세션 저장 = sessionStorage · createClient 1개 (3곳 락스텝 유지)'
 ok('스크립트가 쓰는 요소가 전부 있다', ['wrap', 'errBar', 'errTxt', 'srvSeg', 'loginInput', 'pwInput', 'eyeIcon', 'signinBtn', 'signinTxt', 'spinner', 'bioBtn', 'bioTxt', 'serverVal', 'serverSheet', 'serverList', 'serverSearch', 'loginForm', 'qrForm', 'tab-login', 'tab-qr', 'saveBox', 'qrBox', 'qrTimer', 'successScreen', 'splashMark', 'resetScreen', 'resetSub', 'resetPw', 'toast']
   .every((id) => new RegExp('id="' + id + '"').test(html)) && (html.match(/class="srv-opt"/g) || []).length === 3 && ['wordmark', 'overline', 'h1'].every((c) => new RegExp('class="[^"]*\\b' + c + '\\b').test(html)));
 ok('디자인 토큰 = 모바일 FX 앱 다크 (순검정 · 주황 #FF9F0A · 오름 파랑 · 내림 빨강) · 옛 파랑 버튼 · 네모 A 표식 없음', /--bg:#000/.test(html) && /--acc:#FF9F0A/.test(html) && /--up:#0A6CFF/.test(html) && /--down:#FF3B30/.test(html) && !/class="amark"/.test(html) && !/linear-gradient\(160deg,#3a5bf0/.test(html));
-ok('큰 숫자는 실제 시세만: prices 를 읽고 · 난수 없음 · 스프레드 식은 서버 청산과 같다 · 터미널 스킨에서는 읽지 않는다', /rest\/v1\/prices\?symbol=in\./.test(html) && !/Math\.random/.test(html) && /Math\.max\(0\.1,\s*s\+mk\)/.test(html) && /get\('skin'\)==='wt'/.test(html));
-ok('터미널 스킨 유지: body.wt-skin · FX 서버 고정 · 서버 고르기 숨김', /body\.wt-skin \.face /.test(html) && /selectServer\(0\)/.test(html) && /seg\.parentElement\.style\.display='none'/.test(html));
+ok('시세는 한 곳(assets/login-quotes.js)만 읽는다 — 로그인 파일 안에 따로 읽는 코드 없음 · 난수 없음', !/rest\/v1\/(prices|pricing_marks)/.test(html) && !/Math\.random/.test(html) && (html.match(/login-quotes\.js/g) || []).length >= 1);
+ok('디자인은 하나: 터미널 전용 모양(wt-skin)이 없다 · 제목만 문에 따라 WebTrade / My Account / Log in', !/wt-skin/.test(html) && /'WebTrade'/.test(html) && /'My Account'/.test(html));
 // 터미널 로그인 = 우리 로그인 화면과 같은 모양 + 다섯 종목 가격 · 변동 % · 당일 고가 · 저가 (2026-12-26 사장님 "챠트 뺀 디자인에 % change, day high low" → "A로 진행해").
 const quotes = (() => { try { return fs.readFileSync(path.join(REPO, 'assets/login-quotes.js'), 'utf8'); } catch (_) { return ''; } })();
-ok('터미널 시세: 가격 = prices · 고저와 전일 종가 = 서버 일봉 — 난수 · 견본 숫자 없음 · 외부 주소 없음 · 터미널 스킨에서만 받는다', /rest\/v1\/prices\?symbol=in\./.test(quotes) && /-prices\?candles=/.test(quotes) && /tf=D1/.test(quotes) && !/Math\.random/.test(quotes) && !/https:\/\/(?!grxnbgtfnaayeluenvqh\.supabase\.co)/.test(quotes) && /js\('assets\/login-quotes\.js/.test(html) && !/<script[^>]+src="assets\/login-quotes/.test(html));
+ok('터미널 시세: 가격 = prices · 고저와 전일 종가 = 서버 일봉 — 난수 · 견본 숫자 없음 · 외부 주소 없음', /rest\/v1\/prices\?symbol=in\./.test(quotes) && /-prices\?candles=/.test(quotes) && /tf=D1/.test(quotes) && !/Math\.random/.test(quotes) && !/https:\/\/(?!grxnbgtfnaayeluenvqh\.supabase\.co)/.test(quotes) && /<script src="assets\/login-quotes\.js\?v=\d+" defer>/.test(html));
 ok('터미널 시세: 로그인과 분리 — 계정 · 비밀번호 · 세션 · 로컬 저장을 만지지 않는다', quotes.length > 500 && !/loginInput|pwInput|doLogin|_db\b|localStorage|sessionStorage|auth\b/.test(quotes));
 ok('터미널: 3D · 차트 없음 (사장님 2026-12-26 "3d 빼고" · "챠트 제거하고")', !/three-lite|login-candles|canvas/i.test(html + quotes) && !fs.existsSync(path.join(REPO, 'assets/login-candles.js')));
 
@@ -75,17 +75,18 @@ else (async () => {
       wrapBg: getComputedStyle(q('#wrap')).backgroundColor, foot: vis(q('.lg-foot')), selServer: typeof selServer === 'number' ? selServer : null }; });
   const until = async (page, fn, ms) => { const t = Date.now(); for (;;) { const s = await S(page); if (fn(s) || Date.now() - t > (ms || 4000)) return s; await page.waitForTimeout(60); } };
   try {
-    // ── 기본 (바로 들어옴: 앱 · 스포츠 사이트 · 로그아웃 뒤) ──
-    const A = { mk: 0 }, a = await open('login.html', 1440, 900, false, A);
-    const s1 = await until(a.page, (x) => x.faceOp > 0.98 && x.num === '1.09750');
-    ok('PC: 순검정 바탕 · 제목 Log in · 로그인 버튼 = 주황 알약 · 서버 고르기는 보이지 않는다 (FX 고정)', s1.bg === 'rgb(0, 0, 0)' && s1.h1 === 'Log in' && s1.btnBg === 'rgb(255, 159, 10)' && parseFloat(s1.btnR) >= 20 && !s1.srvVis, JSON.stringify({ bg: s1.bg, h1: s1.h1, btn: s1.btnBg, r: s1.btnR, srv: s1.srvBg }));
-    ok('PC: 바로 들어오면 — 브랜드 Alpexa-FX · 사이트 메뉴 없음 · 서버 = FX 고정', s1.brand === 'Alpexa-FX' && !s1.menu && s1.srv === 'FX' && s1.selServer === 0, JSON.stringify({ brand: s1.brand, menu: s1.menu, srv: s1.srv }));
-    const s2 = s1;
-    ok('PC: 큰 숫자 = FX 실제 시세 (EUR/USD · live) · 가는 굵기 · 칸을 넘지 않는다 · 아래 줄 = 실제 스프레드 · GBP/USD · USD/JPY', s2.num === '1.09750' && s2.lbl === 'EUR/USD · live' && s2.live && s2.numW <= 300 && s2.numFit && s2.kv.replace(/ /g, '') === 'Spread0.5pips|GBP/USD1.31229|USD/JPY159.322', JSON.stringify({ srv: s2.srv, num: s2.num, kv: s2.kv }));
-    A.px = { EURUSD: 1.09771 }; A.spr = 0.2; const s3 = await until(a.page, (x) => x.num === '1.09771' && /t-up/.test(x.numCls));
-    ok('실시간: 오르면 숫자가 바뀌고 잠깐 파랑(앱과 같은 규칙) · 스프레드도 따라 움직인다', s3.num === '1.09771' && /t-up/.test(s3.numCls) && /Spread ?0\.2 pips/.test(s3.kv), JSON.stringify({ num: s3.num, cls: s3.numCls, kv: s3.kv }));
-    A.px = { EURUSD: 1.0974 }; const s4 = await until(a.page, (x) => /t-dn/.test(x.numCls)); const s4b = await until(a.page, (x) => !/t-(up|dn)/.test(x.numCls), 3000);
-    ok('실시간: 내리면 잠깐 빨강 · 색은 곧 원래대로', /t-dn/.test(s4.numCls) && !/t-(up|dn)/.test(s4b.numCls), JSON.stringify({ a: s4.numCls, b: s4b.numCls }));
+    // ── 문 셋 · 디자인 하나 (2026-12-26 사장님 "디자인도 방금만들걸로 동일하게"): 바로 들어옴 · My Account(?switch=1) · 터미널(?skin=wt) ──
+    const DOORS = [['login.html', 'Log in', {}], ['login.html?switch=1', 'My Account', { from: 'fx.html' }], ['login.html?skin=wt', 'WebTrade', {}]];
+    const shape = (page) => page.evaluate(() => JSON.stringify([...document.querySelectorAll('.lg-head,.wordmark,.lg-open,.face,.face .num,.face .kv,.face .kv div,.face .tabs,.face .tabs button,#wrap,.h1,.field-inner,.forgot,.signin-btn,.lg-foot')].map((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return [String(e.className), Math.round(r.top), Math.round(r.height), e.matches('.wordmark,.h1') ? 0 : Math.round(r.left), c.display, c.color, c.backgroundColor, c.fontSize, c.fontWeight, c.borderRadius].join(' '); })) + document.querySelector('#wrap').innerText.replace(document.querySelector('.h1').innerText, '') + document.querySelector('.lg-foot').innerText + document.querySelectorAll('.lg-menu').length);
+    for (const [w, h, mob] of [[1440, 900], [390, 844, 1]]) { const got = [];
+      for (const [url, title, opt] of DOORS) { const X = await open(url, w, h, !!mob, { mk: 0 }, opt); await until(X.page, (x) => x.num !== '' && x.faceOp > 0.98); await X.page.click('.face .tabs button >> text="Gold"'); const x1 = await until(X.page, (x) => x.num === '3,632.06' && /3,640/.test(x.kv)); await X.page.waitForTimeout(650);
+        ok(`${w}px · ${title}: 제목 ${title} · 가격 · 변동 % · 당일 고가 · 저가 · FX 고정 · 사이트 메뉴 없음 · 버튼이 스크롤 없이 보인다`, x1.h1 === title && x1.num === '3,632.06' && x1.kv === 'Change+0.89% | Day high3,640.00 | Day low3,599.00' && x1.selServer === 0 && !x1.srvVis && !x1.menu && x1.btnIn && x1.overflow <= 0 && x1.brand === 'Alpexa-FX' && X.errs.length === 0, JSON.stringify({ h1: x1.h1, num: x1.num, kv: x1.kv, btn: x1.btnIn, errs: X.errs }));
+        got.push(await shape(X.page)); await X.ctx.close(); }
+      ok(`${w}px: 세 로그인 화면의 자리 · 크기 · 색 · 글이 제목 말고는 전부 같다`, got[0].length > 800 && got[0] === got[1] && got[1] === got[2], got.map((g) => g.length).join('/')); }
+    const A = { mk: 0 }, a = await open('login.html?switch=1', 1440, 900, false, A, { from: 'fx.html', ls: { 'alpexa.lastServer': 'sports' } });
+    const s1 = await until(a.page, (x) => x.num !== '' && x.faceOp > 0.98);
+    ok('My Account: 순검정 바탕 · 로그인 버튼 = 주황 알약 · 지난번 서버가 Sports 여도 FX', s1.bg === 'rgb(0, 0, 0)' && s1.btnBg === 'rgb(255, 159, 10)' && parseFloat(s1.btnR) >= 20 && s1.srv === 'FX' && s1.selServer === 0, JSON.stringify({ bg: s1.bg, btn: s1.btnBg, srv: s1.srv }));
+    ok('My Account: 브랜드를 누르면 FX 홈으로 돌아간다 (사이트 메뉴가 없어진 대신)', await a.page.evaluate(() => document.getElementById('lgBrand').getAttribute('href')) === 'fx.html');
     const s5 = await a.page.evaluate(() => { selectServer(2); const a = selServer; selectServer(1); return { a, b: selServer, d1: fxDest(1), d2: fxDest(2) }; }).then(async (r) => Object.assign(await S(a.page), r));
     ok('예전 선택(Crypto·Sports)을 불러도 서버는 FX 그대로 · 착지도 FX (PC = webtrade)', s5.a === 0 && s5.b === 0 && s5.selServer === 0 && s5.d1 === 'webtrade.html' && s5.d2 === 'webtrade.html', JSON.stringify({ a: s5.a, b: s5.b, d1: s5.d1, d2: s5.d2 }));
     ok('비밀번호 보기: Show ↔ Hide', s5.eye === 'Show' && s5.pwType === 'password' && (await (async () => { await a.page.click('.eye'); const x = await S(a.page); return x.eye === 'Hide' && x.pwType === 'text'; })()));
@@ -93,27 +94,12 @@ else (async () => {
     ok('빈칸으로 누르면 안내가 보인다 (종전 문구 그대로)', s6.err === 'Please enter your account number or email.', s6.err);
     ok('PC: 가로 스크롤 없음 · 페이지 에러 0', s6.overflow <= 0 && a.errs.length === 0, JSON.stringify({ overflow: s6.overflow, errs: a.errs }));
     await a.ctx.close();
-
-    // ── 깜빡임 · 정지 · 수신 실패 ──
-    const B = { mk: 0, delay: 600 }, b = await open('login.html', 1440, 900, false, B, { ls: { 'alpexa.lastServer': 'fx' } });
-    await b.page.waitForTimeout(250); const b0 = await S(b.page); const b1 = await until(b.page, (x) => x.faceOp > 0.98 && x.num === '1.09750');
-    ok('시세가 오기 전에는 숫자 자리가 비어 있다 — 눈에 보인 값은 실제 값뿐 (대기용 숫자 없음)', b0.faceOp === 0 && b1.num === '1.09750' && b1.seen === '1.09750' && b1.srv === 'FX', JSON.stringify({ op0: b0.faceOp, seen: b1.seen }));
+    const B = { mk: 0, delay: 600 }, b = await open('login.html?switch=1', 1440, 900, false, B); await b.page.waitForTimeout(250); const b0 = await S(b.page); const b1 = await until(b.page, (x) => x.faceOp > 0.98 && x.num !== '');
+    ok('시세가 오기 전에는 숫자 자리가 비어 있다 — 눈에 보인 첫 값이 실제 값 (대기용 숫자 없음)', b0.faceOp === 0 && b1.seen.split(' , ').filter(Boolean)[0] === '155.15', JSON.stringify({ op0: b0.faceOp, seen: b1.seen }));
     await b.ctx.close();
-    const C = { mk: 0, ageMs: 10 * 60e3 }, c = await open('login.html', 1440, 900, false, C, { ls: { 'alpexa.lastServer': 'fx' } }); const c1 = await until(c.page, (x) => x.faceOp > 0.98);
-    C.px = { EURUSD: 1.0999 }; await c.page.waitForTimeout(500); const c2 = await S(c.page);
-    ok('휴장·정지(10분 전 시세): live 표시와 점이 없다 · "last price" · 색 반응 없음 · 스프레드 칸 없음', !c1.live && c1.lbl === 'EUR/USD · last price' && !/t-(up|dn)/.test(c2.numCls) && !/Spread/.test(c2.kv), JSON.stringify({ lbl: c1.lbl, live: c1.live, cls: c2.numCls, kv: c2.kv }));
-    await c.ctx.close();
-    const D = { noFeed: true }, d = await open('login.html', 1440, 900, false, D, { ls: { 'alpexa.lastServer': 'fx' } }); await d.page.waitForTimeout(900); const d1 = await S(d.page);
-    ok('시세를 못 받으면 숫자 없이 로그인 화면만 (지어내지 않는다 · 에러 0 · 로그인 버튼 정상)', d1.faceOp === 0 && d1.seen === '' && d1.h1 === 'Log in' && d1.btnIn && d.errs.length === 0, JSON.stringify({ op: d1.faceOp, seen: d1.seen, errs: d.errs }));
-    await d.ctx.close();
-
-    // ── FX 사이트에서 My Account 로 넘어왔을 때 ──
-    const E = { mk: 0 }, e = await open('login.html?switch=1', 1440, 900, false, E, { from: 'fx.html' }); const e1 = await until(e.page, (x) => x.num === '1.09750');
-    ok('FX 사이트에서 오면: 브랜드 Alpexa-FX · 사이트 메뉴(Markets · IB · About · Support) · 서버 = FX', e1.brand === 'Alpexa-FX' && e1.menu && e1.menuLinks === 'markets.html ib.html about.html support.html' && e1.srv === 'FX' && e1.num === '1.09750', JSON.stringify({ brand: e1.brand, menu: e1.menu, links: e1.menuLinks, srv: e1.srv }));
-    await e.ctx.close();
-    const F = { mk: 0 }, f = await open('login.html?switch=1', 1440, 900, false, F, { from: 'fx.html', ls: { 'alpexa.lastServer': 'sports' } }); const f1 = await until(f.page, (x) => x.num === '1.09750');
-    ok('지난번 고른 서버가 Sports 로 저장돼 있어도 FX 로 들어간다 (FX 고정)', f1.srv === 'FX' && f1.selServer === 0 && !f1.srvVis && f1.num === '1.09750' && f1.brand === 'Alpexa-FX', JSON.stringify({ srv: f1.srv }));
-    await f.ctx.close();
+    const D0 = await open('login.html', 1440, 900, false, { noFeed: true }); await D0.page.waitForTimeout(900); const d1 = await S(D0.page);
+    ok('시세를 못 받으면 숫자 없이 로그인 화면만 (지어내지 않는다 · 에러 0 · 로그인 버튼 정상)', d1.faceOp === 0 && d1.seen === '' && d1.h1 === 'Log in' && d1.btnIn && D0.errs.length === 0, JSON.stringify({ op: d1.faceOp, seen: d1.seen, errs: D0.errs }));
+    await D0.ctx.close();
 
     // ── 터미널 스킨 · 재설정 화면 ──
     const G = { mk: 0 }, g = await open('login.html?skin=wt', 1440, 900, false, G); const g1 = await until(g.page, (x) => x.num === '155.15' && x.faceOp > 0.98 && /157/.test(x.kv));
@@ -146,9 +132,7 @@ else (async () => {
       const z = await S(Z.page); ok(`터미널 · ${w}×${h}: 다섯 종목 모두 칸 안 · 종목이 바뀌어도 화면이 밀리지 않는다 · 버튼이 스크롤 없이 보인다`, fit && tops.size === 1 && z.btnIn && z.overflow <= 0 && Z.errs.length === 0, JSON.stringify({ fit, tops: [...tops], btn: z.btnIn, overflow: z.overflow, errs: Z.errs })); await Z.ctx.close(); }
 
     // ── 모바일 ──
-    const M = { mk: 0 }, m = await open('login.html', 390, 844, true, M, { ls: { 'alpexa.lastServer': 'fx' } }); const m1 = await until(m.page, (x) => x.num === '1.09750');
-    ok('모바일: 가로 스크롤 없음 · 숫자가 화면 안 · 로그인 버튼이 스크롤 없이 보인다 · 페이지 에러 0', m1.overflow <= 0 && m1.numFit && m1.btnIn && m1.num === '1.09750' && m.errs.length === 0, JSON.stringify({ overflow: m1.overflow, fit: m1.numFit, btn: m1.btnIn, errs: m.errs }));
-    const m0 = await open('login.html', 390, 844, true, { noFeed: true }, { ls: { 'alpexa.lastServer': 'fx' } }); await m0.page.waitForTimeout(400);
+    const m = await open('login.html', 390, 844, true, { mk: 0 }); await until(m.page, (x) => x.num !== '' && x.faceOp > 0.98); const m0 = await open('login.html', 390, 844, true, { noFeed: true }); await m0.page.waitForTimeout(400);
     const y0 = await m0.page.evaluate(() => Math.round(document.querySelector('.h1').getBoundingClientRect().top)), y1 = await m.page.evaluate(() => Math.round(document.querySelector('.h1').getBoundingClientRect().top));
     ok('모바일: 시세가 와도 로그인 칸이 밀리지 않는다 (숫자 자리는 처음부터 확보)', y0 === y1, JSON.stringify({ before: y0, after: y1 }));
     await m0.ctx.close(); await m.ctx.close();

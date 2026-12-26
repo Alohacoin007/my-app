@@ -28,12 +28,11 @@ const clients = (lg.match(/createClient\(/g) || []).length;
 if (clients !== 1) bad('login.html must keep exactly ONE createClient (found ' + clients + ') — no duplicated auth path');
 if (!/auth:\{storage:_ss,persistSession:true/.test(lg)) bad('login.html must stay on sessionStorage (login-loop lockstep)');
 
-// ── login.html: the wt skin — applied ONLY under ?skin=wt, FX server fixed, picker hidden ──
-if (!/get\('skin'\)!=='wt'\) return;/.test(lg)) bad('the terminal skin must key off ?skin=wt (early return keeps the app login untouched)');
-if (!/classList\.add\('wt-skin'\)/.test(lg)) bad('the skin must be a body class (zero effect on the normal app login)');
-if (!/document\.title='Alpexa-FX WebTrade'/.test(lg)) bad('the skinned page must retitle to Alpexa-FX WebTrade');
-if (!/selectServer\(0\)/.test(lg) || !/srvSeg/.test(lg)) bad('the skin must fix the FX server and hide the server picker');
-if (!/body\.wt-skin \.face /.test(lg)) bad('the terminal look must exist under body.wt-skin');
+// ── login.html: ONE design for every door (2026-12-26 사장님 "디자인도 방금만들걸로 동일하게") — ?skin=wt only changes the title and pins the FX server ──
+if (/wt-skin/.test(lg)) bad('no separate terminal skin — every login door shares one design');
+if (!/get\('skin'\)==='wt'/.test(lg)) bad('the WebTrade title must key off ?skin=wt');
+if (!/Alpexa-FX WebTrade/.test(lg)) bad('the terminal door must retitle to Alpexa-FX WebTrade');
+if (!/selectServer\(0\)/.test(lg) || !/<div hidden>[\s\S]{0,400}id="srvSeg"/.test(lg)) bad('the terminal door must fix the FX server and the server picker must stay hidden');
 
 // ── webtrade: the gate round-trips through the SAME skinned login ──
 if (!/login\.html\?skin=wt/.test(wt)) bad('webtrade LoginGate must send users to the skinned terminal login');
