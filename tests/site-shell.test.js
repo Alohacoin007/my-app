@@ -111,7 +111,10 @@ else (async () => {
           const spots = () => d.page.evaluate(() => [...document.querySelectorAll('header.nav .logo, header.nav .menu > *, header.nav .nav-r > a')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left * 10) / 10, Math.round(b.width * 10) / 10]; }));
           const before = await spots(); await d.page.hover('header.nav .nav-r a[href="signup.html"]'); await d.page.waitForTimeout(300); const after = await spots();
           ok(`${f}: 메뉴의 Open account 에 올려도 메뉴 줄이 움직이지 않는다`, before.length >= 7 && JSON.stringify(before) === JSON.stringify(after), JSON.stringify({ before, after }));
-          ok(`${f}: 올리면 흰 버튼 · 검은 글자로 바뀐다`, JSON.stringify(await d.page.evaluate(() => { const c = getComputedStyle(document.querySelector('header.nav .nav-r a[href="signup.html"]')); return [c.backgroundColor, c.color]; })) === '["rgb(255, 255, 255)","rgb(10, 10, 11)"]');
+          const HOT = '["rgb(255, 255, 255)","rgb(10, 10, 11)"]', hue = () => JSON.stringify((() => { const c = getComputedStyle(document.querySelector('header.nav .nav-r a[href="signup.html"]')); return [c.backgroundColor, c.color]; })());
+          // 정해진 시간 뒤에 재지 않고 다 바뀔 때까지 기다린다 (2026-12-26: 3D 가 도는 페이지 + 느린 CI 에서 0.3초 뒤 측정이 가짜 빨강 → 배포가 막혔다)
+          await d.page.waitForFunction(`(${hue})() === ${JSON.stringify(HOT)}`, null, { timeout: 10000 }).catch(() => {}); const hot = await d.page.evaluate(`(${hue})()`);
+          ok(`${f}: 올리면 흰 버튼 · 검은 글자로 바뀐다`, hot === HOT, hot);
           await d.page.hover('header.nav .menu .has-dd');
           ok(`${f}: What We Offer 하위 메뉴가 열린다`, await d.page.evaluate(() => { const e = document.querySelector('header.nav .dd'); return getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0; }));
         }
