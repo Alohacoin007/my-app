@@ -11,6 +11,7 @@
 //      움직임 줄이기 설정이면 자동 재생하지 않고 Play 버튼. 영상 옆에 "Example screens with sample numbers." 를 늘 적는다(실제 수익처럼 보이게 하지 않는다).
 //   ⑤ 2026-12-26 (사장님 시안 B "B 사람들로 진행해"): 첫 화면 오른쪽 = 3D 그림(나 + 내가 소개한 손님 · 거래마다 동전이 나에게). 예전 궤도 선 그림 자리.
 //      글·버튼과 겹치지 않는다 · 누르는 것을 막지 않는다 · 페이지가 다 뜬 뒤에만 받는다 · 3D 가 안 되면 포스터 · 움직임 줄이기면 정지 그림 · 합계나 손님 수를 지어내지 않는다.
+//      같은 날 "A 누르기로 진행해": 둘레 사람을 누르면 그 사람이 거래한다 · 옆으로 밀면 돌아간다 · 휴대폰에서 세로로 밀면 페이지가 그대로 내려간다 · 안내 글은 한 번 누르면 사라진다.
 // 네트워크 0 (신청 주소는 스텁). 공용 틀(메뉴·푸터)은 tests/site-shell.test.js 가 본다.
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -33,7 +34,7 @@ ok('제원 줄 3칸은 실제 운영 사실만: $5 per lot · On request(from $5
 const ppl = fs.existsSync(path.join(REPO, 'assets/ib-people.js')) ? fs.readFileSync(path.join(REPO, 'assets/ib-people.js'), 'utf8') : '', lite = fs.readFileSync(path.join(REPO, 'vendor/three-lite.js'), 'utf8');
 ok('첫 화면 그림 = 3D 사람들 (설명 글 · 포스터 파일 있음) · 예전 궤도 선 그림 없음', /id="ibStage" role="img" aria-label="You are in the middle, with the traders you referred around you\. [^"]+"><img src="assets\/ib-people\.webp"/.test(html) && fs.existsSync(path.join(REPO, 'assets/ib-people.webp')) && !/Orbital line|<ellipse /.test(html));
 ok('3D 파일은 우리 저장소에서 · 페이지가 다 뜬 뒤에만 받는다 (외부 주소 0)', /js\('vendor\/three-lite\.js\?v=\d+'/.test(html) && /js\('assets\/ib-people\.js\?v=\d+'/.test(html) && !/<script[^>]+(three-lite|ib-people)/.test(html) && ppl.length > 2000 && !/https?:/.test(ppl) && /LatheGeometry:\(\)=>/.test(lite));
-ok('그림에 지어낸 숫자 없음: 글자는 "+$5" 와 "You" 뿐 · 합계/난수 없음', /<b id="ibPlus" aria-hidden="true">\+\$5<\/b><span id="ibYou" aria-hidden="true">You<\/span><\/div>/.test(html) && !!ppl && !/Math\.random|textContent|innerHTML/.test(ppl));
+ok('그림에 지어낸 숫자 없음: 글자는 "+$5" · "You" · 누르기 안내뿐 · 합계/난수 없음', /<b id="ibPlus" aria-hidden="true">\+\$5<\/b><span id="ibYou" aria-hidden="true">You<\/span><i id="ibHint" aria-hidden="true">Tap anyone\. They trade, you earn\.<\/i><\/div>/.test(html) && !!ppl && !/Math\.random|textContent|innerHTML/.test(ppl));
 const TV = (f) => (fs.readFileSync(path.join(REPO, f), 'utf8').match(/three-lite\.js\?v=(\d+)/) || [])[1];
 ok('두 페이지(IB · 알파펀드)가 같은 번호의 3D 파일을 쓴다 (캐시에 옛 파일이 섞이지 않게)', !!TV('ib.html') && TV('ib.html') === TV('fund.html'), JSON.stringify([TV('ib.html'), TV('fund.html')]));
 // 2026-12-10 사장님 "IB 페이지에 알피를 넣지마": 이 페이지에 알피 그림을 두지 않는다 (챗봇 버튼은 공용 위젯이라 별개 — assets/alpi-chat.js).
@@ -73,8 +74,8 @@ else (async () => {
     r.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'text/plain' }); r.end(fs.readFileSync(fp)); });
   await new Promise((z) => server.listen(0, z));
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const open = async (vw, vh, mobile, st, calm, noGL) => {
-    const page = await browser.newPage({ viewport: { width: vw, height: vh }, isMobile: !!mobile, reducedMotion: calm ? 'reduce' : 'no-preference' });
+  const open = async (vw, vh, mobile, st, calm, noGL, touch) => {
+    const page = await browser.newPage({ viewport: { width: vw, height: vh }, isMobile: !!mobile, hasTouch: !!touch, reducedMotion: calm ? 'reduce' : 'no-preference' });
     page.got = []; page.on('request', (q) => page.got.push(q.url().split('/').pop())); if (noGL) await page.addInitScript(() => { delete window.WebGLRenderingContext; });
     page.vids = []; page.on('request', (q) => { if (/\.(mp4|webm)(\?|$)/.test(q.url())) page.vids.push(q.url().split('/').pop()); });
     const errs = []; page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 120)));
@@ -160,8 +161,23 @@ else (async () => {
       ok(`3D(${n}): 켜지고 스스로 움직인다 · 손님 8 · 글과 겹치지 않는다 · 제원 줄 위에서 끝난다 · 링크를 막지 않는다 · 가로 스크롤 0 · 에러 0`, !!g1 && g1.live && !g1.poster && g1.frames > g0.frames && g1.people === 8 && g1.over <= g1.w * 0.09 && g1.specs >= -1 && g1.you === '1/true' && g1.hit === 0 && g1.x <= 0 && g1.h >= 300 && t.errs.length === 0, JSON.stringify([g1, t.errs]));
       await t.page.close();
     }
+    const I = (page) => page.evaluate(() => { const h = document.getElementById('ibHint'); return { trades: IbPeople.trades, turn: IbPeople.turn, hint: h ? h.style.opacity : null }; });
+    for (const mob of [false, true]) { const n = mob ? '휴대폰' : 'PC', t = mob ? await open(390, 844, true, null, false, false, true) : await open(1440, 900, false); await live(t.page);
+      if (mob) { await t.page.evaluate(() => document.getElementById('ibStage').scrollIntoView({ block: 'center' })); await t.page.waitForTimeout(150); }
+      const poke = (x, y) => mob ? t.page.touchscreen.tap(x, y) : t.page.mouse.click(x, y), i0 = await I(t.page), box = await t.page.evaluate(() => { const b = document.getElementById('ibStage').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
+      await poke(box[0] + box[2] * 0.94, box[1] + box[3] * 0.12); const i1 = await I(t.page);                                // 빈 곳
+      let i2 = i1; for (let k = 0; k < 4 && i2.trades === 0; k++) { const s = await t.page.evaluate((k) => IbPeople.spot([1, 6, 3, 4][k]), k); await poke(s[0], s[1]); await t.page.waitForTimeout(120); i2 = await I(t.page); }
+      const plus = await t.page.waitForFunction(() => +document.getElementById('ibPlus').style.opacity > 0.5, null, { timeout: 10000 }).then(() => true, () => false);
+      ok(`3D(${n}) 누르기: 빈 곳은 아무 일 없음 · 사람을 누르면 거래 1번 → "+$5" 가 뜬다 · 안내 글은 처음에 보이고 누르면 사라진다 · 에러 0`, i0.trades === 0 && i0.hint === '1' && i1.trades === 0 && i2.trades === 1 && plus && i2.hint === '0' && t.errs.length === 0, JSON.stringify([i0, i1, i2, plus, t.errs]));
+      if (!mob) { const y = box[1] + box[3] * 0.5, x = box[0] + box[2] * 0.4, r0 = await I(t.page); await t.page.mouse.move(x, y); await t.page.mouse.down(); await t.page.mouse.move(x + 160, y, { steps: 8 }); await t.page.mouse.up(); const r1 = await I(t.page);
+        ok('3D(PC) 옆으로 밀면 돌아간다 · 미는 것은 거래로 치지 않는다', r1.turn - r0.turn > 0.6 && r1.trades === r0.trades, JSON.stringify([r0, r1])); }
+      else { const y0 = await t.page.evaluate(() => scrollY), c = await t.page.context().newCDPSession(t.page), X = box[0] + box[2] / 2, Y = box[1] + box[3] * 0.7, touch = (type, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: X, y }] });
+        await touch('touchStart', Y); for (let i = 1; i <= 10; i++) { await touch('touchMove', Y - i * 20); await t.page.waitForTimeout(16); } await touch('touchEnd');
+        await t.page.waitForFunction((v) => scrollY - v > 120, y0, { timeout: 5000 }).catch(() => {}); const y1 = await t.page.evaluate(() => scrollY);
+        ok('3D(휴대폰) 그림 위에서 세로로 밀면 페이지가 내려간다 (화면이 그림에 갇히지 않는다) · 거래로 치지 않는다', y1 - y0 > 120 && (await I(t.page)).trades === i2.trades, JSON.stringify([y0, y1])); }
+      await t.page.close(); }
     const cp = await open(1440, 900, false, null, true); await live(cp.page); await cp.page.waitForTimeout(300); const s0 = await G(cp.page); await cp.page.waitForTimeout(500); const s1 = await G(cp.page);
-    ok('3D · 움직임 줄이기 설정: 정지 그림 한 장 (계속 그리지 않는다)', !!s1 && s1.live && s1.frames === s0.frames, JSON.stringify([s0, s1])); await cp.page.close();
+    ok('3D · 움직임 줄이기 설정: 정지 그림 한 장 (계속 그리지 않는다)', !!s1 && s1.live && s1.frames === s0.frames && await cp.page.evaluate(() => document.getElementById('ibHint').style.opacity === '0'), JSON.stringify([s0, s1])); await cp.page.close();
     const np = await open(1440, 900, false, null, false, true); await np.page.waitForTimeout(500); const n1 = await G(np.page);
     ok('3D 가 안 되는 기기: 포스터 그림이 남는다 · 3D 파일을 받지 않는다 · 에러 0', !!n1 && !n1.live && n1.poster && !np.page.got.some((u) => /three-lite|ib-people\.js/.test(u)) && np.errs.length === 0, JSON.stringify([n1, np.errs])); await np.page.close();
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 220)); }
