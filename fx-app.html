@@ -136,8 +136,6 @@ function rhToLogin(q){ try{ sessionStorage.setItem("alpexa.dest2","fx-rh"); }cat
   .lots b { padding: 8px 14px; font-size: 17px; line-height: 1; font-weight: 600; color: var(--dim); background: var(--surface); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .lots b:active { background: var(--line); color: var(--text); }
   .lots span { padding: 7px 12px; font-size: 15px; font-weight: 700; white-space: nowrap; }
-  .lots input.pamt { width: 9ch; padding: 7px 6px; font-size: 16px; font-weight: 700; text-align: center; border: 0; background: transparent; color: var(--text); outline: none; font-variant-numeric: tabular-nums; }   /* 16px = iOS 확대 방지 */
-  .lots input.pamt:focus { background: var(--surface); }
   .hd .lots { justify-self: start; }
   .lots small { font-size: 11px; color: var(--mute); font-weight: 600; margin-left: 6px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -303,8 +301,6 @@ function rhToLogin(q){ try{ sessionStorage.setItem("alpexa.dest2","fx-rh"); }cat
   .sheet .kvs .r { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: .5px solid var(--line); font-size: 13px; }
   .sheet .kvs .r:last-child { border-bottom: 0; } .sheet .kvs .r .k { color: var(--dim); } .sheet .kvs .r .v { font-family: 'Geist Mono', ui-monospace, monospace; font-weight: 700; font-variant-numeric: tabular-nums; }
   .sheet .lotrow { padding: 8px 22px; }
-  .sheet > .amt { text-align: center; padding: 6px 22px 2px; font-size: 38px; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; }   /* PAMM 금액 헤드라인만 (직계) — 시트 안 .arow .amt 와 충돌 방지 */
-  .sheet > .amt small { font-size: 13px; color: var(--dim); font-weight: 600; display: block; letter-spacing: 0; margin-top: 2px; }
   .sheet .arow .amt small { display: block; font-size: 10.5px; color: var(--dim); font-weight: 600; text-transform: capitalize; }
   .sheet .chips { display: flex; gap: 6px; justify-content: center; padding: 6px 22px 12px; flex-wrap: wrap; }
   .sheet .chips span { font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: var(--surface); color: var(--dim); cursor: pointer; }
@@ -461,6 +457,31 @@ function rhToLogin(q){ try{ sessionStorage.setItem("alpexa.dest2","fx-rh"); }cat
   .sheet .cta.buy { background: var(--up); color: #FFFFFF; } .sheet .cta.sell { background: var(--down); color: #FFFFFF; }
   .sheet .ack i { background: var(--acc); color: var(--on-acc); }
   .pf .r3 div.pri { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+  /* ── 롤링 숫자 (2026-12-26 사장님 "숫자 기입하는 부분 전부 롤링" · 시안 3-B) — 진짜 글자는 그대로 두고(읽기·복사·테스트), 그 위에 0~9 띠(::before)를 --d 만큼 민다.
+     span 이 아닌 전용 태그 — .lots span 규칙(최소 폭·여백)이 자리마다 먹지 않게. overflow 대신 clip-path — 글자 밑줄선(baseline)이 안 틀어지게. */
+  rl-n { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  rl-d, rl-p { display: inline-block; position: relative; }
+  rl-d { clip-path: inset(0); -webkit-text-fill-color: transparent; }
+  rl-d::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; position: absolute; left: 0; top: 0; width: 100%; text-align: center; -webkit-text-fill-color: currentColor; transform: translateY(calc(var(--d) * -1.25em)); transition: transform .42s cubic-bezier(.2,.8,.25,1); }
+  @media (prefers-reduced-motion: reduce) { rl-d::before { transition: none; } }
+  .lots span[data-act] rl-n { border-bottom: 1.5px dotted var(--mute); }
+  /* 큰 숫자에 바로 치기: 진짜 input 이 투명하게 겹쳐 있다. 글자 크기는 자릿수(--u)로 정해 큰 금액도 칸을 안 넘는다 */
+  .bign, .bignum { display: flex; align-items: center; justify-content: center; position: relative; height: 84px; margin: 0 22px 10px; font-weight: 600; letter-spacing: -.028em; }
+  .bignum { font-size: 52px; } .bignum small { margin-left: 8px; font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--dim); }
+  .bign { border-bottom: 1.5px solid var(--line); font-size: min(52px, calc((min(100vw, 430px) - var(--pad, 52px)) / var(--u, 5))); cursor: pointer; }
+  .bign:focus-within { border-bottom-color: var(--acc); }
+  .bign .g { color: var(--mute); }
+  .bign.bad { color: var(--down); }
+  .bign.sel rl-n { background: rgba(255,159,10,.24); border-radius: 6px; }
+  .bign-in { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; opacity: 0; font-size: 16px; cursor: pointer; }   /* 16px = iOS 확대 방지 */
+  .bign:focus-within .cl::after, .bign:focus-within .cr::after { content: ''; position: absolute; top: .14em; bottom: .14em; width: 2px; background: var(--acc); -webkit-text-fill-color: initial; animation: rl-blink 1s steps(1) infinite; }
+  .bign .cl::after { left: 0; } .bign .cr::after { right: 0; } .bign.sel .cl::after, .bign.sel .cr::after { display: none; }
+  @keyframes rl-blink { 50% { opacity: 0; } }
+  .hint { margin: -4px 22px 8px; text-align: center; font-size: 12px; color: var(--mute); }
+  .lots.amtrow { display: flex; margin: 0 22px; padding: 0; gap: 8px; background: transparent; --pad: 148px; }
+  .lots.amtrow b, .lots.amtrow b:first-child, .lots.amtrow b:last-child { flex: none; background: var(--surface); }
+  .lots.amtrow .bign { flex: 1; min-width: 0; margin: 0 0 6px; }
+  .amtsub { margin: 0 22px 4px; text-align: center; font-size: 13px; color: var(--dim); }
   .prow.on .chk { background: var(--acc); color: var(--on-acc); } .prow.on .pn { color: var(--acc-tx); }
   .opt2 div.on { border-color: var(--acc); }
   /* 떠 있는 알약 탭바: 알약·선택 캡슐은 ::before 그림일 뿐 — .tab 은 여전히 화면 바닥까지 닿는 44px+ 히트 영역 (푸터 탭 씹힘 2026-09-22 결함 재발 0) */
@@ -893,6 +914,24 @@ function spreadNum(sym){ return spreadLabel(sym).replace(/ (pips|spread)$/,''); 
 function spreadLabel(sym){ var m=midOf(sym); if(!m) return '—'; var c=clsOf(sym); if(c==='FX'&&!/^XA[UG]/.test(sym)) return spreadPips(sym).toFixed(1)+' pips'; return (2*halfOf(sym,m)).toFixed(digitsOf(sym))+' spread'; }
 function distLabel(sym, from, to){ var d=to-from; if(clsOf(sym)==='FX') return (d>=0?'+':'−')+Math.abs(d/fxPip(sym)).toFixed(0)+' pips'; return (d>=0?'+':'−')+Math.abs(d).toFixed(digitsOf(sym)); }
 function distUSD(sym, from, to, vol){ return Math.abs(pnlUSD(sym, from, to, 'BUY', vol)); }
+// ── 롤링 숫자 (표시 전용) — 값을 바꾸지 않는다. 진실은 S.lots · S.amt … 이고 여기는 그 글자를 자리별로 나눠 그릴 뿐이다. 계약: tests/fx-app-rolling.test.js
+//    grey = 이 자리부터 "아직 안 친 자리"(회색 + 커서). 확인 버튼(.cta)·Sell/Buy 에는 쓰지 않는다 — 최종 금액이 바로 보여야 한다.
+function rollNum(k, t, grey){ var n=t.length;
+  return '<rl-n data-num="'+k+'">'+t.split('').map(function(c,i){ var cls=[]; if(grey!=null){ if(i>=grey||c==='$') cls.push('g'); if(i===grey) cls.push('cl'); else if(i===n-1&&grey>=n) cls.push('cr'); }
+    var ca=cls.length?' class="'+cls.join(' ')+'"':''; return /\d/.test(c) ? '<rl-d'+ca+' style="--d:'+c+'">'+c+'</rl-d>' : '<rl-p'+ca+'>'+(c===' '?'&nbsp;':esc(c))+'</rl-p>'; }).join('')+'</rl-n>'; }
+function greyAt(raw, t){ var r=String(raw).replace(/[^0-9.]/g,''), p=r.indexOf('.'), dot=t.lastIndexOf('.'); if(!r) return t.charAt(0)==='$'?1:0;
+  return p<0 ? dot : dot+1+Math.min(2, r.slice(p+1).split('.')[0].length); }
+function bigNum(id, t, raw, label, val, bad){ var u=0; t.split('').forEach(function(c){ u+=/[\d$]/.test(c)?.66:.36; });
+  return '<label class="bign'+(bad?' bad':'')+'" style="--u:'+Math.max(3,u).toFixed(2)+'">'+rollNum(id, t, bad?t.length:greyAt(raw,t))+'<input class="bign-in" id="'+id+'" type="text" inputmode="decimal" autocomplete="off" aria-label="'+esc(label)+'" value="'+esc(val)+'"></label>'; }
+// 금액: 보이는 숫자 = S.amt (서버로 갈 값). 수량 시트: 치는 글자 그대로 — 못 받는 값(소수 3자리 등)은 다듬어 보여주지 않고 빨갛게 (Set 의 검증은 lotVal 하나)
+function amtBig(id, label){ var e=document.getElementById(id), v=S.amt>0?String(S.amt):''; return bigNum(id, fmtMoney(S.amt), e&&e===document.activeElement?e.value:v, label, v); }
+function lotBig(){ var e=document.getElementById('lotIn'), raw=String(e?e.value:S.lots.toFixed(2)).trim(), good=/^\d*\.?\d{0,2}$/.test(raw)&&!(parseFloat(raw)>100);
+  return bigNum('lotIn', good?(parseFloat(raw)||0).toFixed(2):raw, raw, 'Lots', S.lots.toFixed(2), !good); }
+function patchHtml(el, html){ var t=document.createElement('div'); t.innerHTML=html; if(t.firstChild) morph(el, t.firstChild); }
+function bigPatch(e){ patchHtml(e.parentNode, e.id==='lotIn'?lotBig():amtBig(e.id, e.getAttribute('aria-label'))); bigSel(e); }
+function bigSel(e){ e.parentNode.classList.toggle('sel', e===document.activeElement&&e.value.length>0&&e.selectionStart===0&&e.selectionEnd===e.value.length); }
+function amtSync(id){ var e=document.getElementById(id); if(!e) return; e.value=S.amt>0?String(S.amt):''; bigPatch(e); }   // 칩·± 뒤: 숨은 입력칸도 같은 값 — 다음에 치는 글자가 옛 값에 붙지 않게
+// ── 롤링 숫자 끝
 function moneyBig(v){ var neg=v<0; var s=Math.abs(v).toFixed(2).split('.'); return '<span class="d">'+(neg?'−$':'$')+'</span><span class="n">'+(+s[0]).toLocaleString('en-US')+'</span><span class="c">.'+s[1]+'</span>'; }
 function timeAgo(iso){ var t=Date.parse(iso||''); if(!isFinite(t)) return ''; var d=new Date(t); return d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); }
 function dayLabel(iso){ var t=Date.parse(iso||''); if(!isFinite(t)) return 'Earlier'; var d=new Date(t), n=new Date(); var same=function(a,b){return a.toDateString()===b.toDateString();};
@@ -970,7 +1009,7 @@ function screenHome(){
     (function(){ var lg=liveGroups(); if(lg.indexOf(S.homeSeg)<0) S.homeSeg='FX';   // saved group lost its feed → fall back
       return lg.length>1 ? '<div class="sseg hseg">'+lg.map(function(g){ return '<span class="'+(S.homeSeg===g?'on':'')+'" data-act="hseg:'+g+'">'+g+'</span>'; }).join('')+'</div>' : ''; })()+
     /* 랏 스테퍼는 1-Click ON 일 때만 (사장님 2026-09-22 "2번 실행"): OFF 면 탭이 Trade 화면으로 가서 거기서 수량을 정하므로 홈의 스테퍼는 쓰이지 않는 컨트롤 */
-    '<div class="hd">'+(S.oneClick?'<div class="lots"><b data-act="lots:-">−</b><span data-act="sheet:lots">'+S.lots.toFixed(2)+'<small>lot</small></span><b data-act="lots:+">+</b></div>':'<div></div>')+'<div class="cols"><span>SELL</span><span>BUY</span></div></div>'+
+    '<div class="hd">'+(S.oneClick?'<div class="lots"><b data-act="lots:-">−</b><span data-act="sheet:lots">'+rollNum('lots',S.lots.toFixed(2))+'<small>lot</small></span><b data-act="lots:+">+</b></div>':'<div></div>')+'<div class="cols"><span>SELL</span><span>BUY</span></div></div>'+
     '<div class="list">'+homeRows()+'</div>';
 }
 /* 오른쪽은 현재가 태그 자리 — 봉/선은 PW 안에만 그린다. scrubAt 은 data-pw 로 같은 비율을 쓴다.
@@ -1056,8 +1095,8 @@ function screenTrade(){
   var slPx = S.slPx||defSL(sym,refPx), tpPx = S.tpPx||defTP(sym,refPx);
   // SL/TP 는 시장가 주문에만 (사장님 2026-09-21 "리밋오더에서 빼자 — 액티비티에서 넣게"). 대기주문은 Activity › Orders 시트에서.
   var sltpBlock = S.otype!=='MARKET' ? '' : S.sltp
-    ? '<div class="lotrow"><span>Stop loss<small>'+(refPx?distLabel(sym,refPx,slPx)+' · '+fmtSigned(-distUSD(sym,refPx,slPx,S.lots)):'')+'</small></span><div class="lots"><b data-act="sl:-">−</b><span>'+fmtPx(slPx,sym)+'</span><b data-act="sl:+">+</b></div></div>'+
-      '<div class="lotrow"><span>Take profit<small>'+(refPx?distLabel(sym,refPx,tpPx)+' · '+fmtSigned(distUSD(sym,refPx,tpPx,S.lots)):'')+'</small></span><div class="lots"><b data-act="tp:-">−</b><span>'+fmtPx(tpPx,sym)+'</span><b data-act="tp:+">+</b></div></div>'
+    ? '<div class="lotrow"><span>Stop loss<small>'+(refPx?distLabel(sym,refPx,slPx)+' · '+fmtSigned(-distUSD(sym,refPx,slPx,S.lots)):'')+'</small></span><div class="lots"><b data-act="sl:-">−</b><span>'+rollNum('sl',fmtPx(slPx,sym))+'</span><b data-act="sl:+">+</b></div></div>'+
+      '<div class="lotrow"><span>Take profit<small>'+(refPx?distLabel(sym,refPx,tpPx)+' · '+fmtSigned(distUSD(sym,refPx,tpPx,S.lots)):'')+'</small></span><div class="lots"><b data-act="tp:-">−</b><span>'+rollNum('tp',fmtPx(tpPx,sym))+'</span><b data-act="tp:+">+</b></div></div>'
     : '<div class="fold" data-act="sltp"><span class="plus">+</span>Add stop loss / take profit</div>';
   var lbl = S.otype==='MARKET'?'':' '+S.otype;
   var candle=S.chartMode==='candle';
@@ -1077,8 +1116,8 @@ function screenTrade(){
     '<div class="r"><span class="k">Margin for '+S.lots.toFixed(2)+' lot</span><span class="v">'+(mg==null?'—':fmtMoney(mg))+' <span style="color:var(--dim);font-weight:500">(1:'+levOf(sym)+')</span></span></div></div>'+
     '<div class="foot">'+
     '<div class="otype">'+['MARKET','LIMIT','STOP'].map(function(o){ return '<span class="'+(S.otype===o?'on':'')+'" data-act="otype:'+o+'">'+o[0]+o.slice(1).toLowerCase()+'</span>'; }).join('')+'</div>'+
-    (S.otype==='MARKET'?'':'<div class="lotrow"><span>'+(S.otype==='LIMIT'?'Limit':'Stop')+' price<small>'+(mid?distLabel(sym,mid,limitPx).replace(/^[+−]/,'')+' '+(limitPx<mid?'below':'above')+' market':'')+'</small></span><div class="lots"><b data-act="lim:-">−</b><span>'+fmtPx(limitPx,sym)+'</span><b data-act="lim:+">+</b></div></div>')+
-    '<div class="lotrow"><span>Volume</span><div class="lots"><b data-act="lots:-">−</b><span data-act="sheet:lots">'+S.lots.toFixed(2)+'<small>lot</small></span><b data-act="lots:+">+</b></div></div>'+
+    (S.otype==='MARKET'?'':'<div class="lotrow"><span>'+(S.otype==='LIMIT'?'Limit':'Stop')+' price<small>'+(mid?distLabel(sym,mid,limitPx).replace(/^[+−]/,'')+' '+(limitPx<mid?'below':'above')+' market':'')+'</small></span><div class="lots"><b data-act="lim:-">−</b><span>'+rollNum('lim',fmtPx(limitPx,sym))+'</span><b data-act="lim:+">+</b></div></div>')+
+    '<div class="lotrow"><span>Volume</span><div class="lots"><b data-act="lots:-">−</b><span data-act="sheet:lots">'+rollNum('lots',S.lots.toFixed(2))+'<small>lot</small></span><b data-act="lots:+">+</b></div></div>'+
     sltpBlock+
     '<div class="half"><div class="btn sell'+tickCls(sym,'b')+'" data-act="order:SELL:'+sym+'"><div class="k">SELL'+lbl+'</div>'+fmtPx(limitPx||bid,sym,true)+'</div><div class="btn buy'+tickCls(sym,'a')+'" data-act="order:BUY:'+sym+'"><div class="k">BUY'+lbl+'</div>'+fmtPx(limitPx||ask,sym,true)+'</div></div>'+
     '</div></div>';
@@ -1175,7 +1214,7 @@ function sheetHtml(){
   } else if(S.sheet==='deposit'||S.sheet==='withdraw'||S.sheet==='transfer'){
     var kvf=function(k,v){ return '<div class="r"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; };
     var chipRow=function(list, act, cur){ return '<div class="chips" style="justify-content:flex-start;padding-top:0">'+list.map(function(c){ return '<span class="'+(cur===c[0]?'on':'')+'" data-act="'+act+':'+c[0]+'">'+c[1]+'</span>'; }).join('')+'</div>'; };
-    var amtBlock=function(quick, lbl){ return '<div class="lbl">'+lbl+'</div><input class="fld mono" id="amtIn" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="'+(S.amt>0?S.amt:'')+'">'+
+    var amtBlock=function(quick, lbl){ return '<div class="lbl">'+lbl+'</div>'+amtBig('amtIn','Amount (USD)')+'<div class="hint">Tap the number to type</div>'+
       '<div class="chips" style="justify-content:flex-start;padding-top:0">'+quick.map(function(q){ return '<span class="'+(Math.abs(S.amt-q[0])<0.005&&q[0]>0?'on':'')+'" data-act="amtset:'+q[0]+'">'+q[1]+'</span>'; }).join('')+'</div>'; };
     var addrBox='<div class="addr"><span>'+DEP_USDT+'</span><i data-act="copy:'+DEP_USDT+'">Copy</i></div><div class="body">Ethereum (ERC-20) only · min 10 USDT. Other networks or tokens are lost.</div>';
     if(S.sheet==='deposit'){
@@ -1253,7 +1292,7 @@ function sheetHtml(){
     var tOn=trailGet(tp0.id);
     inner='<div class="sttl">Trailing stop<span class="x" data-act="sheet:">✕</span></div>'+
       '<div class="body" style="padding-bottom:6px"><b class="'+(tp0.side==='BUY'?'up':'down')+'">'+(tp0.side==='BUY'?'Buy':'Sell')+'</b> '+tp0.vol.toFixed(2)+' '+tp0.sym+' · @ '+fmtPx(tp0.open,tp0.sym)+' · now '+fmtPx(closePx(tp0.sym,tp0.side),tp0.sym)+'</div>'+
-      '<div class="lotrow"><span>Distance<small>behind the price'+(tOn?' · on now: '+trailLabel(tp0.sym,tOn):'')+'</small></span><div class="lots"><b data-act="tdist:-">−</b><span>'+trailLabel(tp0.sym,S.tDist)+'</span><b data-act="tdist:+">+</b></div></div>'+
+      '<div class="lotrow"><span>Distance<small>behind the price'+(tOn?' · on now: '+trailLabel(tp0.sym,tOn):'')+'</small></span><div class="lots"><b data-act="tdist:-">−</b><span>'+rollNum('tdist',trailLabel(tp0.sym,S.tDist))+'</span><b data-act="tdist:+">+</b></div></div>'+
       '<div class="body" style="padding-top:10px">Once your profit reaches this distance, the stop loss follows the price and never moves back. Works only while the app is open on this device.</div>'+
       '<div class="cta" style="margin-top:4px" data-act="trailon:'+tp0.id+'">'+(tOn?'Update':'Turn on')+'</div>'+
       '<div class="acts" style="margin-top:0;grid-template-columns:'+(tOn?'1fr 1fr':'1fr')+'">'+(tOn?'<div data-act="trailoff:'+tp0.id+'">Turn off</div>':'')+'<div data-act="sheet:">Cancel</div></div>';
@@ -1268,7 +1307,7 @@ function sheetHtml(){
   } else if(S.sheet==='lots'){
     // 랏 직접 입력 — 스테퍼(±0.01)로 멀리 가기 힘든 수량을 숫자로 친다. Set 을 눌러야 반영된다(lotVal 검증).
     inner='<div class="sttl">Volume<span class="x" data-act="sheet:">✕</span></div>'+
-      '<div class="lbl">Lots</div><input class="fld mono" id="lotIn" type="text" inputmode="decimal" autocomplete="off" placeholder="0.10" value="'+S.lots.toFixed(2)+'">'+
+      '<div class="lbl">Lots</div>'+lotBig()+
       '<div class="chips" style="justify-content:flex-start;padding-top:0">'+[0.01,0.1,0.5,1,5].map(function(q){ return '<span data-act="lotchip:'+q+'">'+q.toFixed(2)+'</span>'; }).join('')+'</div>'+
       '<div class="body" style="padding-top:10px">0.01 to 100.00 lots, in 0.01 steps. Margin is checked by the server when the order is placed.</div>'+
       '<div class="cta" style="margin-top:4px" data-act="lotset">Set volume</div>'+
@@ -1279,7 +1318,8 @@ function sheetHtml(){
     var whole=posPnl(pv), part=whole*(S.pVol/pv.vol), rest=+(pv.vol-S.pVol).toFixed(2);
     inner='<div class="sttl">Close part of position<span class="x" data-act="sheet:">✕</span></div>'+
       '<div class="body" style="padding-bottom:6px"><b class="'+(pv.side==='BUY'?'up':'down')+'">'+(pv.side==='BUY'?'Buy':'Sell')+'</b> '+pv.vol.toFixed(2)+' '+pv.sym+' · @ '+fmtPx(pv.open,pv.sym)+' · <span class="'+(whole>=0?'up':'down')+'">'+fmtSigned(whole)+'</span></div>'+
-      '<div class="lotrow"><span>Close volume<small>of '+pv.vol.toFixed(2)+' · '+rest.toFixed(2)+' stays open</small></span><div class="lots"><b data-act="pvol:-">−</b><span>'+S.pVol.toFixed(2)+'<small>lot</small></span><b data-act="pvol:+">+</b></div></div>'+
+      '<div class="bignum">'+rollNum('pvol',S.pVol.toFixed(2))+'<small>lot</small></div>'+
+      '<div class="lotrow"><span>Close volume<small>of '+pv.vol.toFixed(2)+' · '+rest.toFixed(2)+' stays open</small></span><div class="lots"><b data-act="pvol:-">−</b><span>'+rollNum('pvol',S.pVol.toFixed(2))+'<small>lot</small></span><b data-act="pvol:+">+</b></div></div>'+
       '<div class="chips">'+[[0.25,'25%'],[0.5,'50%'],[0.75,'75%']].map(function(c){ return '<span class="'+(Math.abs(S.pVol-Math.round(pv.vol*c[0]*100)/100)<0.005?'on':'')+'" data-act="pvolset:'+c[0]+'">'+c[1]+'</span>'; }).join('')+'</div>'+
       '<div class="kvs"><div class="r"><span class="k">Est. P&amp;L on '+S.pVol.toFixed(2)+'</span><span class="v '+(part>=0?'up':'down')+'">'+fmtSigned(part)+'</span></div><div class="r"><span class="k">Close price now</span><span class="v">'+fmtPx(closePx(pv.sym,pv.side),pv.sym)+'</span></div></div>'+
       '<div class="body" style="padding-top:10px">Filled at the live server price. The rest keeps its open price, stop loss and take profit.</div>'+
@@ -1304,8 +1344,8 @@ function sheetHtml(){
     var refLbl = kind==='pos' ? 'Market' : 'Trigger';
     inner='<div class="sttl">Stop loss / take profit<span class="x" data-act="sheet:">✕</span></div>'+
       '<div class="body" style="padding-bottom:6px"><b class="'+(S.mSide==='BUY'?'up':'down')+'">'+(S.mSide==='BUY'?'Buy':'Sell')+'</b> '+sym2+' · '+refLbl+' '+fmtPx(S.mRef,sym2)+'</div>'+
-      '<div class="lotrow"><span>Stop loss<small>'+distLabel(sym2,S.mRef,slv)+(kind==='pos'?'':' from trigger')+'</small></span><div class="lots"><b data-act="msl:-">−</b><span>'+fmtPx(slv,sym2)+'</span><b data-act="msl:+">+</b></div></div>'+
-      '<div class="lotrow"><span>Take profit<small>'+distLabel(sym2,S.mRef,tpv)+(kind==='pos'?'':' from trigger')+'</small></span><div class="lots"><b data-act="mtp:-">−</b><span>'+fmtPx(tpv,sym2)+'</span><b data-act="mtp:+">+</b></div></div>'+
+      '<div class="lotrow"><span>Stop loss<small>'+distLabel(sym2,S.mRef,slv)+(kind==='pos'?'':' from trigger')+'</small></span><div class="lots"><b data-act="msl:-">−</b><span>'+rollNum('msl',fmtPx(slv,sym2))+'</span><b data-act="msl:+">+</b></div></div>'+
+      '<div class="lotrow"><span>Take profit<small>'+distLabel(sym2,S.mRef,tpv)+(kind==='pos'?'':' from trigger')+'</small></span><div class="lots"><b data-act="mtp:-">−</b><span>'+rollNum('mtp',fmtPx(tpv,sym2))+'</span><b data-act="mtp:+">+</b></div></div>'+
       '<div class="cta" style="margin-top:10px" data-act="savesltp:'+kind+':'+tid+'">'+(S.busy?'Working…':'Save')+'</div>'+
       '<div class="acts" style="margin-top:0;grid-template-columns:1fr 1fr"><div data-act="clearsltp:'+kind+':'+tid+'">Clear both</div><div data-act="sheet:">Cancel</div></div>';
   } else if(S.sheet.indexOf('pjoin:')===0||S.sheet.indexOf('pleave:')===0){
@@ -1314,8 +1354,8 @@ function sheetHtml(){
     var chips = isJoin ? [minJ||100, 250, 500, 1000].filter(function(x,i,a){return a.indexOf(x)===i;}) : [Math.round(maxR*0.25), Math.round(maxR*0.5), Math.round(maxR)].filter(function(x){return x>0;});
     var pc=pammCta(isJoin, fa, fnd);
     inner='<div class="sttl">'+(isJoin?(mine?'Add to ':'Join ')+esc(fnd.name):'Redeem from '+esc(fnd.name))+'<span class="x" data-act="sheet:">✕</span></div>'+
-      '<div class="amt">'+fmtMoney(S.amt)+'<small>'+(isJoin?('min '+fmtMoney(minJ)+(S.cash!=null?' · FX balance '+fmtMoney(S.cash):'')):'your stake '+fmtMoney(maxR)+(fnd.nav_trade!=null?' · NAV '+(+fnd.nav_trade).toFixed(4):''))+'</small></div>'+
-      '<div class="lotrow" style="justify-content:center"><div class="lots"><b data-act="amt:-">−</b><input class="pamt mono" id="pamtIn" type="text" inputmode="decimal" autocomplete="off" aria-label="Amount (USD)" placeholder="0" value="'+(S.amt>0?String(S.amt):'')+'"><b data-act="amt:+">+</b></div></div>'+   /* 2026-12-06 사장님 "타입도 가능하게" — 금액 직접 입력 (± · 칩은 그대로) */
+      '<div class="lots amtrow"><b data-act="amt:-">−</b>'+amtBig('pamtIn','Amount (USD)')+'<b data-act="amt:+">+</b></div>'+   /* 2026-12-06 "타입도 가능하게" + 2026-12-26 시안 3-B: 큰 숫자 하나에 바로 친다 */
+      '<div class="amtsub">'+(isJoin?('min '+fmtMoney(minJ)+(S.cash!=null?' · FX balance '+fmtMoney(S.cash):'')):'your stake '+fmtMoney(maxR)+(fnd.nav_trade!=null?' · NAV '+(+fnd.nav_trade).toFixed(4):''))+'</div>'+
       '<div class="chips">'+chips.map(function(c){ return '<span class="'+(Math.abs(S.amt-c)<0.005?'on':'')+'" data-act="amt:'+c+'">'+(isJoin?fmtMoney(c):(c===Math.round(maxR)?'All':fmtMoney(c)))+'</span>'; }).join('')+'</div>'+
       (fnd.status!=='active'&&isJoin ? '<div class="body">This fund is not accepting new money.</div>' : '')+
       '<div class="body" style="padding-top:0">'+(isJoin?'Perf. fee '+(+fnd.perf_fee_pct||0)+'% on gains above your high-water mark. Joins and redemptions settle when the fund has no open positions.':'Redeems at the fund NAV. If the fund has open positions, it settles after rollover.')+'</div>'+
@@ -1333,10 +1373,14 @@ function morph(o, n){
   for(i=oa.length-1;i>=0;i--){ if(!n.hasAttribute(oa[i].name)) o.removeAttribute(oa[i].name); }
   for(i=0;i<na.length;i++){ var a=na[i]; if(o.getAttribute(a.name)!==a.value){ if(a.name==='value'&&o===document.activeElement) continue; o.setAttribute(a.name,a.value); } }
   var oc=o.childNodes, nc=n.childNodes, k=0;
+  if(o.tagName==='RL-N'&&oc.length!==nc.length){                          // 롤링 숫자: 자릿수가 바뀌면 오른쪽 끝을 맞춘다 (9.99 → 10.00 도 이어서 돈다)
+    while(oc.length>nc.length) o.removeChild(o.firstChild);
+    while(oc.length<nc.length){ var c=nc[nc.length-oc.length-1].cloneNode(true); if(c.tagName==='RL-D') c.style.setProperty('--d',0); o.insertBefore(c, o.firstChild); }
+    void o.offsetWidth; }
   while(k<nc.length){ var nn=nc[k], on=oc[k];
     if(!on){ o.appendChild(nn.cloneNode(true)); k++; continue; }
     if(on.nodeType===3&&nn.nodeType===3){ if(on.nodeValue!==nn.nodeValue) on.nodeValue=nn.nodeValue; k++; continue; }
-    if(on.nodeType===1&&nn.nodeType===1&&on.tagName===nn.tagName&&(on.id||'')===(nn.id||'')){ morph(on,nn); k++; continue; }
+    if(on.nodeType===1&&nn.nodeType===1&&on.tagName===nn.tagName&&(on.id||'')===(nn.id||'')&&(on.tagName!=='RL-N'||on.getAttribute('data-num')===nn.getAttribute('data-num'))){ morph(on,nn); k++; continue; }
     o.replaceChild(nn.cloneNode(true), on); k++; }
   while(oc.length>nc.length) o.removeChild(oc[oc.length-1]);
 }
@@ -1358,6 +1402,7 @@ var render=function(force){
   // 직접 달아 이 버그를 피한다 — 같은 방식. CSS cursor 에 기대지 않으므로 스타일이 바뀌어도 탭이 죽지 않는다.
   var acts=app.querySelectorAll('[data-act]'); for(var i=0;i<acts.length;i++){ if(acts[i].onclick!==tapNoop) acts[i].onclick=tapNoop; }
   S.keepScroll=true;
+  var ae=document.activeElement; if(ae&&ae.className==='bign-in') bigSel(ae);
   if(S.tab==='home') fitMeasure();
   var csv=app.querySelector('#chart svg'), ctg=app.querySelector('#chart .pxtag');
   if(csv&&ctg){ var cw=csv.getBoundingClientRect().width, tw=ctg.getBoundingClientRect().width, tch=(ctg.textContent||'').length;
@@ -1389,7 +1434,7 @@ function act(a){
   else if(k==='trailon'){ var tn=S.positions.find(function(x){return x.id===v;}); if(!tn||!(S.tDist>0)) return;
     trailSet(v, S.tDist); S.sheet=null; toast('Trailing stop on · '+trailLabel(tn.sym,S.tDist)); return; }
   else if(k==='trailoff'){ trailSet(v, 0); S.sheet=null; toast('Trailing stop off'); return; }
-  else if(k==='lotchip'){ var lc=document.getElementById('lotIn'); if(lc) lc.value=(+v).toFixed(2); return; }   // 칩 → 입력칸만 채운다 (Set 을 눌러야 반영)
+  else if(k==='lotchip'){ var lc=document.getElementById('lotIn'); if(lc){ lc.value=(+v).toFixed(2); bigPatch(lc); } return; }   // 칩 → 입력칸만 채운다 (Set 을 눌러야 반영)
   else if(k==='lotset'){ var li=document.getElementById('lotIn'), lv=lotVal(li?li.value:'');
     if(lv==null){ toast('Enter 0.01 – 100.00 in 0.01 steps'); return; }
     S.lots=lv; S.sheet=null; }
@@ -1403,7 +1448,7 @@ function act(a){
   else if(k==='msl'||k==='mtp'){ var ms=stepOf(S.mSym); var cv=(k==='msl'?S.mSl:S.mTp)||(k==='msl'?defSL(S.mSym,S.mRef,S.mSide):defTP(S.mSym,S.mRef,S.mSide));
     cv=+Math.max(tickOf(S.mSym), cv+(v==='+'?ms:-ms)).toFixed(digitsOf(S.mSym)); if(k==='msl') S.mSl=cv; else S.mTp=cv; }
   else if(k==='amt'){ if(v==='+'||v==='-'){ S.amt=Math.max(0, Math.round((S.amt+(v==='+'?50:-50))*100)/100); } else S.amt=+v||0;
-    render(true); var pi=document.getElementById('pamtIn'); if(pi&&document.activeElement!==pi) pi.value=S.amt>0?String(S.amt):''; return; }
+    render(true); amtSync('pamtIn'); return; }
   else if(k==='pjoin'){ doPamm('join', v, S.amt, null); return; }
   else if(k==='pleave'){ var fd=pammFund(parts[1]); if(!fd||!fd.mine) return; var u = parts[2]==='all' ? null : Math.min(+fd.mine.units, S.amt/(+fd.nav_trade||+fd.nav||1)); doPamm('leave', parts[1], S.amt, u); return; }
   else if(k==='toast'){ toast(v); return; }
@@ -1433,7 +1478,7 @@ function act(a){
   else if(k==='dmethod'){ S.dMethod=v; }
   else if(k==='wmethod'){ S.wMethod=v; }
   else if(k==='xto'){ S.xTo=v; }
-  else if(k==='amtset'){ S.amt=+v||0; render(true); var ai=document.getElementById('amtIn'); if(ai) ai.value=S.amt>0?String(S.amt):''; return; }   // 칩 → 입력칸 값도 맞춘다 (morph 는 typed value 를 안 건드림)
+  else if(k==='amtset'){ S.amt=+v||0; render(true); amtSync('amtIn'); return; }   // 칩 → 입력칸 값도 맞춘다 (morph 는 typed value 를 안 건드림)
   else if(k==='fund'){ if(v==='deposit') doDeposit(); else if(v==='withdraw') doWithdraw(); else doTransfer(); return; }
   else if(k==='copy'){ try{ navigator.clipboard.writeText(v); }catch(e){} toast('Copied'); return; }
   else if(k==='ext'){ try{ window.open(v,'_blank'); }catch(e){} return; }
@@ -1452,13 +1497,13 @@ document.addEventListener('click', function(e){ var el=e.target.closest('[data-a
 // stepper press-and-hold: 350ms → repeat, then accelerate (1 → 5 → 10 steps per tick). Patches the stepper text in place —
 // a full render() would replace the pressed element and cancel the touch. Full render on release.
 (function(){ var t=null, iv=null, fired=false, swallow=false, n=0, cur=null;
-  function stepperText(k){ if(k==='lots') return S.lots.toFixed(2)+'<small>lot</small>';
-    if(k==='tdist'){ var tx=S.positions.find(function(x){return x.id===String(S.sheet||'').slice(6);}); return tx?trailLabel(tx.sym,S.tDist):''; } if(k==='amt') return fmtMoney(S.amt); if(k==='pvol') return S.pVol.toFixed(2)+'<small>lot</small>';
+  function stepperText(k){ if(k==='lots') return S.lots.toFixed(2);
+    if(k==='tdist'){ var tx=S.positions.find(function(x){return x.id===String(S.sheet||'').slice(6);}); return tx?trailLabel(tx.sym,S.tDist):''; } if(k==='pvol') return S.pVol.toFixed(2);
     if(k==='msl'||k==='mtp') return fmtPx((k==='msl'?S.mSl:S.mTp)||(k==='msl'?defSL(S.mSym,S.mRef,S.mSide):defTP(S.mSym,S.mRef,S.mSide)), S.mSym);
     var sym=S.sym, ref=S.limitPx||midOf(sym);
     return fmtPx(k==='lim'?(S.limitPx||defLimit(sym)):k==='sl'?(S.slPx||defSL(sym,ref)):(S.tpPx||defTP(sym,ref)), sym); }
   function apply(a){ var k=a.split(':')[0]; var r=render; render=function(){}; try{ act(a); } finally { render=r; }
-    document.querySelectorAll('.lots b[data-act="'+k+':+"]').forEach(function(b){ var sp=b.previousElementSibling; if(sp) sp.innerHTML=stepperText(k); }); }
+    if(k!=='amt') document.querySelectorAll('rl-n[data-num="'+k+'"]').forEach(function(e){ patchHtml(e, rollNum(k, stepperText(k))); }); }   // 금액(amt)은 act 안의 amtSync 가 이미 맞췄다
   function stop(){ if(cur==null) return; clearTimeout(t); clearInterval(iv); t=iv=null; var was=fired; cur=null; fired=false;
     // the click that follows this release must NOT add one more step; render AFTER it has passed (same tick) so the
     // pressed element is still there for the browser to target — replacing the DOM first would eat unrelated clicks.
@@ -1471,12 +1516,18 @@ document.addEventListener('click', function(e){ var el=e.target.closest('[data-a
 })();
 // search input (pair sheet): patch the list only — a full render would drop focus mid-typing
 document.addEventListener('input', function(e){ if(e.target&&e.target.id==='pq'){ S.q=e.target.value; var pl=document.querySelector('.sheet .plist'); if(pl) pl.innerHTML=pairList(); }
-  if(e.target&&e.target.id==='amtIn'){ S.amt=Math.max(0, Math.round((parseFloat(String(e.target.value).replace(/[^0-9.]/g,''))||0)*100)/100); var c=document.querySelector('.sheet .cta[data-act^="fund:"]'); if(c) c.textContent=fundCta(); }
-  if(e.target&&e.target.id==='pamtIn'){ S.amt=Math.max(0, Math.round((parseFloat(String(e.target.value).replace(/[^0-9.]/g,''))||0)*100)/100); pammPatch(); } });
+  if(e.target&&e.target.id==='amtIn'){ S.amt=Math.max(0, Math.round((parseFloat(String(e.target.value).replace(/[^0-9.]/g,''))||0)*100)/100); var c=document.querySelector('.sheet .cta[data-act^="fund:"]'); if(c) c.textContent=fundCta(); bigPatch(e.target); }
+  if(e.target&&e.target.id==='lotIn') bigPatch(e.target);
+  if(e.target&&e.target.id==='pamtIn'){ S.amt=Math.max(0, Math.round((parseFloat(String(e.target.value).replace(/[^0-9.]/g,''))||0)*100)/100); pammPatch(); bigPatch(e.target); } });
+// 큰 숫자 누르기: 처음 누르면 전체 선택(치면 새로 들어간다) · 한 번 더 누르면 끝에 이어 친다. 커서는 늘 친 글자 끝에 보인다
+(function(){ var fresh=false; function big(e){ return e.target&&e.target.className==='bign-in'?e.target:null; }
+  document.addEventListener('focusin', function(e){ if(big(e)) fresh=true; });
+  document.addEventListener('focusout', function(e){ var x=big(e); if(x) setTimeout(function(){ if(x.isConnected) bigPatch(x); },0); });
+  document.addEventListener('click', function(e){ var x=big(e); if(!x) return; x.setSelectionRange(fresh?0:x.value.length, x.value.length); fresh=false; bigSel(x); });
+})();
 // 펀드 금액 타이핑 중 제자리 갱신 (전체 다시 그리면 키보드가 내려간다)
 function pammPatch(){ var sh=String(S.sheet||''), isJoin=sh.indexOf('pjoin:')===0; if(!isJoin&&sh.indexOf('pleave:')!==0) return;
   var fa=sh.slice(isJoin?6:7), fnd=pammFund(fa); if(!fnd) return; var pc=pammCta(isJoin, fa, fnd);
-  var big=document.querySelector('.sheet .amt'); if(big&&big.firstChild&&big.firstChild.nodeType===3) big.firstChild.nodeValue=fmtMoney(S.amt);
   document.querySelectorAll('.sheet .chips span[data-act^="amt:"]').forEach(function(x){ x.classList.toggle('on', Math.abs(S.amt-(+x.getAttribute('data-act').slice(4)))<0.005); });
   var c=document.querySelector('.sheet .cta[data-act^="pjoin:"], .sheet .cta[data-act^="pleave:"]'); if(c){ c.classList.toggle('na', pc.na); c.style.opacity=pc.na?'.45':''; c.style.pointerEvents=pc.na?'none':''; c.setAttribute('data-act', pc.act); c.textContent=pc.label; } }   // 금액 입력: 포커스 유지 위해 CTA 글자만 제자리 갱신
 // chart scrub (touch / mouse)

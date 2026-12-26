@@ -516,7 +516,7 @@ const fmt = (v) => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2).replace(/
   ok('PAMM 금액: 칩 $500 → 입력칸도 500 (2026-12-06 직접 입력)', (await page.locator('#pamtIn').inputValue()) === '500');
   // 2026-12-06 사장님 "+ 누르고 있어야 해 · 타입도 가능하게": 금액 직접 입력 — 키보드 유지(포커스) · 큰 금액 · 버튼이 제자리에서 바뀐다
   await page.locator('#pamtIn').fill('100'); await page.waitForTimeout(60);
-  const lo = await page.evaluate(() => ({ foc: document.activeElement && document.activeElement.id, na: document.querySelector('.sheet .cta').classList.contains('na'), big: document.querySelector('.sheet .amt').firstChild.nodeValue, cta: document.querySelector('.sheet .cta').textContent }));
+  const lo = await page.evaluate(() => ({ foc: document.activeElement && document.activeElement.id, na: document.querySelector('.sheet .cta').classList.contains('na'), big: document.querySelector('.sheet .bign rl-n').textContent, cta: document.querySelector('.sheet .cta').textContent }));
   ok('PAMM 금액 타이핑 $100 (최소 $250 미만) → 버튼 비활성 · 큰 금액 $100.00 · 입력칸 포커스 유지', lo.foc === 'pamtIn' && lo.na && lo.big === '$100.00' && lo.cta === 'Invest $100.00', JSON.stringify(lo));
   await page.locator('#pamtIn').fill('1234.5'); await page.waitForTimeout(60);
   const hi = await page.evaluate(() => ({ foc: document.activeElement && document.activeElement.id, na: document.querySelector('.sheet .cta').classList.contains('na'), cta: document.querySelector('.sheet .cta').textContent, on: document.querySelectorAll('.sheet .chips span.on').length }));

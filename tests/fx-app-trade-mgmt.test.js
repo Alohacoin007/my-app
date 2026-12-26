@@ -35,7 +35,7 @@ ok('Positions 탭: 포지션 2개 이상일 때만 "Close all" 이 보인다 →
 ok('확인 화면 안의 버튼만 실제 청산을 시작한다 (data-act="closeall" 은 시트 안 1곳)',
    (src.match(/data-act="closeall"/g) || []).length === 1 && /S\.sheet==='closeall'/.test(src) && /else if\(k==='closeall'\)\{ doCloseAll\(\); return; \}/.test(src));
 ok('수량 숫자를 누르면 입력 화면이 열린다 (홈 1-Click 줄 · 주문 화면 2곳)', (src.match(/<span data-act="sheet:lots">/g) || []).length === 2);
-ok('입력 화면: 숫자 칸(#lotIn · 소수 키패드) + Set 버튼(lotset)', /id="lotIn" type="text" inputmode="decimal"/.test(src) && /data-act="lotset"/.test(src));
+ok('입력 화면: 숫자 칸(#lotIn · 소수 키패드) + Set 버튼(lotset)', /bigNum\('lotIn'/.test(src) && /id="'\+id\+'" type="text" inputmode="decimal"/.test(src) && /data-act="lotset"/.test(src));
 ok('Set 은 lotVal 을 통과한 값만 S.lots 에 넣는다 — 틀린 값이면 수량을 안 바꾸고 알린다',
    /else if\(k==='lotset'\)\{ var li=document\.getElementById\('lotIn'\), lv=lotVal\(li\?li\.value:''\);\s*if\(lv==null\)\{ toast\('[^']+'\); return; \}\s*S\.lots=lv; S\.sheet=null; \}/.test(src));
 
