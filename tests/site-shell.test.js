@@ -42,6 +42,8 @@ for (const f of PAGES) {
 ok('공용 파일에 페이지 고유 규칙이 섞이지 않았다 (홈 전용 .hero/.panel/.quote 등은 홈에)', !/\.(hero|panel|quote|accounts|cmp|state|letter-card|pillar)[\s{.:,]/.test(css.replace(/\.hero-(sub|cta)/g, '')));
 
 // 가입은 같은 창에서 (2026-12-26 사장님 "새로운 팝업 페이지가 열리는데… 클릭시 다른 페이지로 가는 형태")
+// Log in · PAMM 도 (같은 날 "Log in도 같은 창"). 설치한 앱에서는 새 창 링크가 따로 떨어진 팝업으로 뜬다 → FX 사이트 쪽 링크에 새 창 0.
+for (const f of [...PAGES, 'fx-risk.html']) { const n = (read(f).match(/<a [^>]*target="_blank"[^>]*>/g) || []); ok(`${f}: 새 창으로 여는 링크 0`, n.length === 0, n.join(' ').slice(0, 200)); }
 for (const f of [...PAGES, 'fx-risk.html']) { const h = read(f), all = h.match(/<(?:a|button) [^>]*signup\.html[^>]*>/g) || [];
   ok(`${f}: 가입 링크는 전부 같은 창 (새 창 0)`, all.length >= 1 && all.every((a) => !/target=/.test(a)) && !/window\.open\(['"]signup/.test(h), all.filter((a) => /target=/.test(a)).length + '개가 새 창'); }
 

@@ -42,7 +42,7 @@ if (/cfg\.theme==='light'\?'light':'dark'/.test(src)) bad('saved-cfg dark fallba
 //    로그인 뒤 webtrade.html 로 착지해도 그대로 레전드다. 계약 본체: tests/terminal-entry-login.test.js
 for (const f of ['fx.html', 'ib.html', 'about.html']) {
   const h = fs.readFileSync(path.join(root, f), 'utf8');
-  if (!/<a href="login\.html\?skin=wt" target="_blank" rel="noopener">Log in<\/a>/.test(h))
+  if (!/<a href="login\.html\?skin=wt">Log in<\/a>/.test(h))
     bad(`${f} footer "Log in" must go through the terminal-skinned login (login.html?skin=wt)`);
   if (/href="webtrade\.html/.test(h)) bad(`${f} still links straight into webtrade.html`);
 }

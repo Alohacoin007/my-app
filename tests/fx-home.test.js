@@ -62,7 +62,7 @@ ok('가입 링크는 전부 같은 창 (새 창 0) · 6개 이상 (2026-12-26 �
 ok('My Account → login.html?switch=1 · 같은 창에서 이동 (새 창 아님) · 메뉴와 모바일 메뉴 2곳', count(/href="login\.html\?switch=1"[^>]*>My Account</g) === 2 && !/href="login\.html\?switch=1"[^>]*target=/.test(html));
 // 2026-11-27 사장님: What We Offer 3번째 = Account Tiers → Managed Fund(fund.html). 홈의 #vip 구역은 그대로.
 ok('메뉴: What We Offer(Markets · WebTrade Terminal · Managed Fund) · Markets · IB · About · Support', ['href="markets.html"', 'href="login.html?skin=wt"', 'href="fund.html"', 'href="ib.html"', 'href="about.html"', 'href="support.html"'].every(has) && has('What We Offer'));
-ok('푸터 유지: Log in(로그인 화면을 거쳐 터미널 — 2026-12-06) · IB Portal · PAMM · Risk Disclosure · 수상 배지 5개(2026~2022) · 저작권', has('<a href="login.html?skin=wt" target="_blank" rel="noopener">Log in</a>') && has('href="agent.html"') && has('href="pamm-desk.html"') && has('href="fx-risk.html"') &&
+ok('푸터 유지: Log in(로그인 화면을 거쳐 터미널 — 2026-12-06) · IB Portal · PAMM · Risk Disclosure · 수상 배지 5개(2026~2022) · 저작권', has('<a href="login.html?skin=wt">Log in</a>') && has('href="agent.html"') && has('href="pamm-desk.html"') && has('href="fx-risk.html"') &&
    ['2026', '2025', '2024', '2023', '2022'].every((y) => has('Best Forex Broker ' + y)) && has('© 2026, Alpexa-FX') && !/Alpexa Suisse/.test(html));
 const awardsHtml = (html.match(/<div class="award"[\s\S]*?<\/svg>\s*<\/div>/g) || []).join('');
 ok('수상 배지 = 흑백 (2026-11-27 사장님 "흰색을 블랙으로 블랙을 흰색으로"): 흰 바탕 상자 없음 · 파란색 없음 · 선과 글자는 currentColor', (html.match(/<div class="award"/g) || []).length === 5 &&   // 2026-11-27 사장님 "상패 … 만들어서 넣어줘" → 연도 확인 2024·2023·2022 (총 5개)
