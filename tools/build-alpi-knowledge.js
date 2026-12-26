@@ -19,7 +19,7 @@ const text = (h) => String(h).replace(/<script[\s\S]*?<\/script>/g, ' ').replace
 
 // 홈(fx.html)에서 가져오는 사실 — [챗봇이 읽을 문장, 홈에 실제로 있어야 하는 글자들]
 const HOME = [
-  ['One account holds FX, stocks and crypto, filled at the market.', ['FX, stocks and crypto on one account, filled at the market.']],
+  ['One account holds FX, stocks and crypto, filled at the market.', ['Three markets.', 'One account.', 'on the same account and the same platform as FX.', 'Your orders are filled at the market']],
   ['Headline numbers: spreads from 0.0 pips, leverage up to 500:1, minimum deposit $5,000.', ['0.0', 'Spreads from', '500:1', 'Leverage up to', '$5,000', 'Minimum deposit']],
   ['Standard account: minimum deposit $5,000, spreads from 0.8 pips, no commission, all three asset classes.', ['Standard', '$5,000', '0.8 pips', 'Commission', 'None', 'All three asset classes']],
   ['Raw ECN account: raw spreads from 0.0 pips, commission $3.50 per lot, priority execution, priority support 24/5.', ['Raw ECN', '0.0 pips', '$3.50 per lot', 'Priority', 'Priority, 24/5']],
