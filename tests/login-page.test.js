@@ -83,6 +83,10 @@ else (async () => {
         ok(`${w}px · ${title}: 제목 ${title} · 가격 · 변동 % · 당일 고가 · 저가 · FX 고정 · 사이트 메뉴 없음 · 버튼이 스크롤 없이 보인다`, x1.h1 === title && x1.num === '3,632.06' && x1.kv === 'Change+0.89% | Day high3,640.00 | Day low3,599.00' && x1.selServer === 0 && !x1.srvVis && !x1.menu && x1.btnIn && x1.overflow <= 0 && x1.brand === 'Alpexa-FX' && X.errs.length === 0, JSON.stringify({ h1: x1.h1, num: x1.num, kv: x1.kv, btn: x1.btnIn, errs: X.errs }));
         got.push(await shape(X.page)); await X.ctx.close(); }
       ok(`${w}px: 세 로그인 화면의 자리 · 크기 · 색 · 글이 제목 말고는 전부 같다`, got[0].length > 800 && got[0] === got[1] && got[1] === got[2], got.map((g) => g.length).join('/')); }
+    // 로고 = 어느 문에서든 실제로 눌리고 홈으로 간다, 같은 창 (2026-12-26 사장님 "회사 로고 클릭이 안돼" — WebTrade 문만 가는 곳이 비어 있었다)
+    for (const [url, title, opt] of DOORS.concat([['login.html?skin=wt', 'WebTrade · FX 사이트에서', { from: 'fx.html' }]])) for (const [w, h, mob] of [[1440, 900], [390, 844, 1]]) { const X = await open(url, w, h, !!mob, { mk: 0 }, opt); let pop = 0; X.ctx.on('page', () => pop++);
+      const cur = await X.page.evaluate(() => getComputedStyle(document.getElementById('lgBrand')).cursor); await X.page.click('#lgBrand'); await X.page.waitForTimeout(350); const to = await X.page.evaluate(() => location.pathname);
+      ok(`${w}px · ${title}: 로고를 누르면 홈으로 간다 (같은 창)`, (/WebTrade/.test(title) || opt.from ? to === '/fx.html' : to === '/') && cur === 'pointer' && pop === 0, JSON.stringify({ to, cur, pop })); await X.ctx.close(); }
     const A = { mk: 0 }, a = await open('login.html?switch=1', 1440, 900, false, A, { from: 'fx.html', ls: { 'alpexa.lastServer': 'sports' } });
     const s1 = await until(a.page, (x) => x.num !== '' && x.faceOp > 0.98);
     ok('My Account: 순검정 바탕 · 로그인 버튼 = 주황 알약 · 지난번 서버가 Sports 여도 FX', s1.bg === 'rgb(0, 0, 0)' && s1.btnBg === 'rgb(255, 159, 10)' && parseFloat(s1.btnR) >= 20 && s1.srv === 'FX' && s1.selServer === 0, JSON.stringify({ bg: s1.bg, btn: s1.btnBg, srv: s1.srv }));
