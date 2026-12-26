@@ -529,6 +529,7 @@ function catOf(sym){ return CATALOG.find(function(x){return x.sym===sym;}); }
 function liveGroups(){ return GROUPS.filter(function(g){ return instruments(g).length>0; }); }
 function instruments(group){ return CATALOG.filter(function(c){ if(group&&group!=='All'&&groupOf(c)!==group) return false; return CORE_FX.indexOf(c.sym)>=0 || midOf(c.sym)>0; }); }
 var FX_FN_URL = 'https://grxnbgtfnaayeluenvqh.supabase.co/functions/v1/fx-prices';
+var STOCK_FN_URL = 'https://grxnbgtfnaayeluenvqh.supabase.co/functions/v1/stock-prices';
 var LEVERAGE_FX = 500;                           // fx_lev_cap FX (2026-09-08) — display only
 var TF = [['1m','M1'],['5m','M5'],['1h','H1'],['4h','H4'],['1D','D1'],['1W','W1']];   // 8→6칸 (2026-10-25 사장님 "챠트 주기가 너무 많아 … 6개로" — 30m·ALL 뺌). 'ALL'(D1 1000봉) 경로는 pullCandles 에 남아 있으나 버튼 없음
 // pip — MUST mirror fx_close.sql / fx-prices pip(): JPY 0.01, XAUUSD 0.01, XAGUSD 0.001, else 0.0001
@@ -583,7 +584,7 @@ var S = {
   tab:'home', sym:'EURUSD', tf:'H1', chartMode: LS.get('rh.chartMode','candle')==='line'?'line':'candle', otype:'MARKET', lots:0.10, sltp:false, sheet:null, sheetSeg:'FX', homeSeg: LS.get('rh.homeSeg','FX'), q:'', pamm:null, busy:null, mSym:'', mSide:'BUY', mRef:0, mSl:0, mTp:0, amt:0,
   oneClick: LS.get('rh.oneClick','0')==='1', ack: LS.get('rh.oneClickAck','0')==='1', masked: LS.get('rh.mask','0')==='1',
   theme: LS.get('rh.theme','light'), actTab:'positions', dMethod:'bank', wMethod:'bank', xTo:'crypto', reqs:null, pVol:0,
-  feed:{}, marks:{}, specs:{}, cash:null, positions:[], pending:[], history:[], candles:{}, dayOpen:{}, scrub:null, toast:null, ready:false,
+  feed:{}, marks:{}, specs:{}, cash:null, positions:[], pending:[], history:[], candles:{}, prevClose:{}, scrub:null, toast:null, ready:false,
 };
 function applyTheme(){ var t=S.theme==='system' ? ((window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light') : (S.theme==='dark'?'dark':'light'); document.documentElement.setAttribute('data-theme', t); }
 applyTheme(); try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if(S.theme==='system'){ applyTheme(); render(); } }); }catch(e){}
@@ -860,8 +861,14 @@ async function fetchCandles(sym, tf, n){
     return j3.values.map(function(v){ return { t:Date.parse(v.datetime), o:+v.open, h:+v.high, l:+v.low, c:+v.close, v:+(v.volume||0) }; }).filter(function(k){ return isFinite(k.c)&&k.c>0; }); }
   var r2=await fetch(FX_FN_URL+'?candles='+encodeURIComponent(sym)+'&tf='+encodeURIComponent(tf==='ALL'?'D1':tf)+'&n='+n); var j=await r2.json();
   return (j&&j.ok&&Array.isArray(j.candles))?j.candles:[]; }
-async function pullDayOpen(sym){ if(S.dayOpen[sym]&&S.dayOpen[sym].ts>Date.now()-300000) return; S.dayOpen[sym]={ts:Date.now(),v:null};
-  try{ var rows=await fetchCandles(sym,'D1',2); if(rows.length) S.dayOpen[sym]={ts:Date.now(), v:+rows[rows.length-1].o||null}; }catch(e){} render(); }
+/* 변동 % 의 기준 = 전일 종가 (2026-12-26 사장님 "앱도 맞춰줘" — 터미널 로그인 화면 assets/login-quotes.js 와 같은 식). FX 일요일 밤 짧은 봉은 월요일에 합친다. 계약: tests/day-change-basis.test.js */
+function prevCloseOf(rows,fx){ var o=[]; rows.forEach(function(k){ var last=o[o.length-1]; if(fx&&last&&new Date(last.t).getUTCDay()===0) o.pop(); o.push(k); });
+  var p=o.length>1?+o[o.length-2].c:0; return p>0?p:null; }
+async function pullPrevClose(sym){ var had=S.prevClose[sym]; if(had&&had.ts>Date.now()-300000) return; S.prevClose[sym]={ts:Date.now(),v:had?had.v:null};
+  try{ var cls=clsOf(sym), rows=[];
+    if(cls==='STOCK'){ try{ var r=await fetch(STOCK_FN_URL+'?candles='+encodeURIComponent(sym)+'&tf=D1&n=200'), j=await r.json(); if(j&&j.ok&&Array.isArray(j.candles)) rows=j.candles; }catch(e){} }
+    if(rows.length<2) rows=await fetchCandles(sym,'D1',8);
+    var v=prevCloseOf(rows.slice(-8),cls!=='CRYPTO'&&cls!=='STOCK'); if(v) S.prevClose[sym]={ts:Date.now(),v:v}; }catch(e){} render(); }
 
 /* ══ derived money views (display only) ══ */
 function floating(){ var t=0; S.positions.forEach(function(p){ if(isFresh(p.sym)) t+=pnlUSD(p.sym,p.open,closePx(p.sym,p.side),p.side,p.vol); else t+=p.srvPnl; }); return t; }
@@ -1042,7 +1049,7 @@ function myPositionLine(sym){
 function screenTrade(){
   var sym=S.sym, mid=midOf(sym), bid=bidOf(sym), ask=askOf(sym), fresh=isFresh(sym);
   var key=sym+'|'+S.tf, cd=S.candles[key]||{rows:[],loading:true}, rows=liveRows(cd.rows,sym);
-  var dopen=(S.dayOpen[sym]||{}).v; var chg=(mid&&dopen)?mid-dopen:null; var chgPct=(chg!=null&&dopen)?chg/dopen*100:null;
+  var pcl=(S.prevClose[sym]||{}).v; var chg=(mid&&pcl)?mid-pcl:null; var chgPct=(chg!=null&&pcl)?chg/pcl*100:null;
   var isFX=clsOf(sym)==='FX'; var mg=mid?marginUSD(sym,S.lots,mid):null; var st=stepOf(sym);
   var limitPx = S.otype==='MARKET'?null:(S.limitPx||defLimit(sym));
   var refPx = limitPx||mid;
@@ -1128,7 +1135,7 @@ function pairList(){
   var q=String(S.q||'').trim().toUpperCase();
   var list=instruments(q?'All':S.sheetSeg).filter(function(c){ return !q || c.sym.indexOf(q)>=0 || c.name.toUpperCase().indexOf(q)>=0; });
   if(!list.length) return '<div class="empty" style="padding:30px 22px;text-align:center;color:var(--mute);font-size:13px">'+(q?'No match for “'+esc(S.q)+'”':'No live feed in this group')+'</div>';
-  return list.map(function(c){ var sym=c.sym, on=sym===S.sym; var mid=midOf(sym); var dop=(S.dayOpen[sym]||{}).v; var pct=(mid&&dop)?(mid-dop)/dop*100:null;
+  return list.map(function(c){ var sym=c.sym, on=sym===S.sym; var mid=midOf(sym); var pcl=(S.prevClose[sym]||{}).v; var pct=(mid&&pcl)?(mid-pcl)/pcl*100:null;
     return '<div class="prow'+(on?' on':'')+'" data-act="pick:'+sym+'"><span class="chk">'+(on?I.check:'')+'</span><div><div class="pn">'+sym+'</div><div class="ds">'+esc(c.name)+'</div></div><div class="ppx">'+fmtPx(mid,sym)+(pct==null?'':'<small style="display:block;font-family:Geist,sans-serif;font-size:11px;font-weight:700" class="'+(pct>=0?'up':'down')+'">'+(pct>=0?'+':'')+pct.toFixed(2)+'%</small>')+'</div></div>'; }).join('');
 }
 function sheetHtml(){
@@ -1363,9 +1370,9 @@ function toast(msg){ S.toast=msg; render(true); clearTimeout(S._tt); S._tt=setTi
 /* ══ actions (NONE of these move money — Stage 1) ══ */
 function act(a){
   var parts=a.split(':'), k=parts[0], v=parts.slice(1).join(':');
-  if(k==='tab'){ S.tab=v; S.keepScroll=false; S.scrub=null; if(v==='trade'){ pullCandles(S.sym,S.tf); pullDayOpen(S.sym); } if(v==='activity'){ pullPositions(); pullPending(); pullHistory(); } if(v==='account') pullPamm(); }
-  else if(k==='open'){ S.sym=v; S.tab='trade'; S.keepScroll=false; S.scrub=null; S.limitPx=S.slPx=S.tpPx=0; pullCandles(v,S.tf); pullDayOpen(v); }
-  else if(k==='pick'){ S.sym=v; S.sheet=null; S.scrub=null; S.limitPx=S.slPx=S.tpPx=0; pullCandles(v,S.tf); pullDayOpen(v); }
+  if(k==='tab'){ S.tab=v; S.keepScroll=false; S.scrub=null; if(v==='trade'){ pullCandles(S.sym,S.tf); pullPrevClose(S.sym); } if(v==='activity'){ pullPositions(); pullPending(); pullHistory(); } if(v==='account') pullPamm(); }
+  else if(k==='open'){ S.sym=v; S.tab='trade'; S.keepScroll=false; S.scrub=null; S.limitPx=S.slPx=S.tpPx=0; pullCandles(v,S.tf); pullPrevClose(v); }
+  else if(k==='pick'){ S.sym=v; S.sheet=null; S.scrub=null; S.limitPx=S.slPx=S.tpPx=0; pullCandles(v,S.tf); pullPrevClose(v); }
   else if(k==='order'){ var side=parts[1], sym=parts[2]; if(S.busy) return;
     if(S.tab==='home'){ if(!S.oneClick){ act('open:'+sym); return; } if(!isFresh(sym)){ toast('Price unavailable — try again'); return; } doOpen(side, sym, S.lots, 0, 0); return; }
     if(S.otype!=='MARKET'){ S.sheet='pconfirm:'+side+':'+sym; }                                   // pending orders always confirm
@@ -1404,7 +1411,7 @@ function act(a){
   else if(k==='ackOn'){ S.ack=true; LS.set('rh.oneClickAck','1'); S.oneClick=true; LS.set('rh.oneClick','1'); S.sheet=null; }
   else if(k==='toggleMask'){ S.masked=!S.masked; LS.set('rh.mask',S.masked?'1':'0'); }
   else if(k==='theme'){ S.theme=v; LS.set('rh.theme',v); applyTheme(); }
-  else if(k==='sheet'){ if(S.busy&&v) return; S.sheet=v||null; if(v==='pair'){ S.q=''; instruments(S.sheetSeg).slice(0,24).forEach(function(c){ pullDayOpen(c.sym); }); } if(v==='pamm') pullPamm();
+  else if(k==='sheet'){ if(S.busy&&v) return; S.sheet=v||null; if(v==='pair'){ S.q=''; instruments(S.sheetSeg).slice(0,24).forEach(function(c){ pullPrevClose(c.sym); }); } if(v==='pamm') pullPamm();
     if(v==='deposit'||v==='withdraw'||v==='transfer'){ S.amt=0; S.dMethod='bank'; S.wMethod='bank'; pullCash(); } if(v==='funding') pullRequests();
     if(v&&v.indexOf('pclose:')===0){ var pc=S.positions.find(function(x){return x.id===v.slice(7);}); if(pc){ S.pVol=Math.round(Math.min(pc.vol-0.01, Math.max(0.01, pc.vol/2))*100)/100; } }   // 기본 = 절반
     if(v&&v.indexOf('sltp:')===0){ var kind=v.split(':')[1], id=v.split(':')[2];                                        // SL/TP editor: seed from the row (or side-aware defaults)
@@ -1412,7 +1419,7 @@ function act(a){
       else { var oo=S.pending.find(function(x){return x.id===id;}); if(oo){ S.mSym=oo.sym; S.mSide=oo.side; S.mRef=oo.trigger; S.mSl=oo.sl||0; S.mTp=oo.tp||0; } } }
     if(v&&v.indexOf('pjoin:')===0){ var fj=pammFund(v.slice(6)); S.amt=fj?Math.max(+fj.min_join||0, 100):100; }
     if(v&&v.indexOf('pleave:')===0){ var fl=pammFund(v.slice(7)); S.amt=(fl&&fl.mine&&fl.mine.value!=null)?+fl.mine.value:0; } }
-  else if(k==='seg'){ S.sheetSeg=v; S.q=''; instruments(v).slice(0,24).forEach(function(c){ pullDayOpen(c.sym); }); }
+  else if(k==='seg'){ S.sheetSeg=v; S.q=''; instruments(v).slice(0,24).forEach(function(c){ pullPrevClose(c.sym); }); }
   else if(k==='act'){ S.actTab=v; S.keepScroll=false; }
   else if(k==='tf'){ if(!v) return; S.tf=v; S.scrub=null; pullCandles(S.sym,v); }
   else if(k==='cmode'){ if(v!=='line'&&v!=='candle') return; S.chartMode=v; S.scrub=null; LS.set('rh.chartMode',v); }
