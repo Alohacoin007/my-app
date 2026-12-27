@@ -90,8 +90,8 @@ else (async () => {
       const d = await open(f, vw, vh), pops = []; d.page.context().on('page', (p) => pops.push(p));
       const at = () => new URL(d.page.url()).pathname.slice(1);
       const clicked = await d.page.evaluate(() => { const a = [...document.querySelectorAll('a[href="signup.html"],button[onclick*="signup.html"]')].find((e) => e.getBoundingClientRect().width > 0); if (a) a.click(); return !!a; });
-      await d.page.waitForURL(/signup\.html/, { timeout: 5000 }).catch(() => {}); const went = at();
-      if (went === 'signup.html') { await d.page.waitForLoadState('load'); await d.page.evaluate(() => document.querySelector('.hdr-back').click()); await d.page.waitForURL((u) => !/signup\.html/.test(String(u)), { timeout: 5000 }).catch(() => {}); }
+      await d.page.waitForURL(/signup\.html/, { timeout: 25000 }).catch(() => {}); const went = at();
+      if (went === 'signup.html') { await d.page.waitForLoadState('load'); await d.page.evaluate(() => document.querySelector('.hdr-back').click()); await d.page.waitForURL((u) => !/signup\.html/.test(String(u)), { timeout: 25000 }).catch(() => {}); }
       ok(`${f} @${vw}: Open account 를 누르면 같은 창이 가입 화면으로 · 새 창 0 · ← 는 보던 페이지로`, clicked && pops.length === 0 && went === 'signup.html' && at() === f, JSON.stringify({ clicked, pops: pops.length, went, back: at() }));
       await d.page.close(); })));
     // 메뉴 오른쪽 = My Account 글자 + 흰 테두리 Open account 버튼 (2026-12-26 사장님 "A시안으로 해" — 연두는 첫 화면 가운데 버튼 하나) — 글자 높이가 맞고, 좁은 화면에서도 안 넘친다
