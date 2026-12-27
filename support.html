@@ -14,15 +14,25 @@
 <link rel="stylesheet" href="assets/site.css?v=4">
 <style>
   /* Support 고유 모양만 (v3 디자인 · 2026-11-27). 주제 18개의 글과 검색·열기 동작은 그대로 — 모양만 바꿨다.
+     2026-12-27: 움직이는 블록 그림 7개(assets/support-acts.js) — 맨 위 물음표와 주제마다 하나. 3D 가 안 되면 포스터.
      공용(메뉴·푸터·링크)은 assets/site.css. 계약: tests/support-page.test.js · tests/site-shell.test.js */
-  .hc-search{margin-top:54px;max-width:760px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #fff;padding-bottom:14px}
+  .hc-hero{display:grid;grid-template-columns:57% 43%;align-items:center;min-height:620px;padding-top:120px;padding-bottom:50px}
+  .hc-hero h1{font-size:clamp(44px,5.6vw,100px)}
+  .hc-search{margin-top:54px;max-width:560px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #fff;padding-bottom:14px}
   .hc-search svg{flex:none;stroke:#fff}
   .hc-search input{flex:1;min-width:0;background:transparent;border:0;outline-offset:8px;color:#fff;font:inherit;font-size:24px;font-weight:300}
   .hc-search input::placeholder{color:var(--mute)}
+  /* 그림: 캔버스는 높이에 맞춰 그린다 → 포스터도 높이에 맞춘다 (같은 자리 · 같은 크기) */
+  .pic3{position:relative;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pic3 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0}.pic3.live canvas{opacity:1}
+  .pic3 img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;transform:translateX(-50%)}.pic3.live img{visibility:hidden}
+  .hc-hero .pic3{height:480px}.hc-hero.reading{min-height:0}.hc-hero.reading .pic3{height:290px}.hc-hero .pic3 img{left:0;width:100%;object-fit:contain;transform:none}
+  .hc-cat .pic3{height:230px;margin-bottom:8px}
+  .cta.hc-contact p{color:var(--mute-d)}
   /* 주제 묶음 — 묶음마다 위에 선 하나 (검색으로 일부가 숨어도 모양이 안 깨진다) */
   .hc-grid{display:grid;grid-template-columns:repeat(3,1fr);column-gap:56px;margin:0 var(--gut)}
-  .hc-cat{border-top:1px solid var(--ink);padding:26px 0 60px}
-  .hc-cat h3{font-size:30px;letter-spacing:-.02em;margin-bottom:20px}
+  .hc-cat{padding:0 0 60px;min-width:0}
+  .hc-cat h3{border-top:1px solid var(--ink);padding-top:22px;font-size:30px;letter-spacing:-.02em;margin-bottom:20px}
   .tp{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-top:1px solid var(--line-l);font-size:17px;cursor:pointer}
   .tp::after{content:"\2192";color:var(--mute-d);transition:transform .18s ease}
   .tp:hover::after{transform:translateX(5px)}
@@ -41,8 +51,10 @@
   .hc-art .ask{display:block;margin-top:44px;padding-top:22px;border-top:1px solid var(--line-l);font-size:15px;color:var(--mute-d);max-width:44em}
   .hc-art .ask a{color:var(--ink);border-bottom:1px solid currentColor}
   @media (max-width:820px){
-    .hc-search{margin-top:36px}.hc-search input{font-size:19px}
-    .hc-grid{grid-template-columns:1fr}.hc-cat{padding:24px 0 40px}.hc-cat h3{font-size:26px}
+    .hc-hero{display:block;min-height:0;padding-top:130px}.hc-search{margin-top:36px}.hc-search input{font-size:19px}
+    .hc-hero .pic3{height:300px;margin-top:26px}.hc-hero.searching .pic3{height:130px}.hc-hero.reading .pic3{display:none}   /* 찾는 중 · 읽는 중에는 결과와 글이 먼저 보이게 */
+    .hc-grid{grid-template-columns:1fr}.hc-cat{position:relative;padding:0 0 40px}
+    .hc-cat .pic3{position:absolute;right:0;top:0;width:140px;height:105px;margin:0}.hc-cat h3{box-sizing:border-box;min-height:105px;margin-bottom:6px;padding:40px 150px 0 0;border-top:0;font-size:26px}
   }
 </style>
 </head>
@@ -86,47 +98,56 @@
     </div>
   </div>
 
-  <section class="page-hero hc-hero">
+  <section class="page-hero hc-hero" id="hcHero">
+    <div>
     <h1>Hello!<br>How can we help?</h1>
     <div class="hc-search">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
       <input id="hcQ" placeholder="Search" autocomplete="off" aria-label="Search help topics">
     </div>
+    </div>
+    <div class="pic3" aria-hidden="true"><img src="assets/support-ask.webp" width="1056" height="960" alt=""></div>
   </section>
 
   <section class="sec paper">
     <div class="hc-grid" id="hcGrid">
       <div class="hc-cat">
+        <div class="pic3" aria-hidden="true"><img src="assets/support-start.webp" width="800" height="460" alt=""></div>
         <h3>Getting started</h3>
         <a class="tp" data-art="open-account">Open an account</a>
         <a class="tp" data-art="verify-identity">Verify your identity</a>
         <a class="tp" data-art="fund-account">Fund your account</a>
       </div>
       <div class="hc-cat">
+        <div class="pic3" aria-hidden="true"><img src="assets/support-login.webp" width="800" height="460" alt=""></div>
         <h3>Account and login</h3>
         <a class="tp" data-art="reset-password">Reset your password</a>
         <a class="tp" data-art="account-security">Account security</a>
         <a class="tp" data-art="new-device">Sign in on a new device</a>
       </div>
       <div class="hc-cat">
+        <div class="pic3" aria-hidden="true"><img src="assets/support-trade.webp" width="800" height="460" alt=""></div>
         <h3>Trading</h3>
         <a class="tp" data-art="spreads">Spreads and commissions</a>
         <a class="tp" data-art="leverage">Leverage and margin</a>
         <a class="tp" data-art="orders">Order types and execution</a>
       </div>
       <div class="hc-cat">
+        <div class="pic3" aria-hidden="true"><img src="assets/support-cash.webp" width="800" height="460" alt=""></div>
         <h3>Deposits and withdrawals</h3>
         <a class="tp" data-art="deposits">Deposit methods</a>
         <a class="tp" data-art="withdrawals">Withdrawal processing times</a>
         <a class="tp" data-art="transfers">Transfers between accounts</a>
       </div>
       <div class="hc-cat">
+        <div class="pic3" aria-hidden="true"><img src="assets/support-screens.webp" width="800" height="460" alt=""></div>
         <h3>Platforms</h3>
         <a class="tp" data-art="webtrade">WebTrade terminal</a>
         <a class="tp" data-art="mobile">Mobile trading</a>
         <a class="tp" data-art="charts">Charts and indicators</a>
       </div>
       <div class="hc-cat">
+        <div class="pic3" aria-hidden="true"><img src="assets/support-partner.webp" width="800" height="460" alt=""></div>
         <h3>Partners</h3>
         <a class="tp" data-art="become-ib">Become an IB</a>
         <a class="tp" data-art="ib-commissions">Partner commissions</a>
@@ -246,7 +267,7 @@
       'verify-identity':{t:'Verify your identity',b:'<p>To keep the platform safe we verify identity before your first <b>withdrawal</b>. You&rsquo;ll be asked for a government-issued ID and, in some cases, proof of address.</p><p>Contact support and we&rsquo;ll tell you how to send them.</p>'},
       'fund-account':{t:'Fund your account',b:'<p>Log in and choose <b>Deposit</b> in your account panel. We support crypto deposits (USDT and major coins) and card on-ramp; your deposit appears as <b>pending</b> and is credited once our team confirms it.</p><p>The minimum first deposit is <b>$5,000</b>. Deposits are always free on our side.</p>'},
       'reset-password':{t:'Reset your password',b:'<p>On the login page choose <b>Forgot password?</b> and enter the email you registered with. We&rsquo;ll send a secure link that lets you set a new password.</p><p>If the email doesn&rsquo;t arrive within a few minutes, check spam — or contact support and we&rsquo;ll verify you manually.</p>'},
-      'account-security':{t:'Account security',b:'<p>Every session runs over <b>256-bit encryption</b>, and sessions are isolated per browser tab — closing the tab signs you out. Crypto withdrawals of <b>$1,000 or more</b> need a second check: a code from your email or authenticator app. At <b>$5,000 or more</b>, the wallet address must also have been on your approved list for at least 24 hours.</p><p>Use a unique password and never share login codes. If you see activity you don&rsquo;t recognise, contact support immediately and we&rsquo;ll freeze the account.</p>'},
+      'account-security':{t:'Account security',b:'<p>Every session runs over <b>256-bit encryption</b>, and sessions are isolated per browser tab — closing the tab signs you out. Crypto withdrawals of <b>$1,000 or more</b> need a second check: a one-time code (OTP) from your email or authenticator app. At <b>$5,000 or more</b>, the wallet address must also have been on your approved list for at least 24 hours.</p><p>Use a unique password and never share login codes. If you see activity you don&rsquo;t recognise, contact support immediately and we&rsquo;ll freeze the account.</p>'},
       'new-device':{t:'Sign in on a new device',b:'<p>Just open the login page on the new device and sign in with your email and password — there&rsquo;s no device limit and nothing to install.</p><p>Sessions don&rsquo;t transfer between devices automatically (a security feature), so you&rsquo;ll stay logged in per device until you close the tab or sign out.</p>'},
       'spreads':{t:'Spreads and commissions',b:'<p>One account type with <b>no commission</b> &mdash; you pay only the spread. Every product — FX, metals, indices, stocks and crypto — trades on a transparent dealing spread; there are no hidden markups.</p><p>Live spreads for each symbol are shown in the WebTrade terminal before you place the order.</p>'},
       'leverage':{t:'Leverage and margin',b:'<p>Leverage runs up to <b>500:1 on FX</b>, with asset-class-specific limits on metals, indices, stocks and crypto. Margin, swap and stop-out rules follow industry standard: you&rsquo;ll get a margin call warning first, and positions auto-close at the stop-out level.</p><p>Leveraged trading is high risk: you can lose everything you deposit, but never more than that. If a sudden price move takes your balance below zero, it is reset to zero once your positions are closed. Read the <a class="act" href="fx-risk.html">risk disclosure</a> before you trade.</p>'},
@@ -262,16 +283,16 @@
       'ib-portal':{t:'IB portal access',b:'<p>Once your partner application is approved you&rsquo;ll receive portal credentials by email. The portal shows your referral link, live commission and payout history.</p><p><a class="act" href="agent.html">Open the IB portal</a></p>'}
     };
     var grid=document.getElementById('hcGrid'), art=document.getElementById('hcArt'),
-        none=document.getElementById('hcNone'), q=document.getElementById('hcQ');
+        none=document.getElementById('hcNone'), q=document.getElementById('hcQ'), hero=document.getElementById('hcHero');
     function openArt(k){ var a=ART[k]; if(!a) return;
       document.getElementById('hcArtT').textContent=a.t;
       document.getElementById('hcArtB').innerHTML=a.b;
       document.getElementById('hcArtMail').href='mailto:support@alpexa.com?subject='+encodeURIComponent('Support: '+a.t);
-      grid.style.display='none'; none.style.display='none'; art.style.display='block';
+      grid.style.display='none'; none.style.display='none'; art.style.display='block'; hero.classList.add('reading');
       if(location.hash!=='#a='+k) history.pushState(null,'','#a='+k);
       window.scrollTo(0,0);
     }
-    function closeArt(){ art.style.display='none'; grid.style.display='grid';
+    function closeArt(){ hero.classList.remove('reading'); art.style.display='none'; grid.style.display='grid';
       if(location.hash) history.pushState(null,'',location.pathname);
       filter();
     }
@@ -287,7 +308,7 @@
     // 서치 = 제목 + 답변 본문까지 매칭
     function strip(h){ var d=document.createElement('div'); d.innerHTML=h; return d.textContent.toLowerCase(); }
     function filter(){
-      var t=q.value.trim().toLowerCase(), any=false;
+      var t=q.value.trim().toLowerCase(), any=false; hero.classList.toggle('searching',!!t);
       document.querySelectorAll('.hc-cat').forEach(function(cat){
         var hit=false;
         cat.querySelectorAll('a.tp').forEach(function(a){
@@ -304,6 +325,17 @@
     q.addEventListener('input',function(){ if(art.style.display==='block') closeArt(); filter(); });
   })();
   </script>
+<script>
+/* 3D 그림(물음표 · 주제 6개): 페이지가 다 뜬 뒤 · 화면 가까이 왔을 때만 받는다. 데이터 절약 모드나 3D 가 안 되는 기기는 받지 않는다 (포스터 그대로). */
+(function(){ var lib=0, wait=[];
+  function js(src,next){ var e=document.createElement('script'); e.src=src; if(next) e.onload=next; document.body.appendChild(e); }
+  function three(next){ if(lib===2) return next(); wait.push(next); if(lib) return; lib=1; js('vendor/three-lite.js?v=2',function(){ lib=2; wait.forEach(function(f){ f(); }); }); }
+  function near(id,src){ var el=document.getElementById(id), go=function(){ three(function(){ js(src); }); }; if(!el) return; if(!('IntersectionObserver' in window)) return go();
+    var io=new IntersectionObserver(function(r){ if(r[r.length-1].isIntersecting){ io.disconnect(); go(); } },{rootMargin:'300px'}); io.observe(el); }
+  function start(){ var c=navigator.connection; if((c&&c.saveData)||!window.WebGLRenderingContext) return; near('hcHero','assets/support-acts.js?v=1'); }
+  if(document.readyState==='complete') setTimeout(start,0); else window.addEventListener('load',function(){ setTimeout(start,0); });
+})();
+</script>
 <!-- Alpi 버튼식 도움말 (AI 아님 · 서버 호출 0) · assets/alpi-chat.js -->
 <script defer src="assets/alpi-chat.js?v=6"></script>
 </body>
