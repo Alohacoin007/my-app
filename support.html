@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="assets/site.css?v=4">
 <style>
   /* Support 고유 모양만 (v3 디자인 · 2026-11-27). 주제 18개의 글과 검색·열기 동작은 그대로 — 모양만 바꿨다.
-     2026-12-27: 맨 위 움직이는 블록 물음표(assets/support-acts.js). 3D 가 안 되면 포스터. 주제 목록에는 그림을 넣지 않는다 (사장님 결정).
+     2026-12-27: 맨 위 점으로 그린 물음표(assets/support-ask.js · 3D 엔진 없음). 주제 목록에는 그림을 넣지 않는다 (사장님 결정).
      공용(메뉴·푸터·링크)은 assets/site.css. 계약: tests/support-page.test.js · tests/site-shell.test.js */
   .hc-hero{display:grid;grid-template-columns:57% 43%;align-items:center;min-height:620px;padding-top:120px;padding-bottom:50px}
   .hc-hero h1{font-size:clamp(44px,5.6vw,100px)}
@@ -22,10 +22,8 @@
   .hc-search svg{flex:none;stroke:#fff}
   .hc-search input{flex:1;min-width:0;background:transparent;border:0;outline-offset:8px;color:#fff;font:inherit;font-size:24px;font-weight:300}
   .hc-search input::placeholder{color:var(--mute)}
-  /* 물음표: 캔버스와 포스터가 같은 자리 · 같은 크기 */
   .pic3{position:relative;overflow:hidden;height:480px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .pic3 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0}.pic3.live canvas{opacity:1}
-  .pic3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.pic3.live img{visibility:hidden}
+  .pic3 canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
   .hc-hero.reading{min-height:0}.hc-hero.reading .pic3{height:290px}
   /* 주제 묶음 — 묶음마다 위에 선 하나 (검색으로 일부가 숨어도 모양이 안 깨진다) */
   .hc-grid{display:grid;grid-template-columns:repeat(3,1fr);column-gap:56px;margin:0 var(--gut)}
@@ -103,7 +101,7 @@
       <input id="hcQ" placeholder="Search" autocomplete="off" aria-label="Search help topics">
     </div>
     </div>
-    <div class="pic3" aria-hidden="true"><img src="assets/support-ask.webp" width="1056" height="960" alt=""></div>
+    <div class="pic3" aria-hidden="true"></div>
   </section>
 
   <section class="sec paper">
@@ -316,17 +314,7 @@
     q.addEventListener('input',function(){ if(art.style.display==='block') closeArt(); filter(); });
   })();
   </script>
-<script>
-/* 3D 그림(물음표): 페이지가 다 뜬 뒤 · 화면 가까이 왔을 때만 받는다. 데이터 절약 모드나 3D 가 안 되는 기기는 받지 않는다 (포스터 그대로). */
-(function(){ var lib=0, wait=[];
-  function js(src,next){ var e=document.createElement('script'); e.src=src; if(next) e.onload=next; document.body.appendChild(e); }
-  function three(next){ if(lib===2) return next(); wait.push(next); if(lib) return; lib=1; js('vendor/three-lite.js?v=2',function(){ lib=2; wait.forEach(function(f){ f(); }); }); }
-  function near(id,src){ var el=document.getElementById(id), go=function(){ three(function(){ js(src); }); }; if(!el) return; if(!('IntersectionObserver' in window)) return go();
-    var io=new IntersectionObserver(function(r){ if(r[r.length-1].isIntersecting){ io.disconnect(); go(); } },{rootMargin:'300px'}); io.observe(el); }
-  function start(){ var c=navigator.connection; if((c&&c.saveData)||!window.WebGLRenderingContext) return; near('hcHero','assets/support-acts.js?v=2'); }
-  if(document.readyState==='complete') setTimeout(start,0); else window.addEventListener('load',function(){ setTimeout(start,0); });
-})();
-</script>
+<script defer src="assets/support-ask.js?v=1"></script>
 <!-- Alpi 버튼식 도움말 (AI 아님 · 서버 호출 0) · assets/alpi-chat.js -->
 <script defer src="assets/alpi-chat.js?v=6"></script>
 </body>
