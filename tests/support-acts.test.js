@@ -48,7 +48,10 @@ else (async () => {
       ok('휴대폰: 찾는 중에는 그림이 작아져 결과가 첫 화면에 · 읽는 중에는 비켜서 글 제목이 첫 화면에 · 돌아오면 다시 보인다', a === 130 && top < 700 && b === 0 && y > 0 && y < 700 && c === 300, JSON.stringify([a, top, b, y, c])); }
     await p.close(); } };
   const rest = async () => {
-    const t = await open(1440, 1400), p = t.page; await up(p); ok('가만두면 저절로 체크가 되었다가 물음표로 돌아온다', await till(p, () => SupActs.A[0].info() === 1) && await till(p, () => SupActs.A[0].info() === 0));
+    const t = await open(1440, 1400), p = t.page; await up(p); const t0 = await p.evaluate(() => SupActs.A[0].t), runs = await till(p, (v) => SupActs.A[0].t > v, t0);
+    // 느린 CI 에서는 6초를 기다리는 데 몇 분이 걸린다 → 스스로 도는 것만 확인하고, 그다음 시간은 검사가 넘긴다 (누르지 않는다)
+    const auto = await p.evaluate(() => { SupActs.hold = true; const s = SupActs.A[0], o = []; for (let k = 0; k < 24; k++) { SupActs.go(0, 0.5); o.push(s.info()); } SupActs.hold = false; return o; }), up1 = auto.indexOf(1);
+    ok('가만두면 저절로 체크가 되었다가 물음표로 돌아온다', runs && up1 >= 0 && auto.slice(up1).includes(0), JSON.stringify([runs, auto]));
     await p.evaluate(() => scrollTo(0, 99999)); await till(p, () => !SupActs.A.some((s) => s.seen)); await p.waitForTimeout(150); const f0 = await p.evaluate(() => SupActs.frames); await p.waitForTimeout(400); const f1 = await p.evaluate(() => SupActs.frames); ok('화면 밖이면 그리지 않는다', f1 === f0, JSON.stringify([f0, f1]));
     await p.evaluate(() => { scrollTo(0, 0); SupActs.lose(); }); ok('보는 중에 3D 가 꺼지면 포스터로 되돌아간다', await till(p, () => !document.querySelector('.pic3.live') && [...document.querySelectorAll('.pic3 img')].every((i) => i.naturalWidth > 0 && getComputedStyle(i).visibility === 'visible')) && t.errs.length === 0, t.errs.join()); await p.close();
     const c = await open(1440, 900, { calm: 1 }); await up(c.page); await c.page.waitForTimeout(300); const q0 = await c.page.evaluate(() => SupActs.frames); await c.page.waitForTimeout(400); const q1 = await c.page.evaluate(() => SupActs.frames), full = await c.page.evaluate(() => SupActs.A.every((s) => s.parts.every((x) => x.done))); await c.page.fill('#hcQ', 'withdraw'); const w = await till(c.page, () => SupActs.A[0].info() === 1);
