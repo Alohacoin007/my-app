@@ -44,7 +44,7 @@
   function draw(){ if(dead||!W) return; var far=Math.max(1,(W<500?1.28:1.45)/cam.aspect); cam.position.set(0,0,10.6*far); cam.updateMatrixWorld(); mx+=(tx-mx)*.05; g.rotation.y=rot+mx*.4; ax.updateMatrixWorld(); R.render(sc,cam); frames++;
     cities.forEach(function(q){ v.copy(q.p); g.localToWorld(v); nv.copy(v).normalize(); var f=clamp((nv.dot(eye)-.42)*7); v.project(cam); var x=(v.x+1)/2*W, left=x+96>W; q.el.style.opacity=f.toFixed(2); q.el.style.textAlign=left?'right':'left';
       q.el.style.transform='translate('+(x+(left?-12:12)).toFixed(1)+'px,'+((1-v.y)/2*H).toFixed(1)+'px) translate('+(left?'-100%':'0')+',-50%)'; });
-    if(!hero.classList.contains('live')) hero.classList.add('live'); }
+    if(!hero.classList.contains('live')){ hero.classList.add('live'); hero.classList.remove('wait'); } }
   function size(){ var w=stage.clientWidth, h=stage.clientHeight; if(!w||!h) return; W=w; H=h; R.setPixelRatio(Math.min(window.devicePixelRatio||1,slow>30?1:2)); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); draw(); }
   function loop(now){ if(dead||still) return; requestAnimationFrame(loop); var dt=last?(now-last)/1000:0; last=now; if(!seen||document.hidden) return;
     if(slow<=30&&frames>10&&dt>.045&&dt<1&&++slow>30) size();                                                         // 느린 기기: 해상도를 낮춘다

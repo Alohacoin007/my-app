@@ -22,7 +22,7 @@
   .earth .nt{margin-top:36px;max-width:24em;font-size:15px;line-height:1.5;color:var(--soft);visibility:hidden}.earth.live .nt{visibility:visible}
   .globe{position:relative;height:100%;min-width:0}.globe canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s}.earth.live .globe canvas{opacity:1}
   .globe.play canvas{touch-action:pan-y;cursor:grab}.globe.play canvas:active{cursor:grabbing}
-  .globe img{pointer-events:none;position:absolute;left:50%;top:50%;width:56.7%;max-height:83%;height:auto;object-fit:contain;transform:translate(-50%,-50%);transition:opacity .7s}.earth.live .globe img{opacity:0}
+  .globe img{pointer-events:none;position:absolute;left:50%;top:50%;width:56.7%;max-height:83%;height:auto;object-fit:contain;transform:translate(-50%,-50%);transition:opacity .7s}.earth.live .globe img,.earth.wait .globe img{opacity:0}
   .ct{position:absolute;left:0;top:0;opacity:0;pointer-events:none;white-space:nowrap;font-size:14px;line-height:1.25;color:#c9c9cd;text-shadow:0 0 8px #000,0 0 3px #000}.ct b{display:block;color:#fff;font-weight:500;font-size:17px;font-variant-numeric:tabular-nums}
   /* 네 가지 약속 — 그림과 글을 번갈아 */
   /* 네 가지 약속: 점 그림 하나 + 글 네 줄 (assets/about-dots.js) */
@@ -102,6 +102,11 @@
   </div>
 
   <section class="earth" id="earth">
+    <script>
+    /* 3D 가 되는 기기: 낮밤 · 도시가 없는 포스터를 먼저 보여 주지 않는다(.wait) · 3D 파일을 바로 받기 시작한다. 안 되는 기기 · 데이터 절약 · 자바스크립트 없음 = 포스터 그대로. */
+    (function(c){ if((c&&c.saveData)||!window.WebGLRenderingContext) return; document.getElementById('earth').classList.add('wait');
+      ['vendor/three-lite.js?v=2','assets/about-globe.js?v=3'].forEach(function(u){ var l=document.createElement('link'); l.rel='preload'; l.as='script'; l.href=u; document.head.appendChild(l); }); })(navigator.connection);
+    </script>
     <div class="tx">
       <h1>The broker we always wished we had.</h1>
       <p class="hero-sub">One broker for FX, stocks and crypto.</p>
@@ -289,14 +294,14 @@
   var io=new IntersectionObserver(function(r){ r.forEach(function(e){ if(e.isIntersecting){ io.unobserve(e.target); e.target.classList.add('in'); } }); },{threshold:.4});
   [].forEach.call(document.querySelectorAll('.sign'),function(s){ [].forEach.call(s.querySelectorAll('path[stroke-width]'),function(p,i){ p.setAttribute('pathLength',1); p.style.setProperty('--i',i); }); s.classList.add('ink'); io.observe(s); });
 })();
-/* 3D 그림(지구): 페이지가 다 뜬 뒤 · 화면 가까이 왔을 때만 받는다. 데이터 절약 모드나 3D 가 안 되는 기기는 받지 않는다 (포스터 그대로). */
-(function(){ var lib=0, wait=[];
-  function js(src,next){ var e=document.createElement('script'); e.src=src; if(next) e.onload=next; document.body.appendChild(e); }
+/* 3D 그림(지구): 글이 다 읽히면 바로 켠다. 데이터 절약 모드나 3D 가 안 되는 기기는 받지 않는다 (포스터 그대로). 못 받거나 8초 안에 안 켜지면 포스터를 보여 준다. */
+(function(){ var lib=0, wait=[]; function poster(){ document.getElementById('earth').classList.remove('wait'); }
+  function js(src,next){ var e=document.createElement('script'); e.src=src; if(next) e.onload=next; e.onerror=poster; document.body.appendChild(e); }
   function three(next){ if(lib===2) return next(); wait.push(next); if(lib) return; lib=1; js('vendor/three-lite.js?v=2',function(){ lib=2; wait.forEach(function(f){ f(); }); }); }
   function near(id,src){ var el=document.getElementById(id), go=function(){ three(function(){ js(src); }); }; if(!el) return; if(!('IntersectionObserver' in window)) return go();
     var io=new IntersectionObserver(function(r){ if(r[r.length-1].isIntersecting){ io.disconnect(); go(); } },{rootMargin:'300px'}); io.observe(el); }
-  function start(){ var c=navigator.connection; if((c&&c.saveData)||!window.WebGLRenderingContext) return; near('globe','assets/about-globe.js?v=2'); }
-  if(document.readyState==='complete') setTimeout(start,0); else window.addEventListener('load',function(){ setTimeout(start,0); });
+  function start(){ var c=navigator.connection; if((c&&c.saveData)||!window.WebGLRenderingContext) return; near('globe','assets/about-globe.js?v=3'); setTimeout(poster,8000); }
+  if(document.readyState!=='loading') setTimeout(start,0); else document.addEventListener('DOMContentLoaded',function(){ setTimeout(start,0); });
 })();
 </script>
 <script defer src="assets/about-dots.js?v=1"></script>

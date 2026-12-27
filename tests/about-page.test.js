@@ -6,7 +6,7 @@
 //      같은 날 "지구가 너무 커": 지구 지름 = 상자 너비의 57%(PC) · 64%(휴대폰).
 //   ② 네 가지 약속 = 글 네 줄 + 납작한 점 그림 **하나** (같은 날 "밑에 들어간 3d 그림 다 지워 … 심플하게 … 간단한 액션그림 하나 넣고"). 줄마다 점들이 모양을 바꾼다.
 //      가격 모양 = 실제 EUR/USD 시간봉 (홈과 같은 fx-prices). 못 받으면 적어 둔 실제 종가. 저울은 수평 · 내 돈과 회사 돈은 떨어져 있다 · 한 계좌는 한 덩어리.
-//   ③ 지구: 페이지가 다 뜬 뒤 받는다 · 3D 가 안 되면 포스터 · 움직임 줄이기면 돌지 않는다 · 세로로 밀면 페이지가 내려간다.
+//   ③ 지구: 열자마자 받기 시작하고, 3D 가 되는 기기에서는 포스터(낮밤 · 도시 없음)를 먼저 보여 주지 않는다 · 3D 가 안 되거나 못 받으면 포스터 · 움직임 줄이기면 돌지 않는다 · 세로로 밀면 페이지가 내려간다.
 //   ④ 지어낸 숫자 · 역사 · 사무실 · 사람 사진 없음.
 // 네트워크 0 (봉 자료는 스텁). 두 사람 구역은 tests/about-leadership.test.js, 공용 틀은 tests/site-shell.test.js.
 'use strict';
@@ -21,7 +21,7 @@ const TEXT = ['<h1>The broker we always wished we had.</h1>', '<p class="hero-su
 ok('글: 첫 화면 · 네 가지 약속 · 마지막 권유 · 위험 안내', TEXT.every((t) => html.includes(t)), TEXT.filter((t) => !html.includes(t)).join(' | ').slice(0, 200));
 const imgs = [...html.matchAll(/<img src="(assets\/about-[a-z]+\.webp)" alt="([^"]*)" width="(\d+)" height="(\d+)"([^>]*)>/g)];
 ok('그림 파일은 지구 포스터 하나 (100KB 이하) · 지운 3D 그림 넷이 돌아오지 않았다', imgs.length === 1 && imgs[0][1] === 'assets/about-globe.webp' && fs.statSync(path.join(REPO, imgs[0][1])).size < 100000 && !fs.existsSync(path.join(REPO, 'assets/about-acts.js')) && !/T3\b|WebGL/.test(price) && Buffer.byteLength(price) < 12000);
-ok('3D 파일은 우리 저장소에서 · 페이지가 다 뜬 뒤에만 · 지구 파일에 외부 주소 0', /js\('vendor\/three-lite\.js\?v=\d+'/.test(html) && /near\('globe','assets\/about-globe\.js\?v=\d+'\)/.test(html) && (html.match(/near\('/g) || []).length === 1 && /<script defer src="assets\/about-dots\.js\?v=\d+"><\/script>/.test(html) && !/<script[^>]+(three-lite|about-globe)/.test(html) && !/https?:/.test(globe));
+ok('3D 파일은 우리 저장소에서 · 미리 받는 주소와 실제 쓰는 주소가 같다 (두 번 받지 않음) · 지구 파일에 외부 주소 0', /js\('vendor\/three-lite\.js\?v=\d+'/.test(html) && /near\('globe','assets\/about-globe\.js\?v=\d+'\)/.test(html) && (html.match(/near\('/g) || []).length === 1 && /<script defer src="assets\/about-dots\.js\?v=\d+"><\/script>/.test(html) && !/<script[^>]+(three-lite|about-globe)/.test(html) && !/https?:/.test(globe) && ['vendor/three-lite.js', 'assets/about-globe.js'].every((f) => { const v = html.match(new RegExp(f.replace(/\./g, '\\.') + '\\?v=\\d+', 'g')) || []; return v.length === 2 && v[0] === v[1]; }));
 const TV = (f) => (rd(f).match(/three-lite\.js\?v=(\d+)/) || [])[1];
 ok('세 페이지(About · IB · 알파펀드)가 같은 번호의 3D 파일을 쓴다', !!TV('about.html') && TV('about.html') === TV('ib.html') && TV('ib.html') === TV('fund.html'));
 const feed = '/functions/v1/fx-prices?candles=EURUSD&tf=H1&n=200';
@@ -46,9 +46,11 @@ else (async () => {
   const open = async (vw, vh, o) => { o = o || {};
     const page = await browser.newPage({ viewport: { width: vw, height: vh }, isMobile: !!o.mob, hasTouch: !!o.mob, reducedMotion: o.calm ? 'reduce' : 'no-preference' }), errs = [], got = [];
     if (o.noGL) await page.addInitScript(() => { delete window.WebGLRenderingContext; });
+    if (o.watch) await page.addInitScript(() => { window.POSTER = { n: 0, max: 0 }; (function f() { const i = document.querySelector('#globe img'); if (i) { POSTER.n++; POSTER.max = Math.max(POSTER.max, +getComputedStyle(i).opacity); } requestAnimationFrame(f); })(); });
     page.on('request', (q) => got.push(q.url().split('/').pop())); page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 120)));
     await page.route((u) => !/^(http:\/\/localhost|data:|blob:)/.test(String(u)), (r) => r.abort()); await page.routeWebSocket(/.*/, (ws) => ws.close());
     if (o.bars) await page.route(/fx-prices\?candles=EURUSD/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, candles: o.bars }) }));
+    if (o.late || o.broken) await page.route(/three-lite\.js/, async (r) => { if (o.broken) return r.abort(); await new Promise((z) => setTimeout(z, o.late)); return r.continue(); });
     await page.goto('http://localhost:' + server.address().port + '/about.html', { waitUntil: 'load' }); return { page, errs, got }; };
   const till = (page, f, a) => page.waitForFunction(f, a, { timeout: 15000 }).then(() => true, () => false);   // 정해진 시간 대신 조건을 기다린다 (느린 CI)
   const live = (page) => till(page, () => window.AboutGlobe && document.getElementById('earth').classList.contains('live'));
@@ -104,6 +106,11 @@ else (async () => {
     ok('움직임 줄이기: 지구가 돌지 않는다 · 서명은 처음부터 보인다', s1.live && s1.frames - s0.frames <= 1 && s1.turn === s0.turn && ink === 0, JSON.stringify([s0, s1, ink])); await cp.page.close();
     const np = await open(1440, 900, { noGL: 1 }); await till(np.page, () => document.querySelector('#globe img').naturalWidth > 0); await near(np.page); await np.page.waitForTimeout(400); const n1 = await G(np.page);
     ok('3D 가 안 되는 기기: 지구 포스터가 남는다 · 낮밤 안내 글과 도시 시각은 숨는다 · 3D 파일을 받지 않는다 · 에러 0', !n1.live && n1.poster && n1.note === 'hidden' && n1.cts.length === 0 && !np.got.some((u) => /three-lite|about-globe\.js/.test(u)) && np.errs.length === 0, JSON.stringify([n1, np.errs])); await np.page.close();
+    // 2026-12-27 사장님 "처음 지구본 아무것도 없는게 나타났다가 현재 지구본이 나와": 낮밤 · 도시가 없는 포스터가 먼저 보이면 안 된다
+    for (const [n, vw, mob] of [['PC', 1440, 0], ['휴대폰', 390, 1]]) { const w = await open(vw, 900, { mob, watch: 1, late: 700 }), on = await live(w.page); await till(w.page, () => getComputedStyle(document.querySelector('#globe canvas')).opacity === '1'); const seen = await w.page.evaluate(() => window.POSTER);
+      ok(`여는 순간(${n}): 포스터가 한 번도 비치지 않고 진짜 지구가 바로 나타난다 (3D 파일이 늦게 와도)`, on && seen.n > 3 && seen.max === 0, JSON.stringify([on, seen])); await w.page.close(); }
+    const bk = await open(1440, 900, { broken: 1 }); ok('3D 파일을 못 받으면: 포스터가 나타난다', await till(bk.page, () => { const i = document.querySelector('#globe img'); return i.naturalWidth > 0 && getComputedStyle(i).opacity === '1'; }) && bk.errs.length === 0, bk.errs.join()); await bk.page.close();
+    const cl = await open(1440, 900); await live(cl.page); await cl.page.evaluate(() => { const c = document.querySelector('#globe canvas'); (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext(); }); ok('보는 중에 3D 가 꺼지면: 포스터로 되돌아간다', await till(cl.page, () => !document.getElementById('earth').classList.contains('live') && getComputedStyle(document.querySelector('#globe img')).opacity === '1')); await cl.page.close();
     const sg = await open(390, 844, { mob: 1 }); await sg.page.evaluate(() => document.querySelector('#president .sign').scrollIntoView({ block: 'center' }));
     ok('서명이 화면에 들어오면 써지고 끝까지 보인다 · 누르면 편지가 펼쳐진다', await till(sg.page, () => { const p = [...document.querySelectorAll('#president path[stroke-width]')]; return p.length >= 6 && p.every((e) => getComputedStyle(e).opacity === '1' && parseFloat(getComputedStyle(e).strokeDashoffset) === 0); }) && await sg.page.evaluate(() => { const d = document.querySelector('#president details'); d.querySelector('summary').click(); return d.open && d.querySelector('.bio').getBoundingClientRect().height > 100 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })); await sg.page.close();
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 220)); }
