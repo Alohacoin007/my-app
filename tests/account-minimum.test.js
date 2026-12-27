@@ -13,7 +13,7 @@ ok('fx.html Standard 등급 $5,000', /<h3>Standard<\/h3><div class="from">\$5,00
 ok('fx.html Pro 등급은 $100,000 유지', /<h3>Pro<\/h3><div class="from">\$100,000<\/div>/.test(fx));
 ok('support: 계좌 시작 금액 $5,000', support.includes('Accounts start from <b>' + MIN + '</b>'));
 ok('support: 첫 입금 최소 $5,000', support.includes('The minimum first deposit is <b>' + MIN + '</b>'));
-ok('about: 첫 계좌·첫 입금 문구 $5,000', about.includes('opening your first ' + MIN + ' account') && about.includes('from a first ' + MIN + ' deposit'));
+ok('about: 첫 계좌·첫 입금 문구 $5,000', about.includes('opening your first ' + MIN + ' account') && about.includes('from a first ' + MIN + ' to serious size'));
 const stale = [];
 for (const [f, s] of [['fx.html', fx], ['about.html', about], ['support.html', support]]) {
   const m = s.match(/(first \$(100|10,000)\b(?!,)|start from <b>\$(100|10,000)<\/b>|minimum first deposit is <b>\$(100|10,000)<\/b>|accounts from \$(100|10,000)\b(?!,)|<h3>Standard<\/h3><div class="from">\$(100|10,000)<)/g);

@@ -6,6 +6,7 @@
 //     같은 날 사장님 "내용 수정해줘 … AGI 관련 사이버 세큐리티 그리고 크리스챤 경력 넣어주고 효킴도" → 시안 → "빈칸 빼고 진행해":
 //     h2 "Ready for AGI. Serious about security." · AI/보안 두 칸(이미 사실인 것만) · 두 카드가 **나란히**, 같은 뼈대(이름·직함 → 한마디 → 경력 → 서명 → 누르면 편지 전문과 인물 소개).
 //     경력은 사장님이 이미 준 사실만 쓴다. 회사 이름·연도·자격은 받기 전에는 적지 않는다. AGI 를 가졌다고 말하지 않는다.
+//     같은 날 "심플하게 내용정리" → AI/보안 글을 줄이고 경력은 한 줄로.
 //     편지와 인물 소개의 글은 한 글자도 바뀌지 않았다 — 접혀 있을 뿐이다. 홈의 "Read the full letter"(about.html#ceo)로 오면 저절로 펼쳐진다.
 //     첫 화면의 지구 · 네 가지 약속 구역은 tests/about-page.test.js 가 본다.
 //   · CEO 인사말 4문단은 한 글자도 바뀌지 않는다 (최소 입금 "$5,000" 포함 — 2026-12-01 사장님 "셀프 트레이딩 기본 오천불"로 $100→$5,000 · 치환 사고 방지 핀).
@@ -24,13 +25,13 @@ const has = (s) => html.includes(s);
 // ── 정적 핀 ──
 const sec = (html.match(/<section class="lead" id="leadership">[\s\S]*?<\/section>/) || [''])[0];
 ok('별도 구역 #leadership · 제목 "Ready for AGI. Serious about security."', !!sec && /<h2>Ready for AGI\.<br>Serious about security\.<\/h2>/.test(sec));
-ok('AGI: 아직 없다고 분명히 적는다 · 가졌다고 말하지 않는다 · 결정은 손님이', /AGI is AI that can think through any task the way people do\. It isn&rsquo;t here yet\./.test(sec) && /The decision is always yours\./.test(sec) && !/\b(our|powered by|built on|using) AGI\b/i.test(html));
+ok('AGI: 아직 없다고 분명히 적는다 · 가졌다고 말하지 않는다 · 결정은 손님이', /AGI isn&rsquo;t here yet\. Our AI signal engine is, and it writes every call down before the price moves\./.test(sec) && /The decision is always yours\./.test(sec) && !/\b(our|powered by|built on|using) AGI\b/i.test(html));
 const guard = fs.readFileSync(path.join(REPO, 'supabase/sql/crypto_withdraw_2fa_allowlist.sql'), 'utf8'), lim = +(guard.match(/c_2fa_threshold constant numeric := (\d+)/) || [])[1];
-ok('보안 글의 금액 = 서버의 실제 2단계 확인 기준 ($1,000)', lim === 1000 && sec.includes('A crypto withdrawal of $' + lim.toLocaleString('en-US') + ' or more needs a second check: a code from your email or authenticator app.'));
-ok('경력: 두 사람 모두 3줄 · 채우지 못한 칸이 남아 있지 않다', (sec.match(/<dl class="career">(?:<div><dt>[^<]+<\/dt><dd>[^<]+<\/dd><\/div>){3}<\/dl>/g) || []).length === 2 && !/[가-힣]/.test(sec.replace(/<!--[\s\S]*?-->/g, '')) && /<dt>Before<\/dt><dd>Fund manager on Wall Street<\/dd>/.test(sec) && /<dd>10 years in financial services<\/dd>/.test(sec));
+ok('보안 글의 금액 = 서버의 실제 2단계 확인 기준 ($1,000)', lim === 1000 && sec.includes('A second check on crypto withdrawals of $' + lim.toLocaleString('en-US') + ' or more.'));
+ok('경력: 두 사람 모두 한 줄 (이미 받은 사실만) · 채우지 못한 칸이 남아 있지 않다', (sec.match(/<p class="past">/g) || []).length === 2 && !/[가-힣]/.test(sec.replace(/<!--[\s\S]*?-->/g, '')) && sec.includes('Years on the trading side of the screen, then started Alpexa&#8209;FX.') && sec.includes('10 years in financial services, including fund manager on Wall Street.'));
 const cards = sec.match(/<article class="letter-card" id="(ceo|president)">[\s\S]*?<\/article>/g) || [];
 ok('카드 2장 — CEO 먼저, President 다음', cards.length === 2 && /id="ceo"/.test(cards[0]) && /id="president"/.test(cards[1]));
-const anatomy = (c) => [/class="who"/, /class="letter-lead"/, /class="career"/, /class="sign"/, /class="sig[ "]/, /<details><summary>/, /class="letter-body"/, /class="bio"/].map((k) => c.search(k));
+const anatomy = (c) => [/class="who"/, /class="letter-lead"/, /class="past"/, /class="sign"/, /class="sig[ "]/, /<details><summary>/, /class="letter-body"/, /class="bio"/].map((k) => c.search(k));
 const inOrder = (a) => a.every((v, i) => v >= 0 && (i === 0 || v > a[i - 1]));
 ok('두 카드의 뼈대가 같다 (이름 → 한마디 → 경력 → 서명 → 접힌 편지 → 인물 소개)', cards.length === 2 && inOrder(anatomy(cards[0])) && inOrder(anatomy(cards[1])));
 ok('CEO: Christian Rossi · Chief Executive Officer', cards[0] && /<div class="n">Christian Rossi<\/div><div class="r">Chief Executive Officer<\/div>/.test(cards[0]));

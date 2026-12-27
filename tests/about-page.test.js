@@ -3,10 +3,10 @@
 //
 //   ① 첫 화면 오른쪽 = 도는 지구. 밝은 땅 = **지금** 해가 떠 있는 곳 · 연두 띠 = 지금 해가 뜨거나 지는 곳 (해의 위치를 계산 — 아래 하지·춘분·동지 검사).
 //      네 도시의 글 = 그 도시의 실제 현재 시각. 낮밤 안내 글은 지구가 실제로 켜졌을 때만 보인다 (포스터에는 낮밤이 없으니까).
-//   ② 네 가지 약속: 가격 · 체결 · 내 돈 · 한 계좌. 첫 그림 = 실제 EUR/USD 시간봉 64개 (홈과 같은 fx-prices). 못 받으면 포스터와 **그 날짜**가 남는다.
-//      같은 날 "지구 밑에 그림들에게도 액션을 넣어": 네 그림이 화면에 들어오면 쌓이고, 누르거나 가리키면 반응한다. 저울은 늘 수평으로 돌아오고, 내 돈을 눌러도 회사 돈은 움직이지 않는다.
 //      같은 날 "지구가 너무 커": 지구 지름 = 상자 너비의 57%(PC) · 64%(휴대폰).
-//   ③ 두 그림 모두: 페이지가 다 뜬 뒤 · 화면 가까이 왔을 때만 받는다 · 3D 가 안 되면 포스터 · 움직임 줄이기면 돌지 않는다 · 세로로 밀면 페이지가 내려간다.
+//   ② 네 가지 약속 = 글 네 줄 + 납작한 점 그림 **하나** (같은 날 "밑에 들어간 3d 그림 다 지워 … 심플하게 … 간단한 액션그림 하나 넣고"). 줄마다 점들이 모양을 바꾼다.
+//      가격 모양 = 실제 EUR/USD 시간봉 (홈과 같은 fx-prices). 못 받으면 적어 둔 실제 종가. 저울은 수평 · 내 돈과 회사 돈은 떨어져 있다 · 한 계좌는 한 덩어리.
+//   ③ 지구: 페이지가 다 뜬 뒤 받는다 · 3D 가 안 되면 포스터 · 움직임 줄이기면 돌지 않는다 · 세로로 밀면 페이지가 내려간다.
 //   ④ 지어낸 숫자 · 역사 · 사무실 · 사람 사진 없음.
 // 네트워크 0 (봉 자료는 스텁). 두 사람 구역은 tests/about-leadership.test.js, 공용 틀은 tests/site-shell.test.js.
 'use strict';
@@ -14,21 +14,18 @@ const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..'), rd = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅' : '❌'} ${n}${!c && x ? '  ' + x : ''}`); };
-const html = rd('about.html'), globe = rd('assets/about-globe.js'), price = rd('assets/about-acts.js'), fx = rd('fx.html');
+const html = rd('about.html'), globe = rd('assets/about-globe.js'), price = rd('assets/about-dots.js'), fx = rd('fx.html');
 
-const TEXT = ['<h1>The broker we always wished we had.</h1>', 'Alpexa-FX is a multi&#8209;asset broker built on three convictions: prices should be real, execution should be fair, and your money should be kept separate and safe.',
-  '<h2>Prices should be real.</h2><p>You see the same price our engine sees. This shape is the real EUR/USD price, hour by hour.</p>',
-  '<h2>Execution should be fair.</h2><p>Every fill is priced by the server from live market data &mdash; the same rule for every client, from a first $5,000 deposit to serious size.</p>',
-  '<h2>Your money stays yours.</h2><p>Your funds are held separately from the company&rsquo;s &mdash; because your money is yours, full stop.</p>',
-  '<h2>One account for all of it.</h2><p>FX, stocks and crypto on one account, one platform, one clear view.</p>', 'Trade with a broker<br>on your side.', 'Trading involves significant risk'];
+const FOUR = [["Real prices.", "You see the same price our engine sees."], ["Fair execution.", "One rule for every client, from a first $5,000 to serious size."], ["Your money stays yours.", "Held separately from the company&rsquo;s."], ["One account.", "FX, stocks and crypto in one clear view."]];
+const TEXT = ['<h1>The broker we always wished we had.</h1>', '<p class="hero-sub">One broker for FX, stocks and crypto.</p>', ...FOUR.map(([a, b]) => `<b>${a}</b><span>${b}</span></button>`), 'Trade with a broker<br>on your side.', 'Trading involves significant risk'];
 ok('글: 첫 화면 · 네 가지 약속 · 마지막 권유 · 위험 안내', TEXT.every((t) => html.includes(t)), TEXT.filter((t) => !html.includes(t)).join(' | ').slice(0, 200));
 const imgs = [...html.matchAll(/<img src="(assets\/about-[a-z]+\.webp)" alt="([^"]*)" width="(\d+)" height="(\d+)"([^>]*)>/g)];
-ok('그림 5장: 파일 있음 · 크기 적힘 · 첫 화면 밖 4장은 설명 글 있음 + 늦게 받기 · 합계 300KB 이하', imgs.length === 5 && imgs.every((m) => fs.existsSync(path.join(REPO, m[1]))) && imgs.slice(1).every((m) => m[2].length > 15 && /loading="lazy"/.test(m[5])) && imgs.reduce((s, m) => s + fs.statSync(path.join(REPO, m[1])).size, 0) < 300000, JSON.stringify(imgs.map((m) => m.slice(1, 5))));
-ok('3D 파일은 우리 저장소에서 · 페이지가 다 뜬 뒤에만 · 지구 파일에 외부 주소 0', /js\('vendor\/three-lite\.js\?v=\d+'/.test(html) && /near\('globe','assets\/about-globe\.js\?v=\d+'\)/.test(html) && /near\('vows','assets\/about-acts\.js\?v=\d+'\)/.test(html) && !/<script[^>]+(three-lite|about-globe|about-acts)/.test(html) && !/https?:/.test(globe));
+ok('그림 파일은 지구 포스터 하나 (100KB 이하) · 지운 3D 그림 넷이 돌아오지 않았다', imgs.length === 1 && imgs[0][1] === 'assets/about-globe.webp' && fs.statSync(path.join(REPO, imgs[0][1])).size < 100000 && !fs.existsSync(path.join(REPO, 'assets/about-acts.js')) && !/T3\b|WebGL/.test(price) && Buffer.byteLength(price) < 12000);
+ok('3D 파일은 우리 저장소에서 · 페이지가 다 뜬 뒤에만 · 지구 파일에 외부 주소 0', /js\('vendor\/three-lite\.js\?v=\d+'/.test(html) && /near\('globe','assets\/about-globe\.js\?v=\d+'\)/.test(html) && (html.match(/near\('/g) || []).length === 1 && /<script defer src="assets\/about-dots\.js\?v=\d+"><\/script>/.test(html) && !/<script[^>]+(three-lite|about-globe)/.test(html) && !/https?:/.test(globe));
 const TV = (f) => (rd(f).match(/three-lite\.js\?v=(\d+)/) || [])[1];
 ok('세 페이지(About · IB · 알파펀드)가 같은 번호의 3D 파일을 쓴다', !!TV('about.html') && TV('about.html') === TV('ib.html') && TV('ib.html') === TV('fund.html'));
 const feed = '/functions/v1/fx-prices?candles=EURUSD&tf=H1&n=200';
-ok('가격 그림: 홈 첫 화면과 같은 시세 주소 · 지어낸 값 없음(Math.random 0) · 포스터의 날짜가 적혀 있다', price.includes(feed) && fx.includes(feed) && !/Math\.random/.test(price + globe) && /<figcaption id="pxCap">EUR\/USD \d\.\d{5} &middot; [A-Z][a-z]{2} \d+ &ndash; [^<]*\d+, hourly<\/figcaption>/.test(html));
+ok('가격 모양: 홈 첫 화면과 같은 시세 주소 · 지어낸 값 없음(Math.random 0) · 못 받을 때 쓸 실제 종가 52개', price.includes(feed) && fx.includes(feed) && !/Math\.random/.test(price + globe) && JSON.parse((price.match(/var REAL=(\[[^\]]*\])/) || [0, '[]'])[1]).length === 52);
 ok('도시 4곳 = 시각 표시일 뿐 (사무실 · 지점 · 고객 위치라고 말하지 않는다)', (html.match(/class="ct"/g) || []).length === 4 && !/\b(offices?|branch(es)?|headquarter\w*|founded in|since (19|20)\d\d)\b/i.test(html.replace(/<style>[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<footer[\s\S]*?<\/footer>/g, '')));
 
 function findChromium() {
@@ -84,35 +81,29 @@ else (async () => {
         ok('휴대폰: 손가락으로 옆으로 밀면 민 만큼 지구가 돌아간다 (140px = 0.7)', h1 - h0 > 0.5 && h1 - h0 < 0.75, JSON.stringify([h0, h1])); }
       await t.page.close();
     }
-    const near = (p, i) => p.evaluate((i) => document.querySelectorAll('.vow .pic')[i || 0].scrollIntoView({ block: 'center' }), i || 0);
-    const P = (p) => p.evaluate(() => { const f = document.querySelector('#px .pic'), c = f.querySelector('canvas'), i = f.querySelector('img'), r = i.getBoundingClientRect(), q = c && c.getBoundingClientRect(); let lime = 0; if (c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200 && d[k + 1] > 180 && d[k + 2] < 120) lime++; } return { cap: document.getElementById('pxCap').textContent, canvas: !!c, lime, same: !!q && Math.abs(q.width - r.width) < 1 && Math.abs(q.height - r.height) < 2, poster: getComputedStyle(i).visibility === 'visible' && i.naturalWidth > 0 }; });
-    const acts = (p, n) => till(p, (n) => window.AboutActs && [0, 1, 2, 3].filter((i) => AboutActs.A[i]).length >= n, n), info = (p, i) => p.evaluate((i) => AboutActs.A[i].info(), i), go = (p, i, s) => p.evaluate((a) => AboutActs.go(a[0], a[1]), [i, s]);
-    const box = (p, i) => p.evaluate((i) => { const r = AboutActs.A[i].cv.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, i);
-    for (const mob of [0, 1]) { const n = mob ? '휴대폰' : 'PC', a = await open(mob ? 390 : 1440, mob ? 844 : 900, { bars: CANDLES, mob }), g = a.page, tap = async (i, x, y) => { await near(g, i); const b = await box(g, i); await (mob ? g.touchscreen.tap(b[0] + b[2] * x, b[1] + b[3] * y) : g.mouse.click(b[0] + b[2] * x, b[1] + b[3] * y)); };
-      if (!mob) ok('네 그림은 가까이 가기 전에는 받지 않는다', !a.got.some((u) => /about-acts\.js|candles=/.test(u)), a.got.join());
-      await g.evaluate(() => document.getElementById('vows').scrollIntoView()); await acts(g, 4); await near(g, 1); const t0 = await g.evaluate(() => AboutActs.A.map((s) => s.t)); await till(g, (t) => AboutActs.A[1].t > t[1] + 0.3, t0);
-      const mv = await g.evaluate((t) => AboutActs.A.map((s, i) => [s.seen, s.t > t[i]]), t0); ok(`그림(${n}): 보이는 그림이 스스로 움직이고 마지막 그림(화면 밖)은 멈춰 있다`, mv[1][1] && !mv[3][0] && !mv[3][1], JSON.stringify(mv));
-      await g.evaluate(() => { AboutActs.hold = true; [0, 1, 2, 3].forEach((i) => { const s = AboutActs.A[i]; if (s.t < 2.5) AboutActs.go(i, 2.5 - s.t); }); });   // 지금부터는 검사가 시간을 넘긴다 (기계 속도와 상관없이 같은 결과)
-      await near(g, 0); const p1 = await P(g); ok(`가격(${n}): 받은 봉으로 그린다 · 글 = 마지막 종가와 실제 날짜 · 포스터와 같은 자리`, p1.canvas && p1.lime > (mob ? 60 : 500) && p1.same && !p1.poster && p1.cap === 'EUR/USD 1.23456 \u00b7 Dec 30 \u2013 Jan 2, hourly', JSON.stringify(p1));
-      if (mob) await tap(0, 0.5, 0.6); else { const b = await box(g, 0); await g.mouse.move(b[0] + b[2] * 0.5, b[1] + b[3] * 0.6); } await till(g, () => AboutActs.A[0].info() >= 0); await go(g, 0, 0.1); const k = await info(g, 0), cap = (await P(g)).cap, bar = CANDLES.slice(-64)[k];
-      ok(`가격(${n}): 가리킨 시간의 실제 종가와 시각이 뜬다`, k > 10 && k < 55 && cap === 'EUR/USD ' + bar.c.toFixed(5) + ' \u00b7 ' + new Date(bar.t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', timeZone: 'UTC' }) + ' UTC', JSON.stringify([k, cap]));
-      if (!mob) await g.mouse.move(5, 5); await go(g, 0, 2.7); ok(`가격(${n}): 손을 떼면 원래 글로 돌아온다`, (await P(g)).cap === p1.cap, (await P(g)).cap);
-      // 저울 두 접시 · 두 덩어리: 누른 쪽만 뛰고, 저울은 수평으로 돌아온다
-      const tilt = []; for (const x of [0.12, 0.8]) { await go(g, 1, 1.5); const h0 = await info(g, 1); await tap(1, x, 0.35); await till(g, (h) => { const q = AboutActs.A[1].info(); return q[0] !== h[0] || q[1] !== h[1]; }, h0); const h1 = await info(g, 1); let m = 0; for (let q = 0; q < 12; q++) { await go(g, 1, 0.1); m = Math.max(m, Math.abs((await info(g, 1))[2])); } await go(g, 1, 1.4); tilt.push([h1[0] !== h0[0], h1[1] !== h0[1], +m.toFixed(3), +Math.abs((await info(g, 1))[2]).toFixed(4)]); }
-      ok(`저울(${n}): 작은 돈 · 큰돈을 누르면 그쪽이 뛰고 기울었다가 다시 수평 · 기우는 정도가 같다`, tilt[0][0] && !tilt[0][1] && !tilt[1][0] && tilt[1][1] && tilt.every((q) => q[2] > 0.02 && q[3] < 0.004) && Math.abs(tilt[0][2] - tilt[1][2]) < 0.01, JSON.stringify(tilt));
-      await go(g, 2, 0.3); const f = []; for (const x of [0.2, 0.75]) { await go(g, 2, 1.4); await tap(2, x, 0.6); await g.waitForTimeout(60); await go(g, 2, 0.4); f.push(await info(g, 2)); }
-      ok(`내 돈(${n}): 한쪽을 누르면 그쪽만 뛰고 다른 쪽은 꿈쩍하지 않는다`, f[0][0] > 0.3 && f[0][1] === 0 && f[1][0] === 0 && f[1][1] > 0.3, JSON.stringify(f));
-      const o = await g.evaluate(() => { const s = AboutActs.A[3]; let m = 0; for (let q = 0; q < 70; q++) { AboutActs.go(3, 0.1); m = Math.max(m, s.info()); } return m; }); ok(`한 계좌(${n}): 세 층이 완전히 맞물린다 · 에러 0 · 가로 스크롤 0`, o === 1 && a.errs.length === 0 && await g.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), JSON.stringify([o, a.errs])); await g.close(); }
-    for (const [n, bars] of [['시세가 끊김', null], ['봉이 모자람', CANDLES.slice(-20)]]) { const t = await open(1440, 900, { bars }); await near(t.page); await acts(t.page, 3); await till(t.page, () => document.querySelector('#px img').naturalWidth > 0); await t.page.waitForTimeout(400); const q = await P(t.page);
-      ok(`가격 그림 · ${n}: 포스터와 그 날짜가 그대로 · 나머지 셋은 움직인다 · 에러 0`, !q.canvas && q.poster && /^EUR\/USD 1\.07290 \u00b7 Dec 22 \u2013 25, hourly$/.test(q.cap) && await t.page.evaluate(() => document.querySelectorAll('.pic.live').length === 3) && t.errs.length === 0, JSON.stringify([q, t.errs])); await t.page.close(); }
-    const lost = await open(1440, 900, { bars: CANDLES }); await near(lost.page); await acts(lost.page, 4); await lost.page.evaluate(() => AboutActs.lose()); await till(lost.page, () => !document.querySelector('.pic.live')); const L = await P(lost.page);
-    ok('보는 중에 3D 가 꺼지면: 포스터와 포스터의 날짜로 되돌아간다 (다른 날의 가격과 섞이지 않는다)', L.poster && /^EUR\/USD 1\.07290 \u00b7 Dec 22 \u2013 25, hourly$/.test(L.cap) && lost.errs.length === 0, JSON.stringify([L, lost.errs])); await lost.page.close();
+    const near = (p) => p.evaluate(() => document.getElementById('dots').scrollIntoView({ block: 'center' })), go = (p, s) => p.evaluate((s) => AboutDots.go(s), s), pos = (p) => p.evaluate(() => AboutDots.pos()), st = (p) => p.evaluate(() => ({ at: AboutDots.at, on: [...document.querySelectorAll('#four button')].map((b) => b.getAttribute('aria-pressed')).join() })), ON = ['true,false,false,false', 'false,true,false,false', 'false,false,true,false', 'false,false,false,true'];
+    const span = (a) => [Math.min(...a), Math.max(...a)], CL = CANDLES.slice(-52).map((b) => b.c), shape = (P, cl) => { const lo = Math.min(...cl), hi = Math.max(...cl); return cl.every((c, i) => Math.abs(P[i * 5][1] - (0.42 - 0.86 * (c - lo) / (hi - lo))) < 0.085 && P[i * 5][2] === 'lime'); };   // 물결이 지나가는 만큼(0.07)은 봐준다
+    for (const mob of [0, 1]) { const n = mob ? '휴대폰' : 'PC', a = await open(mob ? 390 : 1440, mob ? 844 : 900, { bars: CANDLES, mob }), g = a.page; if (!mob) ok('시세는 그림이 가까워지기 전에는 받지 않는다', !a.got.some((u) => /candles=/.test(u)), a.got.join());
+      await near(g); const f0 = await g.evaluate(() => AboutDots.frames); ok(`점 그림(${n}): 화면에 들어오면 스스로 움직인다`, await till(g, (f) => AboutDots.frames > f + 3, f0)); await till(g, () => performance.getEntriesByType('resource').some((e) => /candles=/.test(e.name) && e.responseEnd > 0)); await g.waitForTimeout(150);
+      await g.evaluate(() => { AboutDots.hold = true; }); const tall = () => g.evaluate(() => document.documentElement.scrollHeight), h0 = await tall(), press = async (i) => { const b = g.locator('#four button').nth(i); if (mob) await b.tap(); else await b.click(); await go(g, 3); return { P: await pos(g), s: await st(g) }; };
+      const r = []; for (let i = 0; i < 4; i++) r.push(await press(i)); ok(`점 그림(${n}): 글을 누르면 그 줄이 켜지고 모양이 바뀐다 · 페이지 높이는 그대로`, r.every((q, i) => q.s.at === i && q.s.on === ON[i]) && h0 === await tall(), JSON.stringify(r.map((q) => q.s)));
+      ok(`점 그림(${n}) ① 가격 = 받은 시세의 모양 그대로`, shape(r[0].P, CL)); const beam = r[1].P.filter((q) => q[2] === 'grey' && Math.abs(q[1] - 0.2) < 0.03), L = r[1].P.filter((q) => q[2] === 'lime');
+      ok(`점 그림(${n}) ② 저울은 수평 · 작은 돈이 왼쪽에 올라가 있다`, beam.length > 40 && span(beam.map((q) => q[0]))[1] - span(beam.map((q) => q[0]))[0] > 1.6 && L.length > 5 && L.every((q) => q[0] < -0.4 && q[1] < 0.22), JSON.stringify([beam.length, L.length]));
+      const mine = r[2].P.filter((q) => q[2] === 'lime'), firm = r[2].P.filter((q) => q[2] !== 'lime'); ok(`점 그림(${n}) ③ 내 돈과 회사 돈은 떨어져 있다`, mine.length > 100 && firm.length > 100 && Math.min(...firm.map((q) => q[0])) - Math.max(...mine.map((q) => q[0])) > 0.15, JSON.stringify([mine.length, firm.length]));
+      ok(`점 그림(${n}) ④ 한 계좌 = 한 덩어리`, r[3].P.every((q) => q[2] === 'lime' && Math.hypot(q[0], q[1]) < 0.68));
+      const box = await g.locator('#dots').boundingBox(); if (mob) await g.touchscreen.tap(box.x + 50, box.y + 60); else { await g.mouse.move(3, 3); await g.mouse.click(box.x + 50, box.y + 60); } const c1 = (await st(g)).at; if (!mob) await g.mouse.move(3, 3); await go(g, 5.4); const c2 = (await st(g)).at;
+      ok(`점 그림(${n}): 그림을 누르면 다음 모양 · 가만두면 저절로 다음 모양 · 에러 0 · 가로 스크롤 0`, c1 === 0 && c2 === 1 && a.errs.length === 0 && await g.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), JSON.stringify([c1, c2, a.errs]));
+      if (!mob) { await g.locator('#four button').nth(2).hover(); const v = (await st(g)).at; await go(g, 7); const w = (await st(g)).at; ok('점 그림(PC): 글을 가리키면 바로 바뀌고 가리키는 동안은 넘어가지 않는다', v === 2 && w === 2, JSON.stringify([v, w])); await g.locator('#four button').nth(3).focus(); await g.keyboard.press('Enter'); ok('점 그림: 키보드로도 고를 수 있다', (await st(g)).at === 3);
+        await g.evaluate(() => { AboutDots.hold = false; scrollTo(0, 0); }); await g.waitForTimeout(250); const e0 = await g.evaluate(() => AboutDots.frames); await g.waitForTimeout(300); const e1 = await g.evaluate(() => AboutDots.frames); ok('점 그림: 화면 밖이면 멈춘다', e0 === e1, JSON.stringify([e0, e1])); }
+      await g.close(); }
+    const REAL = JSON.parse(price.match(/var REAL=(\[[^\]]*\])/)[1]); for (const [n, bars] of [['시세가 끊김', null], ['봉이 모자람', CANDLES.slice(-20)]]) { const t = await open(1440, 900, { bars }); await near(t.page); await t.page.waitForTimeout(400); await t.page.evaluate(() => { AboutDots.hold = true; }); await t.page.locator('#four button').nth(0).click(); await go(t.page, 3);
+      ok(`점 그림 · ${n}: 적어 둔 실제 종가로 그린다 · 에러 0`, shape(await pos(t.page), REAL) && t.errs.length === 0, t.errs.join()); await t.page.close(); }
     const cp = await open(1440, 900, { calm: 1 }); await live(cp.page); await cp.page.waitForTimeout(300); const s0 = await G(cp.page); await cp.page.waitForTimeout(500); const s1 = await G(cp.page), ink = await cp.page.evaluate(() => document.querySelectorAll('.ink').length);
-    await near(cp.page, 1); await acts(cp.page, 3); await cp.page.waitForTimeout(200); const q0 = await cp.page.evaluate(() => AboutActs.frames); await cp.page.waitForTimeout(500); const q1 = await cp.page.evaluate(() => AboutActs.frames), full = await cp.page.evaluate(() => [1, 2, 3].every((i) => AboutActs.A[i].t >= 2.4 && AboutActs.A[i].parts.every((x) => x.done)));
-    ok('움직임 줄이기: 네 그림은 다 쌓인 정지 그림', full && q1 - q0 <= 1, JSON.stringify([full, q0, q1]));
+    await near(cp.page); await cp.page.waitForTimeout(300); const q0 = await cp.page.evaluate(() => AboutDots.frames); await cp.page.waitForTimeout(400); const q1 = await cp.page.evaluate(() => AboutDots.frames); await cp.page.locator('#four button').nth(3).click(); const jump = (await pos(cp.page)).every((q) => Math.hypot(q[0], q[1]) < 0.68);
+    ok('움직임 줄이기: 점 그림은 멈춰 있고, 누르면 움직임 없이 바뀐다', q1 === q0 && jump, JSON.stringify([q0, q1, jump]));
     ok('움직임 줄이기: 지구가 돌지 않는다 · 서명은 처음부터 보인다', s1.live && s1.frames - s0.frames <= 1 && s1.turn === s0.turn && ink === 0, JSON.stringify([s0, s1, ink])); await cp.page.close();
     const np = await open(1440, 900, { noGL: 1 }); await till(np.page, () => document.querySelector('#globe img').naturalWidth > 0); await near(np.page); await np.page.waitForTimeout(400); const n1 = await G(np.page);
-    ok('3D 가 안 되는 기기: 지구 포스터가 남는다 · 낮밤 안내 글과 도시 시각은 숨는다 · 3D 파일을 받지 않는다 · 에러 0', !n1.live && n1.poster && n1.note === 'hidden' && n1.cts.length === 0 && !np.got.some((u) => /three-lite|about-(globe|acts)\.js/.test(u)) && np.errs.length === 0, JSON.stringify([n1, np.errs])); await np.page.close();
+    ok('3D 가 안 되는 기기: 지구 포스터가 남는다 · 낮밤 안내 글과 도시 시각은 숨는다 · 3D 파일을 받지 않는다 · 에러 0', !n1.live && n1.poster && n1.note === 'hidden' && n1.cts.length === 0 && !np.got.some((u) => /three-lite|about-globe\.js/.test(u)) && np.errs.length === 0, JSON.stringify([n1, np.errs])); await np.page.close();
     const sg = await open(390, 844, { mob: 1 }); await sg.page.evaluate(() => document.querySelector('#president .sign').scrollIntoView({ block: 'center' }));
     ok('서명이 화면에 들어오면 써지고 끝까지 보인다 · 누르면 편지가 펼쳐진다', await till(sg.page, () => { const p = [...document.querySelectorAll('#president path[stroke-width]')]; return p.length >= 6 && p.every((e) => getComputedStyle(e).opacity === '1' && parseFloat(getComputedStyle(e).strokeDashoffset) === 0); }) && await sg.page.evaluate(() => { const d = document.querySelector('#president details'); d.querySelector('summary').click(); return d.open && d.querySelector('.bio').getBoundingClientRect().height > 100 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })); await sg.page.close();
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 220)); }
