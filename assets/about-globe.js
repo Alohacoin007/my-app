@@ -41,7 +41,7 @@
       cities.forEach(function(q){ v.copy(q.p); if(g.localToWorld(v).z>1.2) s+=.2; }); s+=Math.min(1,e/60)+Math.min(1,l/1400); if(s>top){ top=s; r=g.rotation.y; } } return r; }
 
   var W=0, H=0, rot=0, vel=0, drag=null, last=0, seen=true, dead=false, frames=0, slow=0, mx=0, tx=0;
-  function draw(){ if(dead||!W) return; var far=Math.max(1,(W<500?1:1.1)/cam.aspect); cam.position.set(0,0,10.6*far); cam.updateMatrixWorld(); mx+=(tx-mx)*.05; g.rotation.y=rot+mx*.4; ax.updateMatrixWorld(); R.render(sc,cam); frames++;
+  function draw(){ if(dead||!W) return; var far=Math.max(1,(W<500?1.28:1.45)/cam.aspect); cam.position.set(0,0,10.6*far); cam.updateMatrixWorld(); mx+=(tx-mx)*.05; g.rotation.y=rot+mx*.4; ax.updateMatrixWorld(); R.render(sc,cam); frames++;
     cities.forEach(function(q){ v.copy(q.p); g.localToWorld(v); nv.copy(v).normalize(); var f=clamp((nv.dot(eye)-.42)*7); v.project(cam); var x=(v.x+1)/2*W, left=x+96>W; q.el.style.opacity=f.toFixed(2); q.el.style.textAlign=left?'right':'left';
       q.el.style.transform='translate('+(x+(left?-12:12)).toFixed(1)+'px,'+((1-v.y)/2*H).toFixed(1)+'px) translate('+(left?'-100%':'0')+',-50%)'; });
     if(!hero.classList.contains('live')) hero.classList.add('live'); }

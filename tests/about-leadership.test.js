@@ -2,8 +2,10 @@
 // About 페이지 "Executive Leadership" (2026-11-25 사장님 승인: CEO 옆에 President 소개).
 //
 // 계약:
-//   · 2026-12-27 새 디자인(사장님 "페이지 전부 수정해도 되" → 시안 B 선택): 구역 #leadership · h2 "Two people answer for it."
-//     두 카드가 **나란히**, 같은 뼈대(편지 첫 문단 → 서명 → 이름·직함 → "Read the full letter" 를 누르면 나머지 편지와 인물 소개).
+//   · 2026-12-27 새 디자인(사장님 "페이지 전부 수정해도 되" → 시안 B 선택): 구역 #leadership.
+//     같은 날 사장님 "내용 수정해줘 … AGI 관련 사이버 세큐리티 그리고 크리스챤 경력 넣어주고 효킴도" → 시안 → "빈칸 빼고 진행해":
+//     h2 "Ready for AGI. Serious about security." · AI/보안 두 칸(이미 사실인 것만) · 두 카드가 **나란히**, 같은 뼈대(이름·직함 → 한마디 → 경력 → 서명 → 누르면 편지 전문과 인물 소개).
+//     경력은 사장님이 이미 준 사실만 쓴다. 회사 이름·연도·자격은 받기 전에는 적지 않는다. AGI 를 가졌다고 말하지 않는다.
 //     편지와 인물 소개의 글은 한 글자도 바뀌지 않았다 — 접혀 있을 뿐이다. 홈의 "Read the full letter"(about.html#ceo)로 오면 저절로 펼쳐진다.
 //     첫 화면의 지구 · 네 가지 약속 구역은 tests/about-page.test.js 가 본다.
 //   · CEO 인사말 4문단은 한 글자도 바뀌지 않는다 (최소 입금 "$5,000" 포함 — 2026-12-01 사장님 "셀프 트레이딩 기본 오천불"로 $100→$5,000 · 치환 사고 방지 핀).
@@ -21,12 +23,16 @@ const has = (s) => html.includes(s);
 
 // ── 정적 핀 ──
 const sec = (html.match(/<section class="lead" id="leadership">[\s\S]*?<\/section>/) || [''])[0];
-ok('별도 구역 #leadership · 제목 "Two people answer for it."', !!sec && /<h2>Two people answer for it\.<\/h2>/.test(sec));
+ok('별도 구역 #leadership · 제목 "Ready for AGI. Serious about security."', !!sec && /<h2>Ready for AGI\.<br>Serious about security\.<\/h2>/.test(sec));
+ok('AGI: 아직 없다고 분명히 적는다 · 가졌다고 말하지 않는다 · 결정은 손님이', /AGI is AI that can think through any task the way people do\. It isn&rsquo;t here yet\./.test(sec) && /The decision is always yours\./.test(sec) && !/\b(our|powered by|built on|using) AGI\b/i.test(html));
+const guard = fs.readFileSync(path.join(REPO, 'supabase/sql/crypto_withdraw_2fa_allowlist.sql'), 'utf8'), lim = +(guard.match(/c_2fa_threshold constant numeric := (\d+)/) || [])[1];
+ok('보안 글의 금액 = 서버의 실제 2단계 확인 기준 ($1,000)', lim === 1000 && sec.includes('A crypto withdrawal of $' + lim.toLocaleString('en-US') + ' or more needs a second check: a code from your email or authenticator app.'));
+ok('경력: 두 사람 모두 3줄 · 채우지 못한 칸이 남아 있지 않다', (sec.match(/<dl class="career">(?:<div><dt>[^<]+<\/dt><dd>[^<]+<\/dd><\/div>){3}<\/dl>/g) || []).length === 2 && !/[가-힣]/.test(sec.replace(/<!--[\s\S]*?-->/g, '')) && /<dt>Before<\/dt><dd>Fund manager on Wall Street<\/dd>/.test(sec) && /<dd>10 years in financial services<\/dd>/.test(sec));
 const cards = sec.match(/<article class="letter-card" id="(ceo|president)">[\s\S]*?<\/article>/g) || [];
 ok('카드 2장 — CEO 먼저, President 다음', cards.length === 2 && /id="ceo"/.test(cards[0]) && /id="president"/.test(cards[1]));
-const anatomy = (c) => [/class="letter-lead"/, /class="sign"/, /class="sig[ "]/, /class="who"/, /<details><summary>/, /class="letter-body"/, /class="bio"/].map((k) => c.search(k));
+const anatomy = (c) => [/class="who"/, /class="letter-lead"/, /class="career"/, /class="sign"/, /class="sig[ "]/, /<details><summary>/, /class="letter-body"/, /class="bio"/].map((k) => c.search(k));
 const inOrder = (a) => a.every((v, i) => v >= 0 && (i === 0 || v > a[i - 1]));
-ok('두 카드의 뼈대가 같다 (첫 문단 → 서명 → 이름 → 접힌 나머지 편지 → 인물 소개)', cards.length === 2 && inOrder(anatomy(cards[0])) && inOrder(anatomy(cards[1])));
+ok('두 카드의 뼈대가 같다 (이름 → 한마디 → 경력 → 서명 → 접힌 편지 → 인물 소개)', cards.length === 2 && inOrder(anatomy(cards[0])) && inOrder(anatomy(cards[1])));
 ok('CEO: Christian Rossi · Chief Executive Officer', cards[0] && /<div class="n">Christian Rossi<\/div><div class="r">Chief Executive Officer<\/div>/.test(cards[0]));
 ok('President: Hyo Kim · President', cards[1] && /<div class="n">Hyo Kim<\/div><div class="r">President<\/div>/.test(cards[1]));
 const CEO_PS = [
@@ -35,14 +41,14 @@ const CEO_PS = [
   'We also believe a modern trader shouldn&rsquo;t need five apps. FX, stocks and crypto now live on one account, one platform, one clear view — so you can act on an idea the moment you have it.',
   'Whether you are opening your first $5,000 account or managing serious size, you will be treated with the same honesty. Thank you for trusting us with your trading. We are only just getting started.',
 ];
-ok('CEO 인사말 4문단은 그대로다 ("$5,000 account" 포함)', cards[0] && CEO_PS.every((p, i) => cards[0].includes((i ? '<p>' : '<p class="letter-lead">') + p + '</p>')) && (cards[0].match(/<p[ >]/g) || []).length === 5);
+ok('CEO 인사말 4문단은 그대로다 ("$5,000 account" 포함)', cards[0] && CEO_PS.every((p) => cards[0].includes('<p>' + p + '</p>')) && (cards[0].match(/<p>/g) || []).length === 5);
 const PRES_MSG = [
   'At Alpexa-FX, we believe that sustainable success is built on trust, transparency, and integrity.',
   'Our mission is to create a professional and accessible trading environment that empowers clients to navigate global financial markets with greater confidence.',
   'As President, my focus is on how we grow: a clear corporate strategy, disciplined business development, and expansion into new markets worldwide.',
   'Through strategic partnerships, continuous innovation, and a commitment to excellence, we strive to build lasting relationships and deliver meaningful value to our clients and business partners worldwide.',
 ];
-ok('President 인사말 = 받은 문구 3문단 + 전략·사업 개발·글로벌 확장 한 문단', cards[1] && PRES_MSG.every((p, i) => cards[1].includes((i ? '<p>' : '<p class="letter-lead">') + p + '</p>')));
+ok('President 인사말 = 받은 문구 3문단 + 전략·사업 개발·글로벌 확장 한 문단', cards[1] && PRES_MSG.every((p) => cards[1].includes('<p>' + p + '</p>')));
 ok('President 소개 = 경력(10년 · 월가 펀드매니저) + 받은 문구 3문단', cards[1] &&
    cards[1].includes('Hyo Kim brings 10 years of experience in financial services, including work as a fund manager on Wall Street.') &&
    cards[1].includes('As President of Alpexa-FX, Hyo Kim is committed to advancing the company&rsquo;s strategic vision, strengthening global partnerships, and driving sustainable business growth.') &&
@@ -107,7 +113,7 @@ else (async () => {
     const mo = await measure(390, true), ma = mo.rects[0] || {}, mb = mo.rects[1] || {};
     ok('모바일: 세로 배치 (CEO 아래 President) · 가로 스크롤 없음', mo.n === 2 && mb.top >= ma.bot - 0.5 && mo.overflow <= 0, JSON.stringify({ rects: mo.rects, overflow: mo.overflow }));
     ok('모바일: President 서명이 보인다 (같은 크기 · 카드 안)', sigOk(mo.sig), JSON.stringify(mo.sig));
-    ok('편지는 처음에 접혀 있다 (첫 문단과 서명만 보인다)', d.opened.join() === 'false,false' && d.body === 0, JSON.stringify([d.opened, d.body]));
+    ok('편지는 처음에 접혀 있다 (한마디 · 경력 · 서명만 보인다)', d.opened.join() === 'false,false' && d.body === 0, JSON.stringify([d.opened, d.body]));
     const c = await measure(1280, false, '#ceo');
     ok('홈의 "Read the full letter"(about.html#ceo)로 오면 CEO 편지가 펼쳐져 있고 그 자리로 간다', c.opened.join() === 'true,false' && c.body > 200 && Math.abs(c.ceoTop) < 200, JSON.stringify([c.opened, c.body, c.ceoTop]));
   } catch (e) { ok('실브라우저 측정', false, String(e.message).slice(0, 200)); }
