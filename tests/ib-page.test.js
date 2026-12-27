@@ -2,7 +2,7 @@
 // IB(파트너) 페이지 계약 — 새 디자인(v3 · 2026-11-27 사장님 시안 승인 "진행해").
 //
 // 모양만 바꿨다. 지켜야 할 것:
-//   ① 글 내용 그대로 (제목 · 소개 · 수수료 안내 · 양식 문구 · 완료 문구)
+//   ① 글 내용 (제목 · 소개 · 핵심 정보 한 줄 · 양식 문구 · 완료 문구)
 //   ② 신청 양식의 동작 그대로 — 같은 주소(broker-apply)로 같은 내용(name·email·notes·company)을 보낸다.
 //      이름·이메일 검사 문구, 서버 오류·통신 오류 문구, 완료 화면까지 예전과 같다. 봇 덫(company)은 사람 눈에 안 보인다.
 //   ③ 예전엔 팝업이었고 지금은 페이지 안 구역 — "Become a partner" 를 누르면 그 구역으로 가고 이름 칸에 커서가 간다.
@@ -22,19 +22,21 @@ const ok = (n, c, x) => { if (c) pass++; else fail++; console.log(`  ${c ? '✅'
 const has = (s) => html.includes(s);
 
 // ── ① 글 ──
-const TEXT = ['Partner Program', 'Earn $5 per lot on every referred trade',
-  'Join the Alpexa-FX introducing&#8209;broker program. Refer traders to one multi&#8209;asset', 'account — FX, stocks and crypto — and watch commission accrue in real time on your dashboard.',
+// 2026-12-27 사장님 "복잡해 보여 심플하게 만들어봐" → 시안 A·B "너무 심플한데.." → 시안 C "IB C로 진행해"
+const TEXT = ['<h1>They trade.<br>You earn.</h1>', '<p class="hero-sub">Refer traders to one account for FX, stocks and crypto. You earn on every lot they trade.</p>',
+  '<a class="link" href="#apply" id="apOpen">Become a partner</a>', '<a class="link" href="agent.html">IB Portal</a>',
   'Already a partner? Sign in to the <a href="agent.html">IB Portal</a>.',
   'Become a partner', 'Tell us who you are — our partnership team will reply by email.', 'Full name', 'Email', 'Notes (optional)',
   'placeholder="Your audience, clients or expected volume"', 'Submit application', 'Application received', 'Thanks — our partnership team will contact you<br>at your email within one business day.'];
 ok('글 내용 그대로 (제목 · 소개 · 수수료 안내 · 양식 · 완료 문구)', TEXT.every(has), TEXT.filter((x) => !has(x)).join(' | ').slice(0, 200));
-ok('제목은 h1 하나 · 머리말 태그(title · description · canonical) 유지', /<h1>Earn \$5 per lot on every referred trade<\/h1>/.test(html) && has('<title>Introducing Broker · Alpexa-FX</title>') && has('href="https://alpexa-sports.com/ib.html"') && /<meta name="description" content="Partner with Alpexa-FX/.test(html));
+ok('제목은 h1 하나 · 머리말 태그(title · description · canonical) 유지', (html.match(/<h1/g) || []).length === 1 && has('<title>Introducing Broker · Alpexa-FX</title>') && has('href="https://alpexa-sports.com/ib.html"') && /<meta name="description" content="Partner with Alpexa-FX/.test(html));
 // 2026-12-05 화면 정리: 실제 설정값 $5 · 지급은 요청 후 승인(최소 $50) — 예전 '$8 · Weekly'는 실제와 달랐다.
-ok('제원 줄 3칸은 실제 운영 사실만: $5 per lot · On request(from $50) · Real time', ['<b>$5<i>per lot</i></b><span>Commission</span>', '<b>On request</b><span>Payouts, from $50</span>', '<b>Real time</b><span>Commission on your dashboard</span>'].every(has));
+const minPay = (fs.readFileSync(path.join(REPO, 'supabase/sql/agent_payout_guard.sql'), 'utf8').match(/NEW\.amount < (\d+) then/) || [])[1];
+ok('맨 아래 한 줄은 실제 운영 사실만: $5 per lot · 최소 출금 = 서버 기준($50) · Real time · 같은 말이 첫 화면에 두 번 없다', ['<div><b>$5</b><span>per lot</span></div>', '<div><b>$' + minPay + '</b><span>minimum payout, on request</span></div>', '<div><b>Real time</b><span>commission on your dashboard</span></div>'].every(has) && minPay === '50' && !/class="specs?"/.test(html) && !/Partner Program<|Earn \$5 per lot on/.test(html));
 const ppl = fs.existsSync(path.join(REPO, 'assets/ib-people.js')) ? fs.readFileSync(path.join(REPO, 'assets/ib-people.js'), 'utf8') : '', lite = fs.readFileSync(path.join(REPO, 'vendor/three-lite.js'), 'utf8');
 ok('첫 화면 그림 = 3D 사람들 (설명 글 · 포스터 파일 있음) · 예전 궤도 선 그림 없음', /id="ibStage" role="img" aria-label="You are in the middle, with the traders you referred around you\. [^"]+"><img src="assets\/ib-people\.webp"/.test(html) && fs.existsSync(path.join(REPO, 'assets/ib-people.webp')) && !/Orbital line|<ellipse /.test(html));
 ok('3D 파일은 우리 저장소에서 · 페이지가 다 뜬 뒤에만 받는다 (외부 주소 0)', /js\('vendor\/three-lite\.js\?v=\d+'/.test(html) && /js\('assets\/ib-people\.js\?v=\d+'/.test(html) && !/<script[^>]+(three-lite|ib-people)/.test(html) && ppl.length > 2000 && !/https?:/.test(ppl) && /LatheGeometry:\(\)=>/.test(lite));
-ok('그림에 지어낸 숫자 없음: 글자는 "+$5" · "You" · 누르기 안내뿐 · 합계/난수 없음', /<b id="ibPlus" aria-hidden="true">\+\$5<\/b><span id="ibYou" aria-hidden="true">You<\/span><i id="ibHint" aria-hidden="true">Tap anyone\. They trade, you earn\.<\/i><\/div>/.test(html) && !!ppl && !/Math\.random|textContent|innerHTML/.test(ppl));
+ok('그림에 지어낸 숫자 없음: 글자는 "+$5" · 누르기 안내뿐 · 합계/난수 없음', /<b id="ibPlus" aria-hidden="true">\+\$5<\/b><i id="ibHint" aria-hidden="true">Tap anyone\.<\/i><\/div>/.test(html) && !!ppl && !/Math\.random|textContent|innerHTML/.test(ppl));
 const TV = (f) => (fs.readFileSync(path.join(REPO, f), 'utf8').match(/three-lite\.js\?v=(\d+)/) || [])[1];
 ok('두 페이지(IB · 알파펀드)가 같은 번호의 3D 파일을 쓴다 (캐시에 옛 파일이 섞이지 않게)', !!TV('ib.html') && TV('ib.html') === TV('fund.html'), JSON.stringify([TV('ib.html'), TV('fund.html')]));
 // 2026-12-10 사장님 "IB 페이지에 알피를 넣지마": 이 페이지에 알피 그림을 두지 않는다 (챗봇 버튼은 공용 위젯이라 별개 — assets/alpi-chat.js).
@@ -95,10 +97,10 @@ else (async () => {
     const A = { mode: 'ok', posts: [] }, a = await open(1440, 900, false, A);
     const lay = await a.page.evaluate(() => { const r = (e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top + scrollY), w: Math.round(b.width) }; };
       const hp = document.getElementById('apHp').getBoundingClientRect(), h1 = document.querySelector('h1');
-      return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, specs: [...document.querySelectorAll('.specs .spec')].map(r), h1px: parseFloat(getComputedStyle(h1).fontSize), h1w: +getComputedStyle(h1).fontWeight,
+      return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, specs: [...document.querySelectorAll('.facts > div')].map(r), h1px: parseFloat(getComputedStyle(h1).fontSize), h1w: +getComputedStyle(h1).fontWeight,
         hpHidden: hp.right < 0 || hp.width <= 1, cols: [...document.querySelectorAll('.apply > div')].map(r), inputBorder: getComputedStyle(document.getElementById('apName')).borderTopWidth + '/' + getComputedStyle(document.getElementById('apName')).borderBottomWidth }; });
     ok('PC: 가로 스크롤 0 · 페이지 에러 0 · 제목이 크고 가늘다 (≥ 80px · 300)', lay.overflow <= 0 && a.errs.length === 0 && lay.h1px >= 80 && lay.h1w === 300, JSON.stringify({ o: lay.overflow, e: a.errs, px: lay.h1px, w: lay.h1w }));
-    ok('PC: 제원 3칸이 한 줄 · 양식은 설명과 나란히 2칸', lay.specs.length === 3 && lay.specs.every((s) => s.t === lay.specs[0].t) && lay.cols.length === 2 && lay.cols[0].t === lay.cols[1].t && lay.cols[1].l > lay.cols[0].r, JSON.stringify({ specs: lay.specs, cols: lay.cols }));
+    ok('PC: 핵심 정보 3개가 한 줄 · 양식은 설명과 나란히 2칸', lay.specs.length === 3 && lay.specs.every((s) => s.t === lay.specs[0].t) && lay.cols.length === 2 && lay.cols[0].t === lay.cols[1].t && lay.cols[1].l > lay.cols[0].r, JSON.stringify({ specs: lay.specs, cols: lay.cols }));
     ok('PC: 입력칸은 밑줄만 (위 테두리 0 · 아래 1px) · 봇 덫은 화면 밖', lay.inputBorder === '0px/1px' && lay.hpHidden, JSON.stringify({ b: lay.inputBorder, hp: lay.hpHidden }));
     await a.page.click('#apOpen'); await till(a.page, () => document.activeElement.id === 'apName' && Math.abs(document.getElementById('apply').getBoundingClientRect().top) <= 40);
     const jump = await a.page.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, top: Math.round(document.getElementById('apply').getBoundingClientRect().top) }));
@@ -123,8 +125,8 @@ else (async () => {
     await c.page.close();
 
     const m = await open(390, 844, true, { mode: 'ok', posts: [] });
-    const ml = await m.page.evaluate(() => { const t = (s) => [...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().top + scrollY)); return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, specs: t('.specs .spec'), cols: t('.apply > div') }; });
-    ok('모바일: 가로 스크롤 0 · 제원과 양식이 세로로 쌓인다 · 페이지 에러 0', ml.overflow <= 0 && ml.specs[1] > ml.specs[0] && ml.cols[1] > ml.cols[0] && m.errs.length === 0, JSON.stringify(ml));
+    const ml = await m.page.evaluate(() => { const t = (s) => [...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().top + scrollY)); return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, specs: t('.facts > div'), cols: t('.apply > div') }; });
+    ok('모바일: 가로 스크롤 0 · 핵심 정보와 양식이 세로로 쌓인다 · 페이지 에러 0', ml.overflow <= 0 && ml.specs[1] > ml.specs[0] && ml.cols[1] > ml.cols[0] && m.errs.length === 0, JSON.stringify(ml));
     await m.page.close();
 
     // ── ④ 알피 + 포털 미리보기 영상 ──
@@ -154,13 +156,15 @@ else (async () => {
     // ── ⑤ 첫 화면 3D 그림 ──
     const live = (page) => page.waitForFunction(() => window.IbPeople && document.getElementById('ibStage').classList.contains('live'), null, { timeout: 15000 }).catch(() => {});
     const G = (page) => page.evaluate(() => { const st = document.getElementById('ibStage'); if (!st) return null; const f = st.getBoundingClientRect(), img = st.querySelector('img'), T = (s) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(s)); return r.getBoundingClientRect(); };
-      const txt = ['.page-hero h1', '.page-hero .hero-sub', '.page-hero .hero-cta'].map(T), specs = document.querySelector('.page-hero .specs').getBoundingClientRect(), you = document.getElementById('ibYou').getBoundingClientRect(), hit = [...document.querySelectorAll('.page-hero .hero-cta a, .nav a')].filter((a) => a.offsetWidth && getComputedStyle(a).visibility === 'visible').filter((a) => { const b = a.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return e && (e === st || st.contains(e)); }).length;
+      const txt = ['.page-hero h1', '.page-hero .hero-sub', '.page-hero .hero-cta'].map(T), specs = document.querySelector('.page-hero .facts').getBoundingClientRect(), hit = [...document.querySelectorAll('.page-hero .hero-cta a, .nav a')].filter((a) => a.offsetWidth && getComputedStyle(a).visibility === 'visible').filter((a) => { const b = a.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return e && (e === st || st.contains(e)); }).length;
       // over = 글자가 그림 상자 안으로 들어온 폭. 맨 왼쪽 사람은 상자 끝에서 11% 넘게 안쪽에 있다 → 9% 까지는 닿지 않는다 (여기 글꼴은 실제 Inter 보다 넓다)
       return { live: st.classList.contains('live'), poster: img.offsetWidth > 0 && img.naturalWidth > 0, frames: window.IbPeople ? IbPeople.frames : -1, people: window.IbPeople ? IbPeople.people : -1, w: Math.round(f.width), h: Math.round(f.height), over: Math.max(...txt.map((r) => Math.min(r.right - f.left, r.bottom - f.top, f.bottom - r.top))), specs: Math.round(specs.top - f.bottom),
-        you: getComputedStyle(document.getElementById('ibYou')).opacity + '/' + (you.left > f.left && you.right < f.right && you.bottom < f.bottom), hit, x: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+        hit, x: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    for (const [vw, vh] of [[1440, 900], [1280, 640], [1100, 800]]) { const t = await open(vw, vh, false); await t.page.waitForTimeout(600); const c = await t.page.evaluate(() => { const b = [...document.querySelectorAll('body *')].find((e) => getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().bottom > innerHeight - 60 && e.getBoundingClientRect().width < 120 && e.offsetWidth > 30), s = [...document.querySelectorAll('.facts span')].pop(), q = document.createRange(); q.selectNodeContents(s); return b ? [Math.round(q.getBoundingClientRect().right), Math.round(b.getBoundingClientRect().left)] : null; });
+      ok(`PC ${vw}×${vh}: 핵심 정보 줄이 도움말 버튼에 가리지 않는다`, !!c && c[0] <= c[1], JSON.stringify(c)); await t.page.close(); }
     for (const [n, vw, vh, mob] of [['PC 1440', 1440, 900, false], ['PC 1920', 1920, 1080, false], ['노트북 1100', 1100, 800, false], ['태블릿 900', 900, 1100, false], ['휴대폰 390', 390, 844, true], ['휴대폰 320', 320, 640, true]]) {
       const t = await open(vw, vh, mob); await t.page.evaluate(() => { const s = document.getElementById('ibStage'); if (s && innerWidth <= 820) s.scrollIntoView({ block: 'center' }); }); await live(t.page); const g0 = await G(t.page); await t.page.waitForFunction((n) => window.IbPeople && IbPeople.frames > n, g0 ? g0.frames : 0, { timeout: 10000 }).catch(() => {}); const g1 = await G(t.page);
-      ok(`3D(${n}): 켜지고 스스로 움직인다 · 손님 8 · 글과 겹치지 않는다 · 제원 줄 위에서 끝난다 · 링크를 막지 않는다 · 가로 스크롤 0 · 에러 0`, !!g1 && g1.live && !g1.poster && g1.frames > g0.frames && g1.people === 8 && g1.over <= g1.w * 0.09 && g1.specs >= -1 && g1.you === '1/true' && g1.hit === 0 && g1.x <= 0 && g1.h >= 300 && t.errs.length === 0, JSON.stringify([g1, t.errs]));
+      ok(`3D(${n}): 켜지고 스스로 움직인다 · 손님 8 · 글과 겹치지 않는다 · 아래 정보 줄 위에서 끝난다 · 링크를 막지 않는다 · 가로 스크롤 0 · 에러 0`, !!g1 && g1.live && !g1.poster && g1.frames > g0.frames && g1.people === 8 && g1.over <= g1.w * 0.09 && g1.specs >= -1 && g1.hit === 0 && g1.x <= 0 && g1.h >= 300 && t.errs.length === 0, JSON.stringify([g1, t.errs]));
       await t.page.close();
     }
     const I = (page) => page.evaluate(() => { const h = document.getElementById('ibHint'); return { trades: IbPeople.trades, turn: IbPeople.turn, hint: h ? h.style.opacity : null }; });

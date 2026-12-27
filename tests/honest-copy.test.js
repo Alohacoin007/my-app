@@ -39,7 +39,7 @@ const sup = fs.readFileSync(path.join(ROOT, 'support.html'), 'utf8'), ib = fs.re
 const wsql = fs.readFileSync(path.join(ROOT, 'supabase/sql/crypto_withdraw_2fa_allowlist.sql'), 'utf8'), usd = (k) => '$' + Number((wsql.match(new RegExp(k + '\\s+constant numeric := (\\d+)')) || [])[1]).toLocaleString('en-US');
 ok('도움말의 출금 확인 규칙 = 서버 규칙 (금액 두 개 · 24시간) · "새 주소면 코드" 라는 옛 글이 없다', sup.includes('Crypto withdrawals of <b>' + usd('c_2fa_threshold') + ' or more</b> need a second check: a one-time code (OTP) from your email or authenticator app.') && sup.includes('At <b>' + usd('c_wl_threshold') + ' or more</b>, the wallet address must also have been on your approved list for at least 24 hours.') && /active_at\s+timestamptz not null default \(now\(\) \+ interval '24 hours'\)/.test(wsql) && !/to a new address require/.test(sup));
 ok('support: 출금 1–3영업일 (앱과 같은 숫자)', /1&ndash;3 business days|1–3 business days/.test(sup));
-ok('support·ib: IB $5 per lot (실제 설정값)', /\$5 per lot/.test(sup) && /\$5<i>per lot/.test(ib));
+ok('support·ib: IB $5 per lot (실제 설정값)', /\$5 per lot/.test(sup) && /<b>\$5<\/b><span>per lot<\/span>/.test(ib));
 ok('fx-app: 출금 안내도 1–3영업일 (같은 숫자 유지)', /1–3 business days|1&ndash;3 business days/.test(fs.readFileSync(path.join(ROOT, 'fx-app.html'), 'utf8')));
 ok('"입금액까지만" 약속의 근거가 저장소에 있다 (서버 정산 트리거가 마이너스를 0 으로)', /'nbp-' \|\| NEW\.id/.test(fs.readFileSync(path.join(ROOT, 'supabase/sql/fx_negative_balance.sql'), 'utf8')));
 ok('support · 홈이 같은 말을 한다', /never more than that/.test(sup) && /You can never lose more than you deposit\./.test(fs.readFileSync(path.join(ROOT, 'fx.html'), 'utf8')));

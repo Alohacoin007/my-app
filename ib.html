@@ -13,17 +13,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css?v=4">
 <style>
-  /* IB 고유 모양만 (v3 디자인 · 2026-11-27). 글·신청 양식 동작은 그대로 — 모양만 바꿨다.
+  /* IB 고유 모양만 (v3 디자인 · 2026-11-27). 신청 양식 동작은 그대로.
+     첫 화면 = 2026-12-27 사장님 "복잡해 보여 심플하게" → 시안 C (중복되던 글과 큰 제원 칸 3개를 줄이고 얇은 한 줄로).
      공용(메뉴·푸터·링크·제원 줄)은 assets/site.css. 계약: tests/ib-page.test.js · tests/site-shell.test.js */
   .page-hero{padding-bottom:0;overflow:hidden}
   /* 오른쪽 3D 그림 (2026-12-26 사장님 "B 사람들로 진행해"): 나 + 내가 소개한 손님. assets/ib-people.js 가 화면이 다 뜬 뒤에 붙는다. 그 전 · 3D 가 안 되는 기기 = 포스터 그림 */
-  .ibp{position:absolute;right:0;top:0;width:50%;height:calc(100% - 150px);pointer-events:none}
+  .ibp{position:absolute;right:0;top:0;width:50%;height:calc(100% - 110px);pointer-events:none}
   .ibp img,.ibp canvas{position:absolute;inset:0;width:100%;height:100%}.ibp img{object-fit:contain}.ibp.live img{display:none}.ibp canvas{display:none}.ibp.live canvas{display:block}
-  .ibp b,.ibp span{position:absolute;left:0;top:0;opacity:0;white-space:nowrap}.ibp b{font-size:30px;font-weight:500;letter-spacing:-.02em;color:var(--accent)}.ibp span{font-size:16px;font-weight:500;color:#fff}
+  .ibp b{position:absolute;left:0;top:0;opacity:0;white-space:nowrap}.ibp b{font-size:30px;font-weight:500;letter-spacing:-.02em;color:var(--accent)}
   .ibp.play canvas{pointer-events:auto;touch-action:pan-y;cursor:grab}.ibp canvas:active{cursor:grabbing!important}.ibp i{position:absolute;left:0;right:0;bottom:18px;text-align:center;font-style:normal;font-size:16px;color:var(--soft);opacity:0;transition:opacity .4s}
-  .page-hero h1,.page-hero .eyebrow,.page-hero .hero-sub,.page-hero .hero-cta,.page-hero .specs{position:relative;z-index:1}
-  .specs{grid-template-columns:repeat(3,1fr);margin:76px 0 0}
-  @media (min-width:821px){.page-hero h1{font-size:clamp(44px,5.8vw,104px);max-width:8.8em}.page-hero .hero-sub{max-width:min(34em,43vw)}}   /* 글은 왼쪽 절반 안 — 오른쪽 그림과 겹치지 않게 */
+  .page-hero h1,.page-hero .hero-sub,.page-hero .hero-cta,.facts{position:relative;z-index:1}
+  .facts{display:flex;justify-content:space-between;gap:16px 40px;width:100%;margin-top:40px;padding:26px 0 34px;border-top:1px solid var(--line)}
+  .facts div{display:flex;align-items:baseline;gap:12px}.facts b{font-size:28px;font-weight:300;letter-spacing:-.02em;white-space:nowrap}.facts span{font-size:16px;color:var(--soft)}
+  @media (min-width:1081px){.facts{display:grid;grid-template-columns:.7fr 1.15fr 1.15fr;gap:0}.facts span{white-space:nowrap}}   /* 셋째 칸을 조금 왼쪽에서 시작해 오른쪽 아래 도움말 버튼에 글이 가리지 않게 */
+  @media (min-width:821px) and (max-width:1200px){.facts b{font-size:24px}.facts span{font-size:14px}}
+  @media (min-width:821px){.page-hero{display:flex;flex-direction:column;align-items:flex-start;min-height:min(100vh,860px);padding-top:110px}.page-hero h1{font-size:clamp(56px,7.6vw,132px);line-height:.98;margin-top:auto}
+    .page-hero .hero-sub{max-width:min(27em,43vw)}.page-hero .hero-cta{margin-bottom:auto}}   /* 글은 왼쪽 절반 안 — 오른쪽 그림과 겹치지 않게 */
   /* 신청 양식 — 입력칸은 밑줄만 */
   .apply{display:grid;grid-template-columns:1fr 1.1fr;gap:80px;margin:0 var(--gut);padding-top:40px;border-top:1px solid var(--ink)}
   .apply h2{font-size:clamp(34px,4vw,60px)}
@@ -43,7 +48,7 @@
   .apok p{margin-top:12px;font-size:18px;color:var(--mute-d)}
   @media (max-width:820px){
     .ibp{position:relative;width:auto;height:340px;margin:26px calc(var(--gut)*-1) 0}.ibp b{font-size:24px}.ibp i{bottom:4px;font-size:15px}
-    .specs{grid-template-columns:1fr;margin-top:20px}.spec,.spec + .spec{padding:18px 0 20px;border-right:0;border-bottom:1px solid var(--line)}.spec:last-child{border-bottom:0}
+    .page-hero h1{font-size:clamp(46px,14.5vw,60px);line-height:1}.page-hero .hero-sub{text-wrap:balance}.page-hero .hero-cta{gap:18px 26px;flex-wrap:wrap}.page-hero .hero-cta a{white-space:nowrap}.facts{display:block;margin-top:14px;padding:0 0 14px}.facts div{justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line)}.facts div:last-child{border-bottom:0}.facts b{font-size:24px}.facts span{font-size:15px;text-align:right}
     .apply{grid-template-columns:1fr;gap:44px}
   }
   /* ── 포털 미리보기 영상 (2026-12-10 사장님: 영상 샘플 확인 → "진행해" · "IB 페이지에 알피를 넣지마... 영상만 넣어") ──
@@ -114,19 +119,17 @@
   </div>
 
   <section class="page-hero">
-    <span class="eyebrow">Partner Program</span>
-    <h1>Earn $5 per lot on every referred trade</h1>
-    <p class="hero-sub">Join the Alpexa-FX introducing&#8209;broker program. Refer traders to one multi&#8209;asset
-      account — FX, stocks and crypto — and watch commission accrue in real time on your dashboard.</p>
+    <h1>They trade.<br>You earn.</h1>
+    <p class="hero-sub">Refer traders to one account for FX, stocks and crypto. You earn on every lot they trade.</p>
     <div class="hero-cta">
       <a class="link" href="#apply" id="apOpen">Become a partner</a>
       <a class="link" href="agent.html">IB Portal</a>
     </div>
-    <div class="ibp" id="ibStage" role="img" aria-label="You are in the middle, with the traders you referred around you. Each time one of them trades, a coin comes to you."><img src="assets/ib-people.webp" alt="" width="1020" height="1000" decoding="async"><b id="ibPlus" aria-hidden="true">+$5</b><span id="ibYou" aria-hidden="true">You</span><i id="ibHint" aria-hidden="true">Tap anyone. They trade, you earn.</i></div>
-    <div class="specs">
-      <div class="spec"><b>$5<i>per lot</i></b><span>Commission</span></div>
-      <div class="spec"><b>On request</b><span>Payouts, from $50</span></div>
-      <div class="spec"><b>Real time</b><span>Commission on your dashboard</span></div>
+    <div class="ibp" id="ibStage" role="img" aria-label="You are in the middle, with the traders you referred around you. Each time one of them trades, a coin comes to you."><img src="assets/ib-people.webp" alt="" width="1020" height="1000" decoding="async"><b id="ibPlus" aria-hidden="true">+$5</b><i id="ibHint" aria-hidden="true">Tap anyone.</i></div>
+    <div class="facts">
+      <div><b>$5</b><span>per lot</span></div>
+      <div><b>$50</b><span>minimum payout, on request</span></div>
+      <div><b>Real time</b><span>commission on your dashboard</span></div>
     </div>
   </section>
 
@@ -306,7 +309,7 @@
 /* 첫 화면 3D 그림: 페이지가 다 뜬 뒤 · 화면 가까이 왔을 때만 받는다. 데이터 절약 모드나 3D 가 안 되는 기기는 받지 않는다 (포스터 그대로). */
 (function(){ function js(src,next){ var e=document.createElement('script'); e.src=src; if(next) e.onload=next; document.body.appendChild(e); }
   function start(){ var st=document.getElementById('ibStage'), c=navigator.connection; if(!st||(c&&c.saveData)||!window.WebGLRenderingContext) return;
-    var go=function(){ js('vendor/three-lite.js?v=2',function(){ js('assets/ib-people.js?v=2'); }); };
+    var go=function(){ js('vendor/three-lite.js?v=2',function(){ js('assets/ib-people.js?v=3'); }); };
     if(!('IntersectionObserver' in window)) return go();
     var io=new IntersectionObserver(function(r){ if(r[r.length-1].isIntersecting){ io.disconnect(); go(); } },{rootMargin:'300px'}); io.observe(st); }
   if(document.readyState==='complete') setTimeout(start,0); else window.addEventListener('load',function(){ setTimeout(start,0); });
