@@ -24,21 +24,15 @@
   .sig-hero .hero-cta{margin-top:40px}
   .sig-hero .launch{margin-top:26px;font-size:15px;color:var(--mute)}
   .sig-hero .specs{grid-column:1/-1;margin:72px 0 0}
-  .bot{display:flex;flex-direction:column;align-items:center;padding-bottom:10px}
+  .bot{min-width:0;display:flex;flex-direction:column;align-items:center;padding-bottom:10px}
   .say{position:relative;margin-bottom:16px;background:var(--paper);color:var(--ink);border-radius:999px;padding:11px 24px;font-size:clamp(17px,1.5vw,21px);font-weight:500;letter-spacing:-.01em;white-space:nowrap}
   .say::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--paper)}
   .say i{font-style:normal;font-weight:600}
-  .alpi{width:min(300px,64vw);height:auto}
-  .on-screen .alpi{animation:float 4s ease-in-out infinite}
-  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-  .alpi .eye{transform-box:fill-box;transform-origin:center}
-  .on-screen .alpi .eye{animation:blink 5s infinite}
-  @keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-  .alpi .glow{transition:fill .45s ease}
+  .alpi{position:relative;width:min(424px,100%);aspect-ratio:302/342;margin:-12px 0 -10px;cursor:pointer;-webkit-tap-highlight-color:transparent}.alpi canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
   .outfit{transform-box:view-box;transform-origin:120px 150px}
   .outfit.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
   @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
-  .cap{margin-top:12px;font-size:13px;color:var(--mute)}
+  .cap{margin-top:12px;text-align:center;font-size:13px;color:var(--mute)}
 
   /* ② 세 가지 색 — 가는 선 3칸 */
   .colors{display:grid;grid-template-columns:repeat(3,1fr);margin:0 var(--gut);border-top:1px solid var(--ink)}
@@ -102,9 +96,9 @@
   .fine{margin-top:18px;font-size:15px;color:var(--mute-d)}
 
 
-  @media (prefers-reduced-motion:reduce){.on-screen .alpi,.on-screen .alpi .eye,.outfit.pop{animation:none}}
+  @media (prefers-reduced-motion:reduce){.outfit.pop{animation:none}}
   @media (max-width:820px){
-    .sig-hero{grid-template-columns:1fr}.bot{order:-1;align-items:flex-start}.alpi{width:min(200px,52vw)}.sig-hero .specs{margin-top:44px}
+    .sig-hero{grid-template-columns:1fr}.bot{order:-1}.alpi{width:min(318px,100%)}.sig-hero .specs{margin-top:44px}
     .colors,.steps{grid-template-columns:1fr}
     .color,.color + .color{padding:24px 0 28px;border-right:0;border-bottom:1px solid var(--line-l)}
     .step,.step + .step{padding:26px 0 30px;border-right:0;border-bottom:1px solid var(--line)}
@@ -291,7 +285,7 @@
     </div>
     <div class="bot" aria-hidden="true">
       <div class="say" id="say"><i>Buy</i> &mdash; going up</div>
-      <svg class="alpi" viewBox="0 0 250 280"><use href="#alpiBody"/><g class="outfit" id="heroOutfit"><use href="#outfit-stocks"/></g><circle class="glow" id="lamp" cx="120" cy="18" r="13" fill="#16a34a"/><circle class="glow" id="chest" cx="120" cy="222" r="18" fill="#16a34a"/></svg>
+      <div class="alpi" id="heroAlpi"></div>
       <div class="cap"><span id="heroRoom">Stocks outfit</span> &middot; demo animation &mdash; not a real signal</div>
     </div>
     <div class="specs">
@@ -478,6 +472,7 @@
     <div class="wordmark" aria-hidden="true"><span>ALPEXA</span></div>
     <div class="resp-bar">Trading forex and CFDs on margin carries a high level of risk and may not be suitable for all investors. Leverage can work against you — only trade with capital you can afford to lose.</div>
   </footer>
+  <script src="assets/alpi-dots.js?v=1"></script>
   <script>
   {
     // 방 3개 — 종목 목록은 고정 · 신호·성적은 signals 테이블에서 읽는다 (공개 키 · GET 만 · 글자로만 넣는다).
@@ -674,17 +669,16 @@
     // 이메일 방 고르기 (가입은 닫혀 있음 — 눌러 보기만)
     document.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true')));
 
-    // 첫 화면 로봇 데모: 초록(오름)·빨강(내림)·회색 — 사이트 색. 한 바퀴마다 옷 갈아입기. 실제 신호 아님. 화면에 보일 때만 움직인다.
-    const S = [['#16a34a', 'Buy', 'going up'], ['#e5484d', 'Sell', 'going down'], ['#8b8b8f', 'Wait', 'not sure yet']];
+    // 첫 화면 로봇 데모: 점으로 그린 알피(assets/alpi-dots.js) — 초록 ↑ · 빨강 ↓ · 회색 ─ 와 표정. 한 바퀴마다 옷 갈아입기. 실제 신호 아님. 화면에 보일 때만 움직인다.
+    const S = [['buy', 'Buy', 'going up'], ['sell', 'Sell', 'going down'], ['wait', 'Wait', 'not sure yet']];
     const ORDER = ['stocks', 'crypto', 'forex'], LABEL = { stocks: 'Stocks outfit', crypto: 'Crypto outfit', forex: 'Forex outfit' };
-    const hero = $('top'); let k = 0, o = 0, seen = true;
-    if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { seen = es[0].isIntersecting; hero.classList.toggle('on-screen', seen); }); io.observe(hero); }
-    else hero.classList.add('on-screen');
+    const hero = $('top'), A = (window.AlpiDots && AlpiDots($('heroAlpi'))) || { mood() {}, wear() {} }; let k = 0, o = 0, seen = true;
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { seen = es[0].isIntersecting; }); io.observe(hero); }
     if (!still) setInterval(() => {
       if (!seen || document.hidden) return;
-      k = (k + 1) % S.length; $('lamp').setAttribute('fill', S[k][0]); $('chest').setAttribute('fill', S[k][0]);
+      k = (k + 1) % S.length; A.mood(S[k][0]);
       const say = $('say'), b = document.createElement('i'); b.textContent = S[k][1]; say.replaceChildren(b, ' — ' + S[k][2]);
-      if (k === 0) { o = (o + 1) % ORDER.length; wear('heroOutfit', ORDER[o]); $('heroRoom').textContent = LABEL[ORDER[o]]; }
+      if (k === 0) { o = (o + 1) % ORDER.length; A.wear(ORDER[o]); $('heroRoom').textContent = LABEL[ORDER[o]]; }
     }, 2400);
   }
   </script>
