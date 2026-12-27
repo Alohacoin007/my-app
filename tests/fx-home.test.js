@@ -71,7 +71,7 @@ const alpiTxt = alpiSec.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, 
 ok('Alpi 홍보: 첫 화면 New 링크 → signals.html', /<a class="alpi-new" href="signals\.html">[\s\S]{0,80}?Meet Alpi/.test(heroSec));
 ok('Alpi 홍보: Meet Alpi 구역이 시장 3면 바로 다음 · signals.html 링크', !!alpiSec && html.indexOf('id="alpi"') > html.indexOf('id="crypto"') && html.indexOf('id="alpi"') < html.indexOf('class="quote"') && /href="signals\.html"/.test(alpiSec));
 ok('Alpi 홍보: 주식·코인·포렉스 3방 · 신호가 실제로 운영 중이라고 정직하게 (2026-11-30 3단계 — "Starting soon / no live calls" 금지) · 자문 아님 · 숫자 0', ['Stocks', 'Crypto', 'Forex'].every((w) => alpiTxt.includes(w)) && /Calls are live/.test(alpiTxt) && !/Starting soon|no live calls/i.test(alpiTxt) && /Not financial advice/.test(alpiTxt) && !/\d/.test(alpiTxt), alpiTxt.match(/.{0,30}(\d|Starting soon|no live calls).{0,30}/i)?.[0]);
-ok('Alpi 홍보: 사이트 컨셉 색 (라임 눈 · 주황/앱 파랑 없음 — 2026-11-30 "현재 웹사이트 컨셉을 따라가")', !/#FF9F0A|#0A6CFF/i.test(alpiSec) && /class="eye"[^>]*fill="#CDF138"/.test(alpiSec));
+ok('Alpi 홍보: 사이트 컨셉 색 (라임 눈 · 주황/앱 파랑 없음 — 2026-11-30 "현재 웹사이트 컨셉을 따라가")', !/#FF9F0A|#0A6CFF/i.test(alpiSec) && /<div class="dots" id="homeAlpi"><\/div>/.test(alpiSec) && /AlpiDots\(g, \{ mood: 'hi', calm: 1 \}\)/.test(html));
 const COPY = [
   'Majors, minors and exotics — deep ECN liquidity aggregated from 80 tier&#8209;1 banks, spreads from 0.0 pips.',
   'US blue chips and high&#8209;momentum names, priced live — trade the moves that make the headlines.',
@@ -95,10 +95,10 @@ ok('인용 구역: CEO 의 한 문장 (blockquote) · 이름과 직함 · 인사
    /<b>Christian Rossi<\/b>/.test(qsec) && /Chief Executive Officer, Alpexa-FX/.test(qsec) && /<a class="link" href="about\.html#ceo">Read the full letter<\/a>/.test(qsec), qsec.slice(0, 200));
 ok('인용문은 About 의 CEO 인사말에 실제로 있는 문장이다 (지어낸 말 아님) · #ceo 앵커 존재', about.includes(QUOTE) && /<article class="letter-card" id="ceo">/.test(about));
 ok('터미널 전체 캡처 구역은 없다 (구역 · 이미지 · 파일 모두 제거)', !/class="platform"/.test(html) && !/home-platform/.test(html) && !fs.existsSync(path.join(REPO, 'assets/img/home-platform.jpg')) && !fs.existsSync(path.join(REPO, 'assets/img/home-platform-1200.jpg')));
-// 외부 스크립트는 **챗봇 위젯 하나만** 허용 (2026-12-10 사장님 '쳇봇 삽입해'): defer · 20KB 미만 · 라이브러리/로그인 코드 없음. 그 밖의 <script src> 는 여전히 금지.
+// 외부 스크립트는 **챗봇 위젯 하나만** 허용 (2026-12-10 사장님 '쳇봇 삽입해'): defer · 20KB 미만 · 라이브러리/로그인 코드 없음. 2026-12-27 점 알피(assets/alpi-dots.js · 우리 파일 · 20KB 미만 · 서버 호출 0)를 더해 둘까지. 그 밖의 <script src> 는 여전히 금지.
 const extScripts = html.match(/<script[^>]+src=[^>]*>/gi) || [], chatJs = fs.readFileSync(path.join(REPO, 'assets', 'alpi-chat.js'), 'utf8');
-ok('무거운 라이브러리 없음 (supabase-js · 차트 라이브러리 미탑재 — 시세는 가벼운 fetch 로만 읽는다 · 로그인 코드 없음 · 외부 스크립트는 가벼운 챗봇 위젯 하나뿐)', !/vendor\/supabase|supabase-js|createClient|lightweight-charts/i.test(html) &&
-  extScripts.length === 1 && /^<script defer src="assets\/alpi-chat\.js\?v=\d+">$/.test(extScripts[0]) && Buffer.byteLength(chatJs) < 20000 && !/supabase-js|createClient|lightweight-charts|localStorage|document\.cookie|<script/i.test(chatJs), [extScripts, Buffer.byteLength(chatJs)]);
+ok('무거운 라이브러리 없음 (supabase-js · 차트 라이브러리 미탑재 — 시세는 가벼운 fetch 로만 읽는다 · 로그인 코드 없음 · 스크립트 파일은 가벼운 점 알피와 챗봇 위젯 둘뿐)', !/vendor\/supabase|supabase-js|createClient|lightweight-charts/i.test(html) &&
+  extScripts.length === 2 && /^<script src="assets\/alpi-dots\.js\?v=\d+">$/.test(extScripts[0]) && fs.statSync(path.join(REPO, 'assets', 'alpi-dots.js')).size < 20000 && /^<script defer src="assets\/alpi-chat\.js\?v=\d+">$/.test(extScripts[1]) && Buffer.byteLength(chatJs) < 20000 && !/supabase-js|createClient|lightweight-charts|localStorage|document\.cookie|<script/i.test(chatJs), [extScripts, Buffer.byteLength(chatJs)]);
 
 // ── ③ 실브라우저 ──
 function findChromium() {

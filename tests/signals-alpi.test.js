@@ -23,13 +23,10 @@ const iJoin = html.indexOf('id="join"'), iRise = html.indexOf('<section class="r
 ok('자리: join → 레이더 → 푸터 · 구역 1개 · 큰 경고 구역(.risk)은 없다', (html.match(/<section class="rise"/g) || []).length === 1 && iJoin > 0 && iJoin < iRise && iRise < iFoot && !/<section class="risk"|risk-alpi|\.risk\{/.test(html), JSON.stringify({ iJoin, iRise, iFoot }));
 ok('경고 띠: 구역 맨 아래 한 줄 — 틀릴 수 있다 · 잃을 수 있다 · 자문 아님(금융·베팅)', /<div class="rw"><h2 class="rw-h">Alpi can be wrong\. You can lose money\.<\/h2><p class="rw-p">[^<]*not financial advice or betting advice[^<]*<\/p><\/div>\s*<\/section>/.test(rise), (rise.match(/<div class="rw">[\s\S]*/) || [''])[0].slice(0, 300));
 ok('알피 1개 · 장식(aria-hidden) · 클릭 통과 · 푸터에는 없음', (html.match(/class="rise-bot"/g) || []).length === 1 && /<div class="rise-bot" aria-hidden="true">/.test(rise) && /\.rise-bot\{[^}]*pointer-events:none/.test(html) && !/foot-alpi/.test(html));
-const botCss = (html.match(/\.rise-bot\{[\s\S]*?@keyframes riseBlink[^\n]*/) || [''])[0];
-ok('흰 선만: 알피 스타일에 흰색 말고 다른 색 없음 (라임 눈 없음)', !!botCss && /\.rise-bot i\{[^}]*border:3px solid #fff/.test(botCss) && !/var\(--accent\)|#(?!fff\b)[0-9a-f]{3,6}\b/i.test(botCss), (botCss.match(/var\(--accent\)|#(?!fff\b)[0-9a-f]{3,6}\b/gi) || []).join(' '));
-ok('몸 그대로: 안테나 · 머리(앞·뒤) · 얼굴판 · 눈 2 · 입 · 목 · 몸통(앞·뒤) · 가슴 원 · 팔 2', (rise.match(/class="rb-eye [ab]"/g) || []).length === 2 && (rise.match(/class="rb-arm [ab]"/g) || []).length === 2 &&
-  ['rb-ant', 'rb-tip', 'rb-visor', 'rb-mouth', 'rb-neck', 'rb-core'].every((c) => rise.includes('class="' + c + '"')) && (rise.match(/class="rb-shell"/g) || []).length === 2 && (rise.match(/class="rb-back"/g) || []).length === 2);
-ok('동작: 고개(riseLook) 맨 왼쪽 → 안쪽 왼쪽 → 정면 → 안쪽 오른쪽 → 맨 오른쪽 · 몸(riseLean) · 깜빡임(riseBlink)', /\.rb-head\{[^}]*animation:riseLook var\(--T\) ease-in-out infinite/.test(html) && /\.rb-torso\{[^}]*animation:riseLean var\(--T\)/.test(html) && /\.rb-eye\{[^}]*animation:riseBlink var\(--T\)/.test(html) &&
-  /@keyframes riseLook\{0%,4%,42%,50%,90%,100%\{transform:rotateY\(0\) rotateZ\(0\)\}9%,19%\{transform:rotateY\(-46deg\) rotateZ\(-3deg\)\}25%,35%\{transform:rotateY\(-26deg\) rotateZ\(-2deg\)\}56%,66%\{transform:rotateY\(26deg\) rotateZ\(2deg\)\}72%,82%\{transform:rotateY\(46deg\) rotateZ\(3deg\)\}\}/.test(html));
-ok('움직임 줄이기 → 전부 정지 · 카드 4장 다 또렷', /@media \(prefers-reduced-motion:reduce\)\{\.rise \.rb-head,\.rise \.rb-torso,\.rise \.rb-head \.rb-eye,\.rise \.rise-card,\.rise \.rise-card \.rise-in,\.rise \.rise-card \.rise-sp polyline\{animation:none\}\.rise \.rise-card \.rise-in\{opacity:1\}/.test(html));
+const dots = require('fs').readFileSync(require('path').join(__dirname, '..', 'assets', 'alpi-dots.js'), 'utf8');
+ok('점 알피 하나(assets/alpi-dots.js) — 옛 선 알피는 없다 (2026-12-27 사장님 "세 곳 모두 진행해") · 신호로 오해할 초록/빨강 얼굴이 아니라 인사 얼굴(hi) · 옷 없음', /<div class="rise-bot" aria-hidden="true">\s*<div class="dots" id="riseAlpi"><\/div>/.test(rise) && !/rb-(head|torso|eye|shell)/.test(html) && /AlpiDots\(\$\('riseAlpi'\), \{ mood: 'hi', room: 'none', calm: 1, floor: 1, turn \}\)/.test(html) && /hi:\[205,241,56\]/.test(dots));
+ok('동작: 고개는 카드와 같은 시계(카드 w1 의 애니메이션)를 읽는다 — 따로 재지 않는다', /card1 = scene\.querySelector\('\.w1'\)/.test(html) && /a\.effect\.getTiming\(\)\.duration/.test(html));
+ok('움직임 줄이기 → 전부 정지 · 카드 4장 다 또렷', /@media \(prefers-reduced-motion:reduce\)\{\.rise \.rise-card,\.rise \.rise-card \.rise-in,\.rise \.rise-card \.rise-sp polyline\{animation:none\}\.rise \.rise-card \.rise-in\{opacity:1\}/.test(html));
 const order = (rise.match(/class="rise-card w\d" data-kind="\w+"|class="rise-botbox"/g) || []).map((x) => (x.match(/data-kind="(\w+)"/) || [0, 'ALPI'])[1]).join(' ');
 ok('카드 4장: 주식 · FX | 알피 | 크립토 · 스포츠 · 화면에 박힌 숫자 0 (이름·%·설명 칸은 비어 있다)', order === 'stock fx ALPI crypto sports' && (rise.match(/<div class="rise-nm"><\/div><div class="rise-pc"><\/div>/g) || []).length === 4 && (rise.match(/<div class="rise-mt"><\/div>/g) || []).length === 4 &&
   !/[0-9]/.test(rise.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '')), order);
@@ -125,17 +122,18 @@ else (async () => {
       p = await open({ vp }); const wide = vp[0] > 1180;
       const g = await p.evaluate(() => { const sec = document.getElementById('rise'); sec.scrollIntoView(); const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; };
         const T = parseFloat(getComputedStyle(sec).getPropertyValue('--T')) * 1000, tilt = () => ['w1', 'w2', 'w3', 'w4'].map((w) => +(getComputedStyle(document.querySelector('.rise-card.' + w)).transform.match(/-?[\d.e-]+/g) || [])[1 + 1]), op = (w) => +getComputedStyle(document.querySelector('.rise-card.' + w + ' .rise-in')).opacity;
-        const at = (f) => { document.getAnimations().forEach((a) => { a.pause(); a.currentTime = T * f; }); const e = document.querySelector('.rb-eye.a').getBoundingClientRect(), z = document.querySelector('.rb-eye.b').getBoundingClientRect();
-          return { face: Math.round((e.left + z.right) / 2), op: [op('w1'), op('w2'), op('w3'), op('w4')].join(','), tilt: tilt() }; };
+        const at = (f) => { document.getAnimations().forEach((a) => { a.pause(); a.currentTime = T * f; }); const box = document.getElementById('riseAlpi'), cv = box.querySelector('canvas'); box.alpi.hold = true; box.alpi.go(.034);
+          const w = cv.width, y0 = Math.round(cv.height * .22), hh = Math.round(cv.height * .3), d = cv.getContext('2d').getImageData(0, y0, w, hh).data; let sx = 0, n = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 60 && d[k] - d[k + 2] > 70) { sx += (k / 4) % w; n++; }   // 얼굴의 라임 점(눈·입)의 한가운데
+          return { face: Math.round(sx / Math.max(1, n) / w * box.clientWidth), op: [op('w1'), op('w2'), op('w3'), op('w4')].join(','), tilt: tilt() }; };
         const C = at(.02), W1 = at(.14), W2 = at(.30), W3 = at(.61), W4 = at(.77); at(.02);
         const s = sec.getBoundingClientRect(), rw = box('.rw'), foot = document.querySelector('footer.site-foot').getBoundingClientRect(), h = document.querySelector('.rw-h').getBoundingClientRect(), pp = document.querySelector('.rw-p').getBoundingClientRect();
         return { T, C, W1, W2, W3, W4, c: ['w1', 'w2', 'w3', 'w4'].map((w) => box('.rise-card.' + w)), bot: box('.rise-botbox'), rw, rwIn: rw.t >= box('.rise-scene').b && rw.b <= s.bottom + 1 && foot.top >= s.bottom - 1, oneLine: Math.abs(h.top - pp.top) < 30 && h.right <= pp.left,
-          botColor: getComputedStyle(document.querySelector('.rb-head .rb-shell')).borderTopColor, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
       const [c1, c2, c3, c4] = g.c, row = (a, z) => Math.abs(a.cy - z.cy) <= 60;
-      ok(`@${vp[0]}: ${wide ? '주식 · FX · 알피 · 크립토 · 스포츠 한 줄 · 경고 띠는 한 줄(왼쪽 제목 · 오른쪽 작은 글)' : '알피 위 · 카드 2장씩 두 줄(왼쪽 줄 주식·FX · 오른쪽 줄 크립토·스포츠) · 경고 띠는 그 아래'} · 띠 다음이 푸터 · 흰 선 · 가로 스크롤 없음 · 에러 0`,
+      ok(`@${vp[0]}: ${wide ? '주식 · FX · 알피 · 크립토 · 스포츠 한 줄 · 경고 띠는 한 줄(왼쪽 제목 · 오른쪽 작은 글)' : '알피 위 · 카드 2장씩 두 줄(왼쪽 줄 주식·FX · 오른쪽 줄 크립토·스포츠) · 경고 띠는 그 아래'} · 띠 다음이 푸터 · 가로 스크롤 없음 · 에러 0`,
         (wide ? (c1.cx < c2.cx && c2.cx < g.bot.cx && g.bot.cx < c3.cx && c3.cx < c4.cx && row(c1, g.bot) && row(c2, g.bot) && row(c3, g.bot) && row(c4, g.bot) && g.oneLine)
               : (g.bot.b <= c1.t + 30 && c1.cx < c3.cx && Math.abs(c1.cx - c2.cx) <= 30 && Math.abs(c3.cx - c4.cx) <= 30 && c2.t >= c1.b - 30 && c4.t >= c3.b - 30 && row(c1, c3) && row(c2, c4) && !g.oneLine)) &&
-        g.rwIn && g.botColor === 'rgb(255, 255, 255)' && g.overflow <= 0 && p.errs.length === 0, JSON.stringify({ g, e: p.errs }));
+        g.rwIn && g.overflow <= 0 && p.errs.length === 0, JSON.stringify({ g, e: p.errs }));
       ok(`@${vp[0]}: 고개 맨 왼쪽 < 안쪽 왼쪽 < 정면 < 안쪽 오른쪽 < 맨 오른쪽 · 보는 카드 1장만 또렷 (${g.T / 1000}초 한 바퀴)`, g.W1.face < g.W2.face - 2 && g.W2.face < g.C.face - 2 && g.C.face < g.W3.face - 2 && g.W3.face < g.W4.face - 2 &&
         g.W1.op === '1,0.6,0.6,0.6' && g.W2.op === '0.6,1,0.6,0.6' && g.W3.op === '0.6,0.6,1,0.6' && g.W4.op === '0.6,0.6,0.6,1' && g.C.op === '0.6,0.6,0.6,0.6', JSON.stringify({ C: g.C, W1: g.W1, W2: g.W2, W3: g.W3, W4: g.W4 }));
       const flat = (t) => t.every((v) => Math.abs(v) < 0.005), gap = wide ? [c2.l - c1.r, g.bot.l - c2.r, c3.l - g.bot.r, c4.l - c3.r] : [c3.l - c1.r, c4.l - c2.r, c2.t - c1.b, c4.t - c3.b];   // tilt = 카드가 기운 정도(sin) — 0 = 수평
@@ -152,10 +150,11 @@ else (async () => {
       await p.close();
     }
     p = await open({ still: true, vp: [1280, 800, false] });
-    const st = await p.evaluate(() => { const an = (q) => getComputedStyle(document.querySelector(q)).animationName; return { head: an('.rb-head'), torso: an('.rb-torso'), cards: ['w1', 'w2', 'w3', 'w4'].map((w) => an('.rise-card.' + w) + '/' + an('.rise-card.' + w + ' .rise-in') + '/' + getComputedStyle(document.querySelector('.rise-card.' + w + ' .rise-in')).opacity).join(' '), line: an('.rise-card.w3 polyline') }; });
+    const st = await p.evaluate(() => { const an = (q) => getComputedStyle(document.querySelector(q)).animationName; return { f0: document.getElementById('riseAlpi').alpi.frames, cards: ['w1', 'w2', 'w3', 'w4'].map((w) => an('.rise-card.' + w) + '/' + an('.rise-card.' + w + ' .rise-in') + '/' + getComputedStyle(document.querySelector('.rise-card.' + w + ' .rise-in')).opacity).join(' '), line: an('.rise-card.w3 polyline') }; });
     await p.evaluate(() => document.getElementById('rise').scrollIntoView()); await p.mouse.move(640, 300); await p.mouse.move(700, 320);
     const tilt = await p.evaluate(() => document.getElementById('riseScene').style.getPropertyValue('--ry'));
-    ok('움직임 줄이기(실브라우저): 알피·카드 4장 정지 · 전부 또렷 · 마우스 기울기 없음', st.head === 'none' && st.torso === 'none' && st.line === 'none' && st.cards === 'none/none/1 none/none/1 none/none/1 none/none/1' && tilt === '', JSON.stringify({ st, tilt })); await p.close();
+    const f1 = await p.evaluate(() => document.getElementById('riseAlpi').alpi.frames);
+    ok('움직임 줄이기(실브라우저): 알피·카드 4장 정지 · 전부 또렷 · 마우스 기울기 없음', f1 > 0 && f1 === st.f0 && st.line === 'none' && st.cards === 'none/none/1 none/none/1 none/none/1 none/none/1' && tilt === '', JSON.stringify({ st, tilt })); await p.close();
   } catch (e) { ok('실브라우저', false, String(e.message).slice(0, 300)); }
   await b.close(); server.close(); end();
 })();

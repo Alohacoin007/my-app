@@ -29,12 +29,13 @@ ok('로봇 색 바뀜은 데모라고 화면에 적혀 있다', /demo animation 
 // v2 (2026-11-30 "탭 3개로, 주식 기본, 소품도 바꿔서"): 방 3개 · 주식이 기본 · 방마다 Alpi 옷 한 벌 · 9종목
 const tabs = [...h.matchAll(/<button class="tab( on)?" role="tab" aria-selected="(true|false)"[^>]*data-room="(\w+)"/g)].map((m) => m[3] + (m[2] === 'true' ? '*' : ''));
 ok('탭 3개 = Stocks(기본 선택) · Crypto · Forex', JSON.stringify(tabs) === JSON.stringify(['stocks*', 'crypto', 'forex']), JSON.stringify(tabs));
-ok('방마다 Alpi 옷 한 벌 (outfit-stocks · crypto · forex)', ['stocks', 'crypto', 'forex'].every((r) => h.includes('id="outfit-' + r + '"')));
+const dots = fs.readFileSync(path.join(__dirname, '..', 'assets', 'alpi-dots.js'), 'utf8');
+ok('방마다 Alpi 옷 한 벌 (stocks · crypto · forex) · 방을 바꾸면 옷도 바뀐다', ['stocks', 'crypto', 'forex'].every((r) => new RegExp('\\n ?' + r + ':\\{h:').test(dots)) && /MINI\.wear\(room\)/.test(h));
 ok('9종목이 다 있다', ['NVIDIA', 'SpaceX', 'Anthropic', 'Bitcoin', 'Ethereum', 'Solana', 'EUR/USD', 'USD/JPY', 'XAU/USD'].every((n) => h.includes(n)));
 ok('스크립트 없이도 기본 방(주식) 종목이 보인다', /<div id="assets">[\s\S]*NVIDIA[\s\S]*SpaceX[\s\S]*Anthropic[\s\S]*<\/div>/.test(h));
 ok('성적표 = 방별 3줄 + 합계', ['Stocks', 'Crypto', 'Forex', 'All markets'].every((w) => score.includes(w)));
 // v3 (2026-11-30 "현재 웹사이트 컨셉을 따라가"): 사이트 문법 — 라임 한 점 · Inter · 주황/파랑(앱 문법) 없음 · 오름/내림 = 사이트 초록/빨강
-ok('사이트 컨셉: 주황·앱 파랑 없음 · 시스템 글꼴 변수 없음 · 라임 Alpi 눈 · 초록/빨강 오름/내림', !/#FF9F0A|#FF9500|#0A6CFF|#FF3B30|--sys|SF Pro/i.test(h) && /class="eye"[^>]*fill="#CDF138"/.test(h) && /#16a34a/.test(h) && /#e5484d/.test(h));
+ok('사이트 컨셉: 주황·앱 파랑 없음 · 시스템 글꼴 변수 없음 · 라임 Alpi 눈 · 초록/빨강 오름/내림', !/#FF9F0A|#FF9500|#0A6CFF|#FF3B30|--sys|SF Pro/i.test(h) && /l:\[205,241,56\]/.test(dots) && /#16a34a/.test(h) && /#e5484d/.test(h));
 ok('사이트 컨셉: 사이트 공용 구역 틀을 쓴다 (page-hero · sec paper/dark · specs · 밑줄 링크)', /class="page-hero sig-hero"/.test(h) && /class="sec paper"/.test(h) && /class="sec dark"/.test(h) && /class="specs"/.test(h) && /class="link"/.test(h));
 ok('리스크 고지: 틀릴 수 있다 · 손실 가능 · 자문 아님', /Alpi can be wrong/.test(h) && /You can lose money/.test(h) && /not financial advice/.test(h));
 const form = (h.match(/<form[^>]*id="joinForm"[\s\S]*?<\/form>/) || [''])[0];
