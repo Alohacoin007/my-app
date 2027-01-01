@@ -42,6 +42,7 @@ let red = 0;
 const flag = (bad, line) => { console.log((bad ? '  🔴 ' : '  ✅ ') + line); if (bad) red++; };
 
 const vegasYMD = (t) => new Date(t - 7 * 3600e3).toISOString().slice(0, 10);   // PDT
+const { slotGap } = require('./feed-slot-gap');
 function oddsStatus(g) {
   if (g.lg === 'GOLF') { const oc = g.outright || []; return (g.oddsReal === true && oc.length >= 2) ? 'REAL' : 'LOCK'; }
   if (g.lg === 'SOC') { const tw = g.threeWay || []; if (tw.length < 3) return 'LOCK'; return g.oddsReal === true ? 'REAL' : (+tw[1].am === 230 ? 'FAKE' : 'REAL'); }
@@ -108,6 +109,11 @@ function oddsStatus(g) {
       if (!rows.length) flag(false, '피드 대조: sports_odds 읽기 불가 — 검사 불가 (정상 아님)');
       else flag(short.length > 0, `피드 대조(live_games/프로바이더 8일): ` + (parts.join(' · ') || '기대치 없음') +
         (short.length ? ` — 🚨 ${short.join(',')} 가 프로바이더 기대치의 절반 미만 → sports-games 상류(ESPN URL 모양·배포 버전) 확인` : ''));
+      // 🏟️ 지금 진행 중·곧 시작할 경기가 목록에 있나 (2026-12-31 실사고). 위 대조는 앞 8일 **합계**라, 월말 저녁에
+      //    진행 중이던 경기가 전부 빠져도 다음 날 경기 수로 초록이었다.
+      if (rows.length) { const s = slotGap(rows, all, now, KEY_LG);
+        flag(s.bad, `지금 경기 대조(90분 전~3시간 뒤): 프로바이더 ${s.n} · 목록에 있음 ${s.n - s.miss.length}` +
+          (s.bad ? ` — 🚨 빠진 경기: ${s.miss.slice(0, 4).join(' / ')} → sports-games 가 받아 오는 달(espnMonths)·상류 확인` : '')); }
     } catch (e) { flag(false, '피드 대조 실패(검사 불가): ' + e.message); }
     // 🧾 정산 2차 출처 키 커버리지 (2026-09-17 배포 확인 158/158): 실배당 팀 경기는 매칭된 Odds 이벤트라
     //    oid 가 반드시 있어야 한다. 없으면 sports-games 가 옛 버전으로 되돌아간 것 = 그 경기 베팅은 ESPN 전용

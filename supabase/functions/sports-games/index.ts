@@ -603,6 +603,20 @@ async function stickyOpenBetGames(games: any[], SB_URL: string, H: Record<string
 //    한 번 호출하면 어느 리그가 어떤 상태로 죽었는지 바로 보인다(부작용 없음, 순수 관측).
 const DIAG: any[] = [];
 
+// 받아 올 달 목록. ESPN 은 경기를 **미국 동부 날짜**의 달에 넣는데 서버 시계는 UTC 라, 매달 1일 00:00 UTC
+// (베가스 전날 오후 4~5시)에 말일 저녁 경기가 통째로 사라졌다 (2026-12-31 실측: NFL·NBA·NHL 진행 중인데 0경기).
+// → 12시간 전의 달부터 센다. 그 시각이면 말일 경기는 다 끝나 있고, 평소에는 요청 수가 그대로다.
+function espnMonths(nowMs: number, endTs: number): string[] {
+  const out: string[] = [];
+  const s = new Date(nowMs - 12 * 3600 * 1000);
+  let d = new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), 1));
+  while (d.getTime() <= endTs && out.length < 4) {
+    out.push("" + d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0"));
+    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+  }
+  return out;
+}
+
 async function fetchLeague(L: { lg: string; sport: string; path: string }, out: any[], endMs?: number) {
   // Request the window today → +8d (or the odds horizon endMs) so live_games carries UPCOMING
   // fixtures — ESPN's default scoreboard is today/this-week only. 배당 지평(oddsHorizons)이 더 멀면
@@ -616,13 +630,8 @@ async function fetchLeague(L: { lg: string; sport: string; path: string }, out: 
   //    → 창을 **월 단위**로 나눠 요청해 합친다 (지평 최대 +60일 = 월 쿼리 2~3번). 월 응답엔 지난 경기도
   //      섞여 있으니 창 밖은 버리고, id 로 중복 제거. 월이 전부 막히면 plain(당일) 폴백 — 절대 더 적어지지 않게.
   //    범위 URL 은 다시 쓰지 않는다. 골프 엔드포인트는 범위가 아직 200 이라 fetchGolf 는 그대로.
-  const p2 = (n: number) => String(n).padStart(2, "0");
-  const ym = (x: Date) => "" + x.getUTCFullYear() + p2(x.getUTCMonth() + 1);
   const endTs = Math.max(endMs || 0, Date.now() + 8 * 86400000);
-  const months: string[] = [];
-  { let d = new Date(); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
-    const endD = new Date(endTs);
-    while (d.getTime() <= endD.getTime() && months.length < 4) { months.push(ym(d)); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)); } }
+  const months = espnMonths(Date.now(), endTs);
   const base = `https://site.api.espn.com/apis/site/v2/sports/${L.path}/scoreboard`;
   const cp = (u: string) => "https://corsproxy.io/?url=" + encodeURIComponent(u);
   // 미러 2종 — 한 프록시가 죽어도 보드가 통째로 비지 않게 (2026-08-19: 전 리그 0경기 사고).
